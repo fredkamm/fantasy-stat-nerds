@@ -314,12 +314,15 @@ describe("league history + drafts + players", () => {
 
     const portfolio = buildUserPortfolio({
       managerId: mikeId,
+      leaguesInScope: 1,
       rosters: seasonSlice("2024", "lg-1", mikeId).rosters.map((r) => ({
         ...r,
         playerIds: ["4046"],
       })),
     });
     expect(portfolio.shares[0]?.playerId).toBe("4046");
+    expect(portfolio.shares[0]?.shareCount).toBe(1);
+    expect(portfolio.shares[0]?.portfolioPercentage).toBe(1);
   });
 
   it("handles missing optional player fields without zeros", () => {

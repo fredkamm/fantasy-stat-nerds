@@ -136,6 +136,27 @@ describe("username discovery UI", () => {
             },
           ],
           notes: [],
+          scope: "current_rosters",
+          coverage: {
+            leaguesDiscovered: 1,
+            leaguesLoaded: 1,
+            leaguesFailed: 0,
+            failedLeagueIds: [],
+            disclosure: null,
+          },
+          summary: { uniquePlayers: 1, leaguesWithRoster: 1 },
+          shares: [
+            {
+              playerId: "4046",
+              fullName: "Justin Jefferson",
+              position: "WR",
+              team: "MIN",
+              shareCount: 1,
+              portfolioPercentage: 1,
+              leagues: [{ leagueSeasonId: "999", name: "Dynasty League", season: "2026" }],
+              metadataMissing: false,
+            },
+          ],
         }),
       }),
     );
@@ -149,11 +170,13 @@ describe("username discovery UI", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Fred" })).toBeInTheDocument();
-    expect(screen.getByText("Dynasty League")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Dynasty League" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open league" })).toHaveAttribute(
       "href",
       "/leagues/999",
     );
+    expect(screen.getByRole("heading", { name: "Current player portfolio" })).toBeInTheDocument();
+    expect(screen.getAllByText("Justin Jefferson").length).toBeGreaterThan(0);
   });
 
   it("shows empty leagues state", async () => {
@@ -173,6 +196,16 @@ describe("username discovery UI", () => {
           previousNflSeason: "2025",
           leagues: [],
           notes: [],
+          scope: "current_rosters",
+          coverage: {
+            leaguesDiscovered: 0,
+            leaguesLoaded: 0,
+            leaguesFailed: 0,
+            failedLeagueIds: [],
+            disclosure: null,
+          },
+          summary: { uniquePlayers: 0, leaguesWithRoster: 0 },
+          shares: [],
         }),
       }),
     );

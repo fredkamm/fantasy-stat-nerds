@@ -91,7 +91,22 @@ Among countable two-team games:
 - Highest losing score = max(min(side scores))
 - Lowest winning score = min(max(side scores))
 
+## Cross-league player portfolio (current)
+
+Scope is **current_rosters only** — not historical ownership across past seasons.
+
+1. Discover the user’s current NFL leagues (same rules as username discovery).
+2. For each league, load rosters and find the roster owned by that Sleeper `user_id`.
+3. Collect unique player IDs on that roster (**dedupe within a league**).
+4. Aggregate across leagues: **one league = one share**.
+5. Portfolio percentage = `shareCount / leaguesDiscovered`.
+6. If some league roster fetches fail, disclose **“Portfolio based on X of Y leagues.”** Do **not** treat a failed league as zero ownership of any player — the denominator stays Y (discovered).
+
+Player metadata comes from a **single** short-lived cached `GET /players/nfl` catalog (Worker isolate TTL ~1 hour, plus inflight dedupe). Never call `/players/nfl` once per player.
+
 ## Code
 
 - Normalize: `worker/normalize/matchup.ts`
 - Engine: `worker/analytics/**`
+- Portfolio: `worker/normalize/portfolio.ts`, `worker/portfolio/service.ts`
+- Player catalog cache: `worker/sleeper/playerCatalog.ts`

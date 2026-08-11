@@ -6,6 +6,8 @@ import {
   handleLeagueSummary,
 } from "./routes/discovery";
 import { handleLeagueHistory } from "./routes/history";
+import { handleLeagueOverview } from "./routes/overview";
+import { handleUserPortfolio } from "./routes/portfolio";
 import { handleSleeperUserLookup } from "./routes/sleeperUser";
 
 export default {
@@ -45,6 +47,14 @@ export default {
       return handleDiscoveryByUserId(decodeURIComponent(discoveryByUserId[1] ?? ""));
     }
 
+    const userPortfolio = url.pathname.match(/^\/api\/users\/([^/]+)\/portfolio$/);
+    if (userPortfolio) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleUserPortfolio(decodeURIComponent(userPortfolio[1] ?? ""));
+    }
+
     const leagueHistory = url.pathname.match(/^\/api\/leagues\/([^/]+)\/history$/);
     if (leagueHistory) {
       if (request.method !== "GET") {
@@ -54,6 +64,14 @@ export default {
         decodeURIComponent(leagueHistory[1] ?? ""),
         url.searchParams,
       );
+    }
+
+    const leagueOverview = url.pathname.match(/^\/api\/leagues\/([^/]+)\/overview$/);
+    if (leagueOverview) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleLeagueOverview(decodeURIComponent(leagueOverview[1] ?? ""));
     }
 
     const leagueSummary = url.pathname.match(/^\/api\/leagues\/([^/]+)$/);

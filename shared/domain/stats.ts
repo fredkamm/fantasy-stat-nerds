@@ -5,9 +5,12 @@ import type { MatchupStage, NormalizedMatchup } from "./matchup";
 
 export type PlayerShare = {
   playerId: string;
+  /** Distinct current leagues where the manager owns this player (one share per league). */
   shareCount: number;
   leagueSeasonIds: string[];
   positions: string[];
+  /** shareCount / leaguesInScope when denominator known. */
+  portfolioPercentage: number | null;
 };
 
 export type UserPortfolio = {

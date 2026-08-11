@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import type { DiscoveryResponse } from "../../../shared/api/discovery";
+import type { PortfolioResponse } from "../../../shared/api/portfolio";
 import { LeagueDiscoveryCard } from "../../components/discovery/LeagueDiscoveryCard";
+import { PortfolioPanel } from "../../components/portfolio/PortfolioPanel";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { Badge } from "../../components/ui/Badge";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -9,7 +10,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { SectionHeader } from "../../components/ui/SectionHeader";
-import { DiscoveryApiError, fetchDiscoveryByUserId } from "../../lib/api/discovery";
+import { PortfolioApiError, fetchUserPortfolio } from "../../lib/api/portfolio";
 
 function initialsFor(displayName: string | null, username: string | null): string {
   const source = displayName || username || "?";
@@ -38,7 +39,7 @@ export function UserProfilePage() {
 }
 
 function UserProfileLoaded({ userId }: { userId: string }) {
-  const [data, setData] = useState<DiscoveryResponse | null>(null);
+  const [data, setData] = useState<PortfolioResponse | null>(null);
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
@@ -50,11 +51,11 @@ function UserProfileLoaded({ userId }: { userId: string }) {
       setLoading(true);
       setError(null);
       try {
-        const discovery = await fetchDiscoveryByUserId(userId);
-        if (!cancelled) setData(discovery);
+        const portfolio = await fetchUserPortfolio(userId);
+        if (!cancelled) setData(portfolio);
       } catch (err) {
         if (cancelled) return;
-        if (err instanceof DiscoveryApiError) {
+        if (err instanceof PortfolioApiError) {
           if (err.code === "not_found") {
             setError({
               title: "User not found",
@@ -115,13 +116,14 @@ function UserProfileLoaded({ userId }: { userId: string }) {
 
   const title = data.user.displayName || data.user.username || data.user.managerId;
   const handle = data.user.username ? `@${data.user.username}` : data.user.managerId;
+  const leagueCount = data.leagues.length;
 
   return (
     <MainContainer>
       <PageHeader
         eyebrow="Sleeper user"
         title={title}
-        description={`${handle} · NFL season ${data.nflSeason ?? "unknown"}`}
+        description={`${handle} · ${leagueCount} current NFL league${leagueCount === 1 ? "" : "s"} · season ${data.nflSeason ?? "unknown"}`}
         actions={<Badge tone="accent">Live Sleeper</Badge>}
       />
 
@@ -143,16 +145,16 @@ function UserProfileLoaded({ userId }: { userId: string }) {
           </div>
         )}
         <p className="text-(--text-secondary)">
-          Choose a league to continue. Historical analytics appear after season import in a
-          later phase — nothing here invents stats.
+          No Fantasy Stat Nerds account — this is the live Sleeper identity and current-league
+          player portfolio for this user.
         </p>
       </div>
 
       <SectionHeader
-        title="Leagues"
+        title="Current leagues"
         description={
           data.nflSeason
-            ? `NFL leagues for season ${data.nflSeason}.`
+            ? `${leagueCount} NFL league${leagueCount === 1 ? "" : "s"} for season ${data.nflSeason}.`
             : "League season could not be determined from Sleeper."
         }
       />
@@ -177,6 +179,20 @@ function UserProfileLoaded({ userId }: { userId: string }) {
           ))}
         </div>
       )}
+
+      {data.leagues.length > 0 ? (
+        <PortfolioPanel
+          leaguesDiscovered={data.coverage.leaguesDiscovered}
+          uniquePlayers={data.summary.uniquePlayers}
+          leaguesWithRoster={data.summary.leaguesWithRoster}
+          coverageDisclosure={data.coverage.disclosure}
+          shares={data.shares}
+          leagueOptions={data.leagues.map((league) => ({
+            value: league.leagueSeasonId,
+            label: league.name ?? league.leagueSeasonId,
+          }))}
+        />
+      ) : null}
     </MainContainer>
   );
 }
