@@ -443,10 +443,12 @@ describe("league history + drafts + players", () => {
       start_time: 1,
       settings: null,
       metadata: null,
-      draft_order: null,
-      slot_to_roster_id: null,
+      draft_order: { [mikeId]: 1 },
+      slot_to_roster_id: { "1": 4 },
     });
     expect(draft.draftId).toBe("d-1");
+    expect(draft.draftOrder?.[mikeId]).toBe(1);
+    expect(draft.slotToRosterId?.["1"]).toBe(4);
 
     const picks = normalizeDraftPicks([
       {
@@ -458,10 +460,16 @@ describe("league history + drafts + players", () => {
         player_id: "4046",
         picked_by: mikeId,
         is_keeper: false,
-        metadata: null,
+        metadata: {
+          first_name: "Patrick",
+          last_name: "Mahomes",
+          position: "QB",
+        },
       },
     ]);
     expect(picks[0]?.managerId).toBe(mikeId);
+    expect(picks[0]?.playerName).toBe("Patrick Mahomes");
+    expect(picks[0]?.position).toBe("QB");
 
     const traded = normalizeTradedPicks([
       {

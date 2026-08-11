@@ -24,6 +24,10 @@ export type Draft = {
   sport: string | null;
   startTime: number | null;
   settings: Record<string, unknown> | null;
+  /** Sleeper draft_order: managerId -> draft slot. */
+  draftOrder: Record<string, number> | null;
+  /** Sleeper slot_to_roster_id: draft slot string -> roster slot id. */
+  slotToRosterId: Record<string, number> | null;
   availability: DataAvailability;
   raw?: unknown;
 };
@@ -37,6 +41,10 @@ export type DraftPick = {
   /** Manager who made the pick when Sleeper provides picked_by (user id). */
   managerId: ManagerId | null;
   playerId: PlayerId | null;
+  /** Display name from pick metadata when present. */
+  playerName: string | null;
+  /** Position from pick metadata when present. */
+  position: string | null;
   isKeeper: boolean | null;
   availability: DataAvailability;
   raw?: unknown;

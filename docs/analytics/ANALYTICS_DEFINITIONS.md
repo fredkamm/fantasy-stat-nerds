@@ -195,6 +195,17 @@ Scope is **current_rosters only** — not historical ownership across past seaso
 
 Player metadata comes from a **single** short-lived cached `GET /players/nfl` catalog (Worker isolate TTL ~1 hour, plus inflight dedupe). Never call `/players/nfl` once per player.
 
+## Draft history and pick lineage
+
+See [PICK_LINEAGE.md](./PICK_LINEAGE.md) for the full algorithm.
+
+Summary:
+
+- Draft boards and manager draft aggregates use normalized Sleeper picks (metadata for name/position; catalog fallback).
+- Pick lineage walks traded-pick edges keyed by `(season, round, originalRosterSlotId)`.
+- Unresolved chains keep proven hops and label the gap — never fabricate.
+- Product UI exposes manager draft history + future pick lineage (not per-draft boards).
+
 ## Code
 
 - Normalize: `worker/normalize/matchup.ts`
@@ -202,5 +213,6 @@ Player metadata comes from a **single** short-lived cached `GET /players/nfl` ca
 - Rivalry: `worker/analytics/rivalry.ts`
 - H2H API: `worker/league/h2h.ts`, `worker/routes/h2h.ts`
 - Seasons / playoffs: `worker/league/seasons.ts`, `worker/routes/seasons.ts`
+- Drafts / lineage: `worker/analytics/draft.ts`, `worker/league/draft.ts`, `worker/routes/draft.ts`
 - Portfolio: `worker/normalize/portfolio.ts`, `worker/portfolio/service.ts`
 - Player catalog cache: `worker/sleeper/playerCatalog.ts`

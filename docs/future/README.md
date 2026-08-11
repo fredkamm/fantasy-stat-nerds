@@ -7,7 +7,7 @@ Park post-MVP and speculative ideas here so they do not pollute active phase wor
 - ESPN / Yahoo / other fantasy providers
 - Sports beyond NFL
 - Native mobile app
-- Power rankings and expanded awards (optional Phase 20)
+- Power rankings and expanded awards (optional Phase 19)
 - Social-card generation
 - Discord integration
 - Site-wide search

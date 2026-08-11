@@ -12,6 +12,5 @@ export function getLeagueNavLinks(_tipSeason: string | null): LeagueNavLink[] {
     { to: "h2h", label: "H2H / Rivalries", end: false },
     { to: "seasons", label: "Playoffs", end: false },
     { to: "draft", label: "Drafts", end: false },
-    { to: "settings-history", label: "Settings", end: false },
   ];
 }

@@ -72,8 +72,7 @@ The frontend:
 | `/leagues/:leagueId/h2h` | Head-to-head |
 | `/leagues/:leagueId/seasons/:season` | Season |
 | `/leagues/:leagueId/players/:playerId` | Player profile |
-| `/leagues/:leagueId/draft` | Draft |
-| `/leagues/:leagueId/settings-history` | Settings history |
+| `/leagues/:leagueId/draft` | Draft history |
 | `/technical-status` | Worker health |
 
 ## Non-goals for the frontend

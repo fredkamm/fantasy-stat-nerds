@@ -13,7 +13,6 @@ import { MatchupDetailPage } from "../pages/league/MatchupDetailPage";
 import { PlayerProfilePage } from "../pages/league/PlayerProfilePage";
 import { PlayersIndexPage } from "../pages/league/PlayersIndexPage";
 import { DraftPage } from "../pages/league/DraftPage";
-import { SettingsHistoryPage } from "../pages/league/SettingsHistoryPage";
 import { TechnicalStatusPage } from "../pages/technical/TechnicalStatusPage";
 import { mockLeague, mockPlayer } from "../fixtures/mockData";
 
@@ -38,7 +37,6 @@ export function AppRouter() {
             <Route path="players" element={<PlayersIndexPage />} />
             <Route path="players/:playerId" element={<PlayerProfilePage />} />
             <Route path="draft" element={<DraftPage />} />
-            <Route path="settings-history" element={<SettingsHistoryPage />} />
           </Route>
           <Route path="technical-status" element={<TechnicalStatusPage />} />
           <Route

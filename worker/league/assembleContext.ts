@@ -8,7 +8,7 @@ import type { LeagueMembershipResolutionDto } from "../../shared/api/membership"
 import type { LeagueSeasonId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
-import type { Draft, DraftPick, Transaction } from "../../shared/domain/player";
+import type { Draft, DraftPick, TradedPick, Transaction } from "../../shared/domain/player";
 import { mapSleeperLeagueType, sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { walkLeagueChain } from "../history/chain";
 import {
@@ -43,6 +43,14 @@ const BASE_ANALYTICS_GROUPS: HistoryEndpointGroup[] = [
 ];
 
 const OWNERSHIP_GROUPS: HistoryEndpointGroup[] = ["draftData", "transactionHistoryData"];
+
+/** Draft history only — no matchup / playoff fan-out. */
+const DRAFT_CONTEXT_GROUPS: HistoryEndpointGroup[] = [
+  "leagueIdentityData",
+  "settingsHistoryData",
+  "leagueMemberData",
+  "draftData",
+];
 
 export type LeagueAnalyticsContext = {
   requestedLeagueId: string;
@@ -294,6 +302,181 @@ export async function assembleLeagueAnalyticsContext(
     ownershipLoaded: includeOwnership,
     seasonsWithPlayoffs,
     totalPlayoffGames,
+    warnings: [...new Set(warnings)],
+    partialData,
+    requestSummary: {
+      totalCalls: stats.totalCalls,
+      uniqueKeys: stats.uniqueKeys,
+      dedupedHits: stats.dedupedHits,
+      entries: stats.entries,
+    },
+    chainStoppedReason: chain.chainStoppedReason,
+  };
+}
+
+export type LeagueDraftContext = {
+  requestedLeagueId: string;
+  league: DiscoveryLeagueCard;
+  seasons: AssembledSeasonSummary[];
+  chronologicalLeagueSeasonIds: string[];
+  membership: LeagueMembershipResolutionDto | null;
+  tipRosters: SeasonRoster[];
+  rostersBySeason: Map<string, SeasonRoster[]>;
+  drafts: Draft[];
+  draftPicks: DraftPick[];
+  draftTradedPicks: TradedPick[];
+  leagueTradedPicks: TradedPick[];
+  warnings: string[];
+  partialData: boolean;
+  requestSummary: HistoryRequestSummary;
+  chainStoppedReason: string | null;
+};
+
+/**
+ * Lightweight assembly for draft history / pick lineage.
+ * Loads identity, members, and draftData only — no matchup walk.
+ */
+export async function assembleLeagueDraftContext(
+  client: SleeperClient,
+  requestedLeagueId: string,
+  options?: {
+    concurrency?: number;
+    seasonConcurrency?: number;
+  },
+): Promise<LeagueDraftContext> {
+  const memo = new RequestMemo();
+  const sleeper = createMemoizedSleeper(client, memo);
+  const concurrency = options?.concurrency ?? DEFAULT_WEEK_CONCURRENCY;
+  const seasonConcurrency = options?.seasonConcurrency ?? DEFAULT_SEASON_CONCURRENCY;
+
+  const [tipDto, chain, nflState] = await Promise.all([
+    sleeper.getLeague(requestedLeagueId),
+    walkLeagueChain(sleeper, requestedLeagueId),
+    sleeper.getNflState().catch(() => null),
+  ]);
+  const leagueCard = toLeagueCard(tipDto);
+  const currentSeasonLabel = nflState?.league_season ?? nflState?.season ?? null;
+
+  const chronological = [...chain.seasonsNewestFirst].reverse();
+  const warnings = [...chain.warnings];
+  let partialData = chain.partialData;
+
+  const seasons: AssembledSeasonSummary[] = [];
+  const membershipInputs: MembershipSeasonInput[] = [];
+  const rostersBySeason = new Map<string, SeasonRoster[]>();
+  const drafts: Draft[] = [];
+  const draftPicks: DraftPick[] = [];
+  const draftTradedPicks: TradedPick[] = [];
+  const leagueTradedPicks: TradedPick[] = [];
+  let tipRosters: SeasonRoster[] = [];
+
+  type SeasonLoad = {
+    league: LeagueSeason;
+    isTip: boolean;
+    isCurrentSeason: boolean;
+    loaded: SeasonGroupPayload;
+  };
+
+  const seasonLoads = await mapWithConcurrency(
+    chronological,
+    seasonConcurrency,
+    async (league): Promise<SeasonLoad> => {
+      const isTip = league.leagueSeasonId === requestedLeagueId;
+      const isCurrentSeason =
+        currentSeasonLabel != null &&
+        league.season != null &&
+        league.season === currentSeasonLabel;
+
+      const loaded = await loadSeasonGroups({
+        sleeper,
+        league,
+        groups: DRAFT_CONTEXT_GROUPS,
+        nflState,
+        isCurrentSeason,
+        concurrency,
+      });
+
+      return { league, isTip, isCurrentSeason, loaded };
+    },
+  );
+
+  for (const { league, isTip, isCurrentSeason, loaded } of seasonLoads) {
+    if (loaded.warnings.length > 0) {
+      warnings.push(...loaded.warnings);
+      partialData = true;
+    }
+
+    seasons.push({
+      leagueSeasonId: league.leagueSeasonId,
+      season: league.season,
+      name: league.name,
+      status: league.status,
+      totalRosters: league.totalRosters,
+      previousLeagueSeasonId: league.previousLeagueSeasonId,
+      role: isTip ? "requested" : "historical",
+      isCurrentSeason,
+      groupsLoaded: loaded.groupsLoaded,
+      warnings: loaded.warnings,
+      memberCount: loaded.members?.length ?? null,
+      rosterCount: loaded.rosters?.length ?? null,
+      matchupWeekCount: null,
+      winnersBracketGames: null,
+      losersBracketGames: null,
+      draftCount: loaded.drafts?.length ?? null,
+      transactionRoundCount: null,
+    });
+
+    if (loaded.members && loaded.rosters) {
+      membershipInputs.push({
+        season: league.season ?? "unknown",
+        leagueSeasonId: league.leagueSeasonId,
+        isTip,
+        members: loaded.members,
+        rosters: loaded.rosters,
+      });
+    }
+
+    if (loaded.rosters) {
+      rostersBySeason.set(league.leagueSeasonId, loaded.rosters);
+    }
+
+    if (isTip && loaded.rosters) {
+      tipRosters = loaded.rosters;
+    }
+
+    if (loaded.drafts) drafts.push(...loaded.drafts);
+    if (loaded.draftPicks) draftPicks.push(...loaded.draftPicks);
+    if (loaded.draftTradedPicks) draftTradedPicks.push(...loaded.draftTradedPicks);
+    if (loaded.leagueTradedPicks) leagueTradedPicks.push(...loaded.leagueTradedPicks);
+  }
+
+  const membership =
+    membershipInputs.length > 0
+      ? toMembershipDto(
+          resolveLeagueMembership({
+            leagueHistoryId: `history:${requestedLeagueId}`,
+            requestedLeagueId: requestedLeagueId as LeagueSeasonId,
+            seasons: membershipInputs,
+          }),
+        )
+      : null;
+
+  if (membership) warnings.push(...membership.warnings);
+
+  const stats = memo.stats();
+
+  return {
+    requestedLeagueId,
+    league: leagueCard,
+    seasons,
+    chronologicalLeagueSeasonIds: chronological.map((s) => s.leagueSeasonId),
+    membership,
+    tipRosters,
+    rostersBySeason,
+    drafts,
+    draftPicks,
+    draftTradedPicks,
+    leagueTradedPicks,
     warnings: [...new Set(warnings)],
     partialData,
     requestSummary: {

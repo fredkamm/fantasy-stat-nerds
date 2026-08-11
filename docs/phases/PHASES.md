@@ -18,11 +18,12 @@
 | 13 | Playoff History and Season Explorer |
 | 14 | League-Specific NFL Player Profiles and Ownership History |
 | 15 | Draft History, Repeat Drafting, and Pick Lineage |
-| 16 | League Settings History and Historical Context |
-| 17 | Current-Season Playoff Implications |
-| 18 | Request Efficiency, Optional Caching, and Cloudflare Production Deployment |
-| 19 | Full QA, Performance, Accessibility, and MVP Release Audit |
-| 20 | Optional Post-MVP Analytics: Power Rankings and Awards |
+| 16 | Current-Season Playoff Implications |
+| 17 | Request Efficiency, Optional Caching, and Cloudflare Production Deployment |
+| 18 | Full QA, Performance, Accessibility, and MVP Release Audit |
+| 19 | Optional Post-MVP Analytics: Power Rankings and Awards |
+
+League settings history was intentionally removed from the phase plan (no product surface).
 
 ---
 
@@ -501,8 +502,6 @@ Create mock versions of:
 8. Player profile inside a league
 
 9. Draft page
-
-10. League settings history
 
 Design around the information hierarchy that later phases will use.
 
@@ -2342,97 +2341,6 @@ Create PHASE-15-COMPLETION.md.
 Update CURRENT_STATUS.md.
 
 First Phase 16 task:
-Compare league settings across seasons and present only meaningful changes in a user-readable historical timeline.
-
-Stop.
-```
-
----
-
-# PHASE 16
-# League Settings History and Historical Context
-
-## Prompt for Cursor
-
-```text
-Execute Phase 16 only.
-
-Do not begin Phase 17.
-
-OBJECTIVE
-
-Turn raw historical Sleeper league settings into a simple, understandable league settings timeline.
-
-Do not dump raw JSON into the main UI.
-
-SETTINGS TO TRACK WHEN AVAILABLE
-
-Examples:
-- league size
-- playoff team count
-- playoff start week
-- scoring format
-- reception scoring
-- passing touchdown value
-- roster positions
-- bench size
-- IR slots
-- taxi squad
-- waiver format
-- FAAB
-- trade deadline
-- keeper / dynasty-related settings
-- draft settings
-
-NORMALIZATION
-
-Create a readable normalized representation.
-
-CHANGE DETECTION
-
-Compare each season with the prior connected season.
-
-Display only meaningful changes.
-
-Example:
-
-2025
-- League expanded from 10 to 12 teams
-- Playoffs expanded from 4 to 6 teams
-- Passing TD changed from 4 to 6 points
-
-Avoid showing dozens of unchanged fields.
-
-DETAIL MODE
-
-Allow interested users to view a more detailed settings table if useful.
-
-Explain unfamiliar settings in plain language.
-
-SCORING CONTEXT
-
-Historical scoring changes may affect cross-season comparisons.
-
-Add a small context indicator where a major scoring-system change occurred.
-
-Do not automatically "normalize" old scores unless a future explicitly approved feature requires it.
-
-ACCEPTANCE CRITERIA
-
-- settings history is readable.
-- changes are correctly detected.
-- raw JSON is not the primary experience.
-- unchanged noise is minimized.
-- tests pass.
-
-DOCUMENTATION
-
-Document supported setting mappings.
-
-Create PHASE-16-COMPLETION.md.
-Update CURRENT_STATUS.md.
-
-First Phase 17 task:
 Build playoff implications only for league formats where standings, remaining schedule, tiebreak inputs, and playoff structure are reliable enough to produce defensible outputs.
 
 Stop.
@@ -2440,15 +2348,15 @@ Stop.
 
 ---
 
-# PHASE 17
+# PHASE 16
 # Current-Season Playoff Implications
 
 ## Prompt for Cursor
 
 ```text
-Execute Phase 17 only.
+Execute Phase 16 only.
 
-Do not begin Phase 18.
+Do not begin Phase 17.
 
 OBJECTIVE
 
@@ -2539,10 +2447,10 @@ DOCUMENTATION
 
 Create detailed playoff implication methodology.
 
-Create PHASE-17-COMPLETION.md.
+Create PHASE-16-COMPLETION.md.
 Update CURRENT_STATUS.md.
 
-First Phase 18 task:
+First Phase 17 task:
 Finalize refresh logic, introduce Cloudflare-native asynchronous work only if needed, and prepare the application for Cloudflare production deployment.
 
 Stop.
@@ -2550,15 +2458,15 @@ Stop.
 
 ---
 
-# PHASE 18
+# PHASE 17
 # Request Efficiency, Optional Caching, and Cloudflare Production Deployment
 
 ## Prompt for Cursor
 
 ```text
-Execute Phase 18 only.
+Execute Phase 17 only.
 
-Do not begin Phase 19.
+Do not begin Phase 18.
 
 OBJECTIVE
 
@@ -2711,12 +2619,12 @@ ACCEPTANCE CRITERIA
 MANDATORY DOCUMENTATION
 
 Create:
-/docs/phases/PHASE-18-COMPLETION.md
+/docs/phases/PHASE-17-COMPLETION.md
 
 Update:
 /docs/CURRENT_STATUS.md
 
-First task for Phase 19:
+First task for Phase 18:
 Perform the complete release audit with special attention to API request volume, runtime calculation accuracy, mobile behavior, and Cloudflare production behavior.
 
 Stop.
@@ -2724,15 +2632,15 @@ Stop.
 
 ---
 
-# PHASE 19
+# PHASE 18
 # Full QA, Performance, Accessibility, and MVP Release Audit
 
 ## Prompt for Cursor
 
 ```text
-Execute Phase 19 only.
+Execute Phase 18 only.
 
-Do not begin optional Phase 20.
+Do not begin optional Phase 19.
 
 OBJECTIVE
 
@@ -2777,8 +2685,7 @@ Test:
 21. inspect ownership / draft history
 22. inspect draft
 23. inspect pick lineage
-24. inspect settings history
-25. inspect playoff implications when supported
+24. inspect playoff implications when supported
 
 DATA CASES
 
@@ -2908,26 +2815,26 @@ ACCEPTANCE CRITERIA
 MANDATORY DOCUMENTATION
 
 Create:
-PHASE-19-COMPLETION.md
+PHASE-18-COMPLETION.md
 
 Update CURRENT_STATUS.md to:
 Browser MVP Ready
 
-Do not automatically begin Phase 20.
+Do not automatically begin Phase 18.
 
 Stop.
 ```
 
 ---
 
-# PHASE 20
+# PHASE 19
 # OPTIONAL POST-MVP
 # Power Rankings and Awards
 
 ## Prompt for Cursor
 
 ```text
-Execute Phase 20 only if the owner explicitly chooses to build it after the core product has proven accurate.
+Execute Phase 19 only if the owner explicitly chooses to build it after the core product has proven accurate.
 
 OBJECTIVE
 
@@ -2981,7 +2888,7 @@ ACCEPTANCE CRITERIA
 
 DOCUMENTATION
 
-Create PHASE-20-COMPLETION.md.
+Create PHASE-19-COMPLETION.md.
 Update CURRENT_STATUS.md.
 
 Stop.
@@ -3023,7 +2930,6 @@ Fantasy Stat Nerds is ready for its initial browser release when:
 - historical player roster evidence works.
 - draft history works.
 - future-pick lineage works where source data supports it.
-- settings history works.
 - current-season playoff implications fail safely when exact calculation is not supported.
 - mobile layouts work.
 - Sleeper API usage is controlled and duplicate requests are minimized.

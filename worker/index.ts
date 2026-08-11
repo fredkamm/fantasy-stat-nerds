@@ -14,6 +14,7 @@ import {
   handleSeasonDetail,
   handleSeasonsHub,
 } from "./routes/seasons";
+import { handleDraftsHub } from "./routes/draft";
 import { handleUserPortfolio } from "./routes/portfolio";
 import { handleSleeperUserLookup } from "./routes/sleeperUser";
 
@@ -141,6 +142,14 @@ export default {
         return new Response("Method Not Allowed", { status: 405 });
       }
       return handleSeasonsHub(request, decodeURIComponent(seasonsHub[1] ?? ""));
+    }
+
+    const draftsHub = url.pathname.match(/^\/api\/leagues\/([^/]+)\/drafts$/);
+    if (draftsHub) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleDraftsHub(request, decodeURIComponent(draftsHub[1] ?? ""));
     }
 
     const managerProfile = url.pathname.match(

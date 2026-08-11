@@ -152,10 +152,3 @@ export const mockDraft = {
     { round: 2, pick: 1, manager: "Ada North", player: "TreVeyon Henderson" },
   ],
 };
-
-export const mockSettingsHistory = [
-  { season: "2025", change: "Taxi squad expanded to 4" },
-  { season: "2023", change: "Moved to 0.5 PPR" },
-  { season: "2021", change: "Added FAAB waivers ($100)" },
-  { season: "2018", change: "League founded — standard scoring" },
-];
