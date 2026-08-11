@@ -141,3 +141,28 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+.dev.vars*
+!.dev.vars.example
+.mf/
+wrangler.toml.bak
+
+# Env files (keep examples)
+.env
+.env.*
+!.env.example
+
+# Test / Playwright outputs
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
