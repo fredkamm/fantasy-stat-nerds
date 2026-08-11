@@ -72,6 +72,59 @@ Between managers A and B:
 - `pointDifferentialForA` = pointsForA − pointsForB
 - Streaks use chronological meetings (season then week)
 - Current streak format: `W#` / `L#` / `T#`
+- Series notables: closest game, biggest win each side, highest combined, most recent
+- Chronological meetings link to season evidence (`/leagues/:id/seasons/:season?week=N`)
+
+Replacement owners never inherit another person’s H2H — pairs are keyed by `managerId` only.
+
+## Rivalry score
+
+Rivalry is **not** “most meetings.” Frequent one-sided series should rank below competitive series with meaningful playoff history.
+
+### Factors (each clamped to 0–1)
+
+| Factor | Formula |
+|---|---|
+| Competitiveness | `1 − \|winsA − winsB\| / games` |
+| Volume | `min(1, games / 12)` |
+| Playoff presence | `min(1, playoffGames / 4)` where playoffGames comes from the H2H playoff(+consolation) record |
+| Playoff competitiveness | If playoffGames ≥ 2: `1 − \|playoffWins − playoffLosses\| / playoffGames`; else `0` |
+| Stakes | `min(1, championshipMeetings × 0.5 + max(0, eliminationMeetings − championshipMeetings) × 0.15)` |
+| Score competitiveness | `max(0, 1 − min(1, avgMargin / 40))` |
+
+Championship meetings: both managers appear in the winners-bracket `p === 1` final for a season (at most one tagged meeting per season). Elimination meetings: countable meetings with stage `playoffs` (not consolation).
+
+### Weighted score
+
+```
+weightedScore =
+  0.28 × competitiveness +
+  0.14 × volume +
+  0.24 × playoffPresence +
+  0.18 × playoffCompetitiveness +
+  0.10 × stakes +
+  0.06 × scoreCompetitiveness
+```
+
+### Qualification
+
+Default minimum meetings: **4** (`DEFAULT_MIN_RIVALRY_MEETINGS`).
+
+A series also qualifies with **≥ 2** meetings when playoff stakes elevate the sample: ≥ 2 playoff games, ≥ 1 championship meeting, or ≥ 2 elimination meetings.
+
+Unqualified series are labeled **Insufficient History** and capped at weightedScore ≤ 0.34 for board sorting.
+
+### Labels (non-insulting; not every series is a rivalry)
+
+| Label | Rule (after qualification) |
+|---|---|
+| Strong Rivalry | weightedScore ≥ 0.65 |
+| Rivalry | weightedScore ≥ 0.50 |
+| Competitive Series | competitiveness ≥ 0.75 and games ≥ 4, or weightedScore ≥ 0.35 |
+| One-Sided Series | competitiveness < 0.45, or remaining low scores |
+| Insufficient History | does not qualify |
+
+UI always shows the factor breakdown / reason strings — no vague AI judgment.
 
 ## Season finish / championships
 
@@ -114,5 +167,7 @@ Player metadata comes from a **single** short-lived cached `GET /players/nfl` ca
 
 - Normalize: `worker/normalize/matchup.ts`
 - Engine: `worker/analytics/**`
+- Rivalry: `worker/analytics/rivalry.ts`
+- H2H API: `worker/league/h2h.ts`, `worker/routes/h2h.ts`
 - Portfolio: `worker/normalize/portfolio.ts`, `worker/portfolio/service.ts`
 - Player catalog cache: `worker/sleeper/playerCatalog.ts`

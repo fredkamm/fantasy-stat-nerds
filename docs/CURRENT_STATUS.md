@@ -4,26 +4,28 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 11 (complete) |
-| Last completed phase | Phase 11 — League-Specific Manager Profiles and Current Rosters |
-| Next phase | Phase 12 — Full H2H / Rivalries |
-| Completed phases | Phase 00–11 |
+| Current phase | Phase 12 (complete) |
+| Last completed phase | Phase 12 — Head-to-Head and Rivalry Engine |
+| Next phase | Phase 13 — Season and Playoff History |
+| Completed phases | Phase 00–12 |
 
 ## Repository state
 
-- League overview, leaguemates, and manager profiles share league-scoped analytics assembly
-- Manager pages stay within the selected league history
+- League H2H series, rivalry board, and optional multi-manager compare are live
+- Rivalry formula documented in `docs/analytics/ANALYTICS_DEFINITIONS.md`
 
 ## Current working features
 
-- League-scoped manager profiles with career, year-by-year, tip roster, H2H preview
-- Current vs alumni leaguemate directory
-- Cross-league user portfolio
+- Manager A/B head-to-head (overall, regular, playoffs, series notables, chronology)
+- Transparent rivalry score / labels with reason strings
+- Rivalry board sorts (strongest, closest record, meetings, playoff meetings, advantage)
+- Optional career compare for 2–4 managers
+- League-scoped manager profiles, overview, portfolio
 
 ## Current known limitations
 
-- H2H page still placeholder beyond profile preview (Phase 12)
-- Player history preview is prepared but not populated from drafts/transactions
+- Season detail / evidence explorer is still thin (Phase 13)
+- Player history preview not yet filled from drafts/transactions
 - Finish ranks beyond champion/runner-up are not invented
 
 ## Cloudflare infrastructure state
@@ -32,7 +34,7 @@ Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Active risks
 
-- Manager profile and overview both walk full matchup history (can be heavy)
+- Overview, manager profile, and H2H each walk full matchup history (can be heavy)
 
 ## Locked owner rules
 
@@ -40,8 +42,8 @@ Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Unresolved decisions
 
-- None blocking Phase 12
+- None blocking Phase 13
 
 ## Exact first task for the next phase
 
-**Phase 12 first task:** Build the full H2H system and a rivalry qualification algorithm that rewards competitiveness and meaningful playoff meetings rather than one-sided series.
+**Phase 13 first task:** Build complete season and playoff history using normalized matchups and Sleeper bracket data.

@@ -7,6 +7,7 @@ import {
 } from "./routes/discovery";
 import { handleLeagueHistory } from "./routes/history";
 import { handleLeagueOverview } from "./routes/overview";
+import { handleH2hBoard, handleH2hCompare, handleH2hSeries } from "./routes/h2h";
 import { handleManagerProfile } from "./routes/managerProfile";
 import { handleUserPortfolio } from "./routes/portfolio";
 import { handleSleeperUserLookup } from "./routes/sleeperUser";
@@ -73,6 +74,30 @@ export default {
         return new Response("Method Not Allowed", { status: 405 });
       }
       return handleLeagueOverview(decodeURIComponent(leagueOverview[1] ?? ""));
+    }
+
+    const h2hCompare = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/compare$/);
+    if (h2hCompare) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleH2hCompare(decodeURIComponent(h2hCompare[1] ?? ""), url.searchParams);
+    }
+
+    const h2hBoard = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/board$/);
+    if (h2hBoard) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleH2hBoard(decodeURIComponent(h2hBoard[1] ?? ""), url.searchParams);
+    }
+
+    const h2hSeries = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h$/);
+    if (h2hSeries) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleH2hSeries(decodeURIComponent(h2hSeries[1] ?? ""), url.searchParams);
     }
 
     const managerProfile = url.pathname.match(

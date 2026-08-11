@@ -3,4 +3,9 @@ export { computeHeadToHead, computeAllHeadToHeads, currentStreak, longestWinStre
 export { computeManagerSeasonStats, findChampionshipGame } from "./season";
 export { computeLeagueAggregateStats } from "./league";
 export { computeNotableMatchups } from "./notable";
+export {
+  scoreRivalry,
+  enrichRivalrySeries,
+  DEFAULT_MIN_RIVALRY_MEETINGS,
+} from "./rivalry";
 export { iterCountableSides, sidesForManager } from "./sides";
