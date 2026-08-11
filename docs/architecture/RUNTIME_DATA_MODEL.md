@@ -1,101 +1,70 @@
 # Runtime Data Model
 
-This is **not** a database schema. Fantasy Stat Nerds has no application database. These are TypeScript/runtime concepts used while validating, normalizing, and calculating from Sleeper responses in memory.
+Fantasy Stat Nerds has no application database. Sleeper is the source of truth. Internal models exist only at runtime to transform and calculate Sleeper data.
 
-Exact TypeScript interfaces will be introduced in later phases. This document locks the conceptual distinctions.
+This document describes the TypeScript domain concepts in `shared/domain`. They are **not** persisted rows, migrations, or repositories.
 
----
-
-## Sleeper user
-
-A person account on Sleeper.
-
-- Stable identity: Sleeper `user_id`
-- Username and display name are mutable labels, not identity keys
-- Entry point for discovery (username search → user → leagues)
-
-## Manager
-
-A person participating in fantasy competition, identified by Sleeper `user_id`.
-
-- Manager statistics belong to the person across seasons they actually played
-- When a different person takes over a team slot, manager stats do **not** transfer
-
-## League
-
-A Sleeper league entity for a given context. Often discussed as a continuing community, but API data is season-scoped; continuity across seasons is modeled explicitly (see continuing league series).
-
-## Continuing league series
-
-The logical multi-season league identity formed by chaining related Sleeper league seasons (e.g. via prior league links). Used to assemble historical views for “this league over time.”
-
-## League season
-
-One season instance of a league (a specific Sleeper `league_id` / season year), including settings, status, and season-scoped membership.
-
-## Season member
-
-Participation of a manager in a specific league season (who was in the league that year), including former members when reconstructable.
-
-## Franchise
-
-A runtime historical concept for the **logical team slot** that may continue across seasons even when the managing person changes.
-
-Example:
-
-- Manager A owns roster 4 from 2022–2024
-- Manager B takes over roster 4 in 2025
-- Manager A’s stats end after 2024; Manager B’s begin in 2025
-- The franchise may continue across all four seasons if continuity is reliable
-
-Never merge Manager A and Manager B.
-
-## Season roster
-
-The roster state for a franchise/manager in a specific league season (players, starters, taxi/IR as applicable), as provided or reconstructable from Sleeper for that season.
-
-## Ownership tenure
-
-A period during which a manager (or franchise, depending on the analytic) rostered a specific player. Used for ownership history and “how often rostered” analytics. Only assert tenures that Sleeper data can defensibly support.
-
-## Matchup source row
-
-A raw or near-raw Sleeper matchup record for a week/season before pairing and normalization. Preserves source fields needed for debugging and reprocessing.
-
-## Normalized matchup
-
-A cleaned, paired representation of a contest between two sides for analytics:
-
-- Season, week, playoff flag / round if known
-- Participants (manager and/or roster/franchise references)
-- Scores, outcomes (win/loss/tie), and data-quality flags
-- Exclusions when source data is incomplete (do not invent winners)
-
-## Player
-
-An NFL player entity as referenced by Sleeper player IDs, used in portfolios, ownership, drafts, and roster views. Player catalog richness depends on Sleeper payloads available at fetch time.
-
-## Draft
-
-A draft event for a league season (startup or yearly), including type/status metadata from Sleeper.
-
-## Draft pick
-
-A single selection (or slot) in a draft: round/pick, selecting roster/manager, and player chosen when available.
-
-## Future pick ownership / lineage
-
-Tracking of draft picks that change hands (trades) before becoming a player selection, and the lineage from original slot → owners → eventual player when Sleeper data supports it. Mark uncertain lineage explicitly; do not invent.
-
-## Sync run
-
-A request-scoped (or future job-scoped) unit of work that fetches, validates, and normalizes a related set of Sleeper resources for a user action or route. Not a persisted ETL warehouse. May later relate to Queue-based jobs if Worker limits require async work; until then it is primarily an in-memory orchestration concept for tracing what was fetched and any data-quality notes.
+External Sleeper Zod DTOs live in `worker/sleeper/schemas` and stay separate from these domain types.
 
 ---
+
+## Core identity
+
+| Concept | Stable key | Notes |
+|---|---|---|
+| Sleeper user / Manager | Sleeper `user_id` → `managerId` | Username, display name, team name, roster ID are **not** identity |
+| League season | Sleeper `league_id` → `leagueSeasonId` | Season-scoped |
+| League history | Synthetic `leagueHistoryId` | Inferred from `previous_league_id` chains |
+| Franchise | Synthetic `franchiseId` | Inferred from roster-slot continuity; **not** a stored row |
+| Player | Sleeper `player_id` | Catalog richness depends on fetch |
+
+## Domain types (code)
+
+| Domain type | Module |
+|---|---|
+| `SleeperUser`, `Manager` | `shared/domain/user.ts` |
+| `LeagueSummary`, `LeagueSeason`, `LeagueHistory`, `SeasonMember`, `SeasonRoster`, `Franchise`, `OwnershipTenure` (tenure in matchup module) | `shared/domain/league.ts`, `matchup.ts` |
+| `MatchupEntry`, `NormalizedMatchup`, `PlayoffBracketMatch`, `OwnershipTenure` | `shared/domain/matchup.ts` |
+| `Player`, `Draft`, `DraftPick`, `TradedPick`, `Transaction` | `shared/domain/player.ts` |
+| `UserPortfolio`, `PlayerShare`, `ManagerCareerStats`, `PlayoffStats`, `RivalryResult` | `shared/domain/stats.ts` |
+| `DataAvailability`, `MaybeValue` | `shared/domain/availability.ts` |
+
+## Manager vs franchise
+
+**Manager** = person (`managerId`).
+
+**Franchise** = logical team slot across seasons when roster continuity is defensible.
+
+Owner replacement example:
+
+- 2022 roster 4 → Mike
+- 2023 roster 4 → Mike
+- 2024 roster 4 → Tony
+
+Interpretation:
+
+- Mike’s manager history: 2022, 2023
+- Tony’s manager history begins 2024
+- One franchise may span 2022–2024
+- Mike and Tony remain separate managers; never merge career stats
+
+## Data availability
+
+Missing / malformed / unsupported / partial history / API failure use explicit `DataAvailability` or `MaybeValue` states.
+
+**Do not** silent-fill numeric stats with zeros at the domain boundary.
+
+## Raw payloads
+
+Raw Sleeper JSON may hang off domain objects as optional request-scoped `raw` for debugging and data-quality inspection. It is never written to an application database (there is none).
+
+## Sync / calculation foundation
+
+`UserPortfolio`, `ManagerCareerStats`, `PlayoffStats`, and `RivalryResult` are runtime shapes for later analytics. Phase 04 provides types plus light portfolio / empty-stats helpers; full calculation engines arrive in later phases.
 
 ## Cross-cutting rules
 
-- Prefer `user_id` for people; never permanent-key on username/display/team name/roster ID
+- Prefer `user_id` for people
 - Manager ≠ franchise
-- Missing data → unavailable + limitation notes; never silent zero-filling
-- Keep raw Sleeper JSON associated with major entities during processing when practical
+- External DTO ≠ internal domain model
+- No Drizzle, D1, migrations, repositories, or CRUD persistence layers
