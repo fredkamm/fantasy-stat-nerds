@@ -168,6 +168,11 @@ describe("buildManagerProfile", () => {
       "Justin Jefferson",
     );
     expect(result.h2hPreview.mostPlayed[0]?.managerBId).toBe("222222222");
+    expect(result.mostRosteredPlayers.length).toBeGreaterThan(0);
+    expect(result.mostRosteredPlayers.every((p) => p.seasonCount === 1)).toBe(true);
+    expect(result.mostRosteredPlayers.map((p) => p.playerId).sort()).toEqual(
+      ["4046", "6794"].sort(),
+    );
   });
 
   it("does not fabricate a roster for alumni", async () => {

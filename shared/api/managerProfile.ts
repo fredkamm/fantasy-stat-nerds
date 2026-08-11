@@ -19,6 +19,8 @@ export type ManagerProfileCareer = {
   playoff: RecordPreview;
   playoffWinningPercentage: number | null;
   playoffAppearances: number;
+  /** Seasons participated minus playoff appearances. */
+  missedPlayoffs: number;
   championships: number;
   runnerUpFinishes: number;
   pointsFor: number;
@@ -55,16 +57,13 @@ export type ManagerCurrentRoster = {
   players: ManagerRosterPlayer[];
 } | null;
 
-export type PlayerHistoryPreview = {
-  /** Honest placeholders until draft/transaction ownership depth lands. */
-  multiDraftNote: string;
-  multiSeasonRosterNote: string;
-  draftedMultipleTimes: Array<{ playerId: string; fullName: string | null; count: number }>;
-  rosteredMultipleSeasons: Array<{
-    playerId: string;
-    fullName: string | null;
-    seasonCount: number;
-  }>;
+export type MostRosteredPlayer = {
+  playerId: string;
+  fullName: string | null;
+  position: string | null;
+  team: string | null;
+  /** Distinct seasons this manager’s roster snapshot included the player. */
+  seasonCount: number;
 };
 
 export type ManagerProfileResponse = {
@@ -86,7 +85,8 @@ export type ManagerProfileResponse = {
     closest: RivalryPreview[];
     playoffOpponents: RivalryPreview[];
   };
-  playerHistoryPreview: PlayerHistoryPreview;
+  /** Top players by season-roster observations in this league (max 3). */
+  mostRosteredPlayers: MostRosteredPlayer[];
   warnings: string[];
   partialData: boolean;
   requestSummary: HistoryRequestSummary;

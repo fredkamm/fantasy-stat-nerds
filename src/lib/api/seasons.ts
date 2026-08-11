@@ -39,7 +39,12 @@ async function parseJson<T>(
 function isHub(value: unknown): value is SeasonsHubResponse {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
-  return Array.isArray(record.seasons) && Array.isArray(record.playoffLeaderboard);
+  return (
+    typeof record.league === "object" &&
+    record.league !== null &&
+    Array.isArray(record.playoffLeaderboard) &&
+    typeof record.playoffSampleMinimum === "number"
+  );
 }
 
 function isDetail(value: unknown): value is SeasonDetailResponse {

@@ -102,12 +102,14 @@ export class SleeperHttpClient {
           }
         }
 
-        this.logger("request complete", {
-          endpoint,
-          status: response.status,
-          durationMs,
-          attempt,
-        });
+        if (attempt > 0 || durationMs >= 2_000) {
+          this.logger("request complete", {
+            endpoint,
+            status: response.status,
+            durationMs,
+            attempt,
+          });
+        }
 
         if (response.status === 404 || raw === null) {
           throw new SleeperNotFoundError({

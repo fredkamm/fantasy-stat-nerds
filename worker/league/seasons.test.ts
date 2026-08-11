@@ -153,15 +153,12 @@ function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
 }
 
 describe("season explorer services", () => {
-  it("lists seasons with champion, runner-up, and playoff size", async () => {
+  it("builds playoff history leaderboard without a season list", async () => {
     const hub = await buildSeasonsHub(createClient(), "100");
-    expect(hub.seasons).toHaveLength(1);
-    expect(hub.seasons[0]?.champion?.managerId).toBe("111111111");
-    expect(hub.seasons[0]?.runnerUp?.managerId).toBe("222222222");
-    expect(hub.seasons[0]?.playoffSize).toBe(2);
-    expect(hub.seasons[0]?.leagueSize).toBe(2);
     expect(hub.playoffSampleMinimum).toBe(PLAYOFF_SAMPLE_MINIMUM);
     expect(hub.playoffLeaderboard[0]?.championships).toBe(1);
+    expect(hub.playoffLeaderboard[0]?.manager.managerId).toBe("111111111");
+    expect(hub).not.toHaveProperty("seasons");
   });
 
   it("builds season detail with standings, bracket, and weeks", async () => {

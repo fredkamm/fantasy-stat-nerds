@@ -242,7 +242,7 @@ function ManagerProfileLoaded({
           <StatCard
             label="Playoffs"
             value={formatRecord(data.career.playoff)}
-            detail={`${formatPct(data.career.playoffWinningPercentage)} · ${data.career.playoffAppearances} appearances`}
+            detail={`${formatPct(data.career.playoffWinningPercentage)} · ${data.career.playoffAppearances} appearances · ${data.career.missedPlayoffs} missed`}
           />
           <StatCard
             label="Points"
@@ -337,17 +337,40 @@ function ManagerProfileLoaded({
         </Link>
       </section>
 
-      <section className="space-y-2">
+      <section className="space-y-3">
         <SectionHeader
-          title="Player history preview"
-          description="Prepared sections — exact ownership duration is not claimed yet."
+          title="Most rostered players"
+          description="Top 3 by how many season roster snapshots included the player in this league. Snapshot counts only — not continuous ownership."
         />
-        <p className="text-sm text-(--text-secondary)">
-          {data.playerHistoryPreview.multiDraftNote}
-        </p>
-        <p className="text-sm text-(--text-secondary)">
-          {data.playerHistoryPreview.multiSeasonRosterNote}
-        </p>
+        {data.mostRosteredPlayers.length === 0 ? (
+          <EmptyState
+            title="No roster history"
+            description="No players were found on this manager’s season roster snapshots."
+          />
+        ) : (
+          <ol className="space-y-2">
+            {data.mostRosteredPlayers.map((player, index) => (
+              <li
+                key={player.playerId}
+                className="flex items-center justify-between gap-3 rounded-md border border-(--border) bg-(--surface) px-4 py-3"
+              >
+                <div>
+                  <p className="font-medium">
+                    <span className="mr-2 text-(--text-secondary)">#{index + 1}</span>
+                    {player.fullName ?? player.playerId}
+                  </p>
+                  <p className="text-sm text-(--text-secondary)">
+                    {[player.position, player.team].filter(Boolean).join(" · ") ||
+                      "Details unavailable"}
+                  </p>
+                </div>
+                <Badge tone="accent">
+                  {player.seasonCount} season{player.seasonCount === 1 ? "" : "s"}
+                </Badge>
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
     </div>
   );

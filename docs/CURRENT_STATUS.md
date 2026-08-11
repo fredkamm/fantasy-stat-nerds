@@ -4,37 +4,39 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 13 (complete) |
+| Current phase | Phase 13 (complete); Phase 14 scope reduced |
 | Last completed phase | Phase 13 — Playoff History and Season Explorer |
-| Next phase | Phase 14 — League-Scoped Player Profiles |
+| Next phase | Phase 15 — Draft History and Pick Movement |
 | Completed phases | Phase 00–13 |
 
 ## Repository state
 
-- Season hub, season detail, bracket, playoff leaderboard, and matchup detail are live
-- H2H evidence links into season/matchup explorer
+- Full league player directory / ownership pages removed (too heavy)
+- Manager profiles show **top 3 most-rostered players** by season roster snapshot count
+- No draft/transaction ownership assembly on manager load
 
 ## Current working features
 
-- Chronological seasons with champion / runner-up / sizes
-- Season standings, weekly matchups, round-based brackets
-- League-wide playoff leaderboard with sample disclosure
-- Matchup detail with H2H context and optional player scoring
-- H2H / rivalry engine, manager profiles, overview, portfolio
+- Manager profiles with most-rostered top 3
+- Season explorer, H2H/rivalries, overview, portfolio
+- Tip roster on manager profile (catalog-cached names)
 
 ## Current known limitations
 
-- Matchup player rows show Sleeper player ids until Phase 14 enrichment
-- Player history / ownership reconstruction not started
+- No per-player ownership / evidence pages
+- Draft board / pick lineage not built (Phase 15)
 - Finish ranks beyond champion/runner-up are not invented
 
 ## Cloudflare infrastructure state
 
 Worker + SPA; Sleeper only from Worker; no app database.
 
+Heavy league GETs (overview, seasons hub, H2H board, manager profile) use the Cache API (`caches.default`) with a **90s** TTL. Bypass with `?fresh=1`.
+
 ## Active risks
 
-- Including playoff weeks increases matchup fetch volume per season walk
+- Matchup/history walks remain the main cost for multi-season leagues on cold cache
+- Aggressive Sleeper concurrency may hit 429 under load (retries with backoff)
 
 ## Locked owner rules
 
@@ -42,8 +44,8 @@ Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Unresolved decisions
 
-- None blocking Phase 14
+- None blocking Phase 15
 
 ## Exact first task for the next phase
 
-**Phase 14 first task:** Build player profiles scoped to the selected league and reconstruct defensible player ownership / draft history without causing wasteful Sleeper API calls.
+**Phase 15 first task:** Build draft history and reconstruct future draft-pick movement into eventual selected players where source data supports a complete chain.

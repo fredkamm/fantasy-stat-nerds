@@ -79,6 +79,29 @@ export async function buildLeagueOverview(
       manager.seasons.find((s) => s.leagueSeasonId === requestedLeagueId) ??
       manager.seasons[manager.seasons.length - 1] ??
       null;
+
+    let seasonsParticipated = 0;
+    let playoffAppearances = 0;
+    for (const seasonSummary of ctx.seasons) {
+      const seasonMatchups = allMatchups.filter(
+        (m) => m.leagueSeasonId === seasonSummary.leagueSeasonId,
+      );
+      const participated = seasonMatchups.some(
+        (m) =>
+          m.home?.managerId === manager.managerId ||
+          m.away?.managerId === manager.managerId,
+      );
+      const snapshot = manager.seasons.find(
+        (s) => s.leagueSeasonId === seasonSummary.leagueSeasonId,
+      );
+      if (!participated && !snapshot) continue;
+      seasonsParticipated += 1;
+      const stats = computeManagerSeasonStats(seasonMatchups, manager.managerId, {
+        winnersBracket: winnersBracketBySeason.get(seasonSummary.leagueSeasonId),
+      });
+      if (stats.playoffAppearance) playoffAppearances += 1;
+    }
+
     return {
       managerId: manager.managerId,
       displayName: manager.currentDisplayName,
@@ -97,6 +120,7 @@ export async function buildLeagueOverview(
         losses: career.playoff.losses,
         ties: career.playoff.ties,
       },
+      missedPlayoffs: Math.max(0, seasonsParticipated - playoffAppearances),
       championships: aggregates.championshipsByManager[manager.managerId] ?? 0,
       coOwnerSeasons: manager.coOwnerSeasons,
     };

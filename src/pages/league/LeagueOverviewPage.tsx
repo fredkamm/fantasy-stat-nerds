@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { LeagueOverviewResponse } from "../../../shared/api/overview";
 import { Badge } from "../../components/ui/Badge";
@@ -7,8 +6,8 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { StatCard } from "../../components/ui/StatCard";
-import { fetchLeagueOverview, OverviewApiError } from "../../lib/api/overview";
 import { useLeagueSummary } from "../../lib/league/useLeagueSummary";
+import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 function managerLabel(
   displayName: string | null,
@@ -21,37 +20,7 @@ function managerLabel(
 export function LeagueOverviewPage() {
   const { league } = useLeagueSummary();
   const { leagueId = "" } = useParams();
-  const [overview, setOverview] = useState<LeagueOverviewResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const result = await fetchLeagueOverview(leagueId);
-        if (!cancelled) setOverview(result);
-      } catch (err) {
-        if (cancelled) return;
-        setError(
-          err instanceof OverviewApiError ? err.message : "Could not assemble league overview.",
-        );
-        setOverview(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    if (!leagueId) return;
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [leagueId, reloadKey]);
+  const { overview, error, loading, reload } = useLeagueOverview();
 
   return (
     <div className="space-y-8">
@@ -86,11 +55,7 @@ export function LeagueOverviewPage() {
       {loading ? <LoadingState label="Assembling league overview" /> : null}
 
       {error ? (
-        <ErrorState
-          title="Overview failed"
-          message={error}
-          onRetry={() => setReloadKey((value) => value + 1)}
-        />
+        <ErrorState title="Overview failed" message={error} onRetry={reload} />
       ) : null}
 
       {!loading && !error && overview ? (

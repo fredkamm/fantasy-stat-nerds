@@ -3,7 +3,7 @@ import type {
   ManagerProfileResponse,
   ManagerRosterPlayer,
   ManagerSeasonRow,
-  PlayerHistoryPreview,
+  MostRosteredPlayer,
 } from "../../shared/api/managerProfile";
 import type { RivalryPreview } from "../../shared/api/overview";
 import type { SeasonRoster } from "../../shared/domain/league";
@@ -39,6 +39,7 @@ export async function buildManagerProfile(
   managerId: string,
   options?: { concurrency?: number },
 ): Promise<ManagerProfileResponse> {
+  // No draft/transaction ownership load — roster snapshots already come with members.
   const ctx = await assembleLeagueAnalyticsContext(client, leagueId, options);
   const manager = ctx.membership?.managers.find((m) => m.managerId === managerId);
   if (!manager) {
@@ -118,6 +119,15 @@ export async function buildManagerProfile(
   });
 
   const championships = aggregates.championshipsByManager[managerId] ?? 0;
+  const mostRosteredPlayers = buildMostRosteredPlayers(
+    managerId,
+    ctx.rostersBySeason,
+    ctx.seasons.map((s) => ({
+      season: s.season,
+      leagueSeasonId: s.leagueSeasonId,
+    })),
+    playersById,
+  );
 
   return {
     league: ctx.league,
@@ -141,6 +151,7 @@ export async function buildManagerProfile(
       playoff: career.playoff,
       playoffWinningPercentage: winningPercentage(career.playoff),
       playoffAppearances,
+      missedPlayoffs: Math.max(0, seasonHistory.length - playoffAppearances),
       championships,
       runnerUpFinishes,
       pointsFor: career.pointsFor,
@@ -149,11 +160,57 @@ export async function buildManagerProfile(
     seasonHistory,
     currentRoster,
     h2hPreview,
-    playerHistoryPreview: emptyPlayerHistoryPreview(),
+    mostRosteredPlayers,
     warnings: [...new Set(warnings)],
     partialData: ctx.partialData,
     requestSummary: ctx.requestSummary,
   };
+}
+
+/**
+ * Top 3 players by distinct season roster snapshots for this manager.
+ * Snapshot observation only — not continuous week ownership.
+ */
+export function buildMostRosteredPlayers(
+  managerId: string,
+  rostersBySeason: Map<string, SeasonRoster[]>,
+  seasons: Array<{ season: string | null; leagueSeasonId: string }>,
+  playersById: ReadonlyMap<PlayerId, Player>,
+  limit = 3,
+): MostRosteredPlayer[] {
+  const seasonKeys = new Map<string, Set<string>>();
+
+  for (const [leagueSeasonId, rosters] of rostersBySeason) {
+    const seasonLabel =
+      seasons.find((s) => s.leagueSeasonId === leagueSeasonId)?.season ??
+      leagueSeasonId;
+    for (const roster of rosters) {
+      if (roster.managerId !== managerId) continue;
+      for (const playerId of roster.playerIds) {
+        const set = seasonKeys.get(playerId) ?? new Set();
+        set.add(seasonLabel);
+        seasonKeys.set(playerId, set);
+      }
+    }
+  }
+
+  return [...seasonKeys.entries()]
+    .map(([playerId, seasonsSeen]) => {
+      const meta = playersById.get(playerId);
+      return {
+        playerId,
+        fullName: meta?.fullName ?? null,
+        position: meta?.position ?? null,
+        team: meta?.team ?? null,
+        seasonCount: seasonsSeen.size,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.seasonCount - a.seasonCount ||
+        (a.fullName ?? a.playerId).localeCompare(b.fullName ?? b.playerId),
+    )
+    .slice(0, limit);
 }
 
 function buildCurrentRoster(input: {
@@ -269,15 +326,4 @@ function buildH2hPreview(
     .map(toPreview);
 
   return { mostPlayed, closest, playoffOpponents };
-}
-
-function emptyPlayerHistoryPreview(): PlayerHistoryPreview {
-  return {
-    multiDraftNote:
-      "Players drafted multiple times will appear here after draft-history depth is wired.",
-    multiSeasonRosterNote:
-      "Players seen on multiple season roster snapshots will appear here without claiming exact ownership duration.",
-    draftedMultipleTimes: [],
-    rosteredMultipleSeasons: [],
-  };
 }

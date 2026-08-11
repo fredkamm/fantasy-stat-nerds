@@ -50,11 +50,12 @@ export function computeHeadToHead(
     pointsForB += side.opponentScore;
     outcomesForA.push(side.outcome);
 
-    if (side.stage === "playoffs" || side.stage === "consolation") {
+    if (side.stage === "playoffs") {
       applyOutcome(side.outcome, playoff);
-    } else {
+    } else if (side.stage === "regular") {
       applyOutcome(side.outcome, regularSeason);
     }
+    // consolation / unknown: still in overall series, not playoff or regular splits
   }
 
   meetings.sort((a, b) => {

@@ -37,9 +37,13 @@ Do not infer “unplayed” from a score of zero.
 | Stage | Rule |
 |---|---|
 | `regular` | `week < playoff_week_start` |
-| `playoffs` | `week >= playoff_week_start` and not classified consolation |
-| `consolation` | Playoff week and roster appears in losers bracket data |
-| `unknown` | `playoff_week_start` missing |
+| `playoffs` | Playoff week **and** both sides appear together on a **championship-path** winners-bracket game (path to `p === 1`, walked via prior winners / `t*_from.w`) |
+| `consolation` | Playoff week **and** both sides appear on a **losers** bracket game, **or** a winners-bracket game that is **not** on the championship path (post-elimination R2 games with `p` still null, 3rd/5th place, etc.) |
+| `unknown` | `playoff_week_start` missing, or playoff week without a matching bracket pairing |
+
+Playoff records / appearances use **`playoffs` only**. One loss eliminates a manager from the championship path — later winners-bracket games between eliminated teams do not inflate playoff W-L.
+
+Missed playoffs = seasons participated − seasons with a playoff appearance (winners-bracket game or championship/runner-up).
 
 ## Ties
 
@@ -68,7 +72,7 @@ From countable games only:
 Between managers A and B:
 
 - Only completed two-team games where both sides have those manager ids
-- Regular vs playoff(+consolation) records separated
+- Regular vs playoff records separated (`playoffs` stage only — not consolation)
 - `pointDifferentialForA` = pointsForA − pointsForB
 - Streaks use chronological meetings (season then week)
 - Current streak format: `W#` / `L#` / `T#`
@@ -87,7 +91,7 @@ Rivalry is **not** “most meetings.” Frequent one-sided series should rank be
 |---|---|
 | Competitiveness | `1 − \|winsA − winsB\| / games` |
 | Volume | `min(1, games / 12)` |
-| Playoff presence | `min(1, playoffGames / 4)` where playoffGames comes from the H2H playoff(+consolation) record |
+| Playoff presence | `min(1, playoffGames / 4)` where playoffGames comes from the H2H `playoff` record (winners bracket only) |
 | Playoff competitiveness | If playoffGames ≥ 2: `1 − \|playoffWins − playoffLosses\| / playoffGames`; else `0` |
 | Stakes | `min(1, championshipMeetings × 0.5 + max(0, eliminationMeetings − championshipMeetings) × 0.15)` |
 | Score competitiveness | `max(0, 1 − min(1, avgMargin / 40))` |
@@ -128,22 +132,23 @@ UI always shows the factor breakdown / reason strings — no vague AI judgment.
 
 ## Season explorer / playoff history
 
-Season pages are assembled request-scoped from the connected league chain (no app DB).
+Playoff hub and season detail pages are assembled request-scoped from the connected league chain (no app DB).
 
-### Season list fields
+### Playoff hub (`/seasons`)
+
+Person-scoped leaderboard only (no per-season directory — Sleeper already shows season history):
+
+- Appearance % = playoff appearances / seasons participated in this league history
+- Playoff games / W-L-T / win% use **playoff-stage** games only (not consolation)
+- Championships / runner-up finishes use `findChampionshipGame` per season
+- Default sample minimum for highlighting win%: **3** playoff games (`PLAYOFF_SAMPLE_MINIMUM`)
+
+### Season detail (`/seasons/:season`)
 
 - Season label, league size (`total_rosters`), playoff size (`settings.playoff_teams` when present)
 - Champion / runner-up via the championship rules below
 - Bracket availability = winners and/or losers bracket games present
-
-### Playoff leaderboard
-
-Person-scoped within the selected league history:
-
-- Appearances = seasons with playoff appearance (playoff/consolation game or champ/runner-up)
-- Playoff games / W-L-T / win% use **playoff-stage** games only (not consolation)
-- Championships / runner-up finishes use `findChampionshipGame` per season
-- Default sample minimum for highlighting win%: **3** playoff games (`PLAYOFF_SAMPLE_MINIMUM`)
+- Standings, weeks, notables for evidence links from H2H
 
 ### Matchup evidence
 

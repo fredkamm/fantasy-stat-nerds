@@ -242,6 +242,7 @@ function buildPlayoffLeaderboard(
 
   for (const manager of managers) {
     const career = computeManagerCareerStats(ctx.allMatchups, manager.managerId);
+    let seasonsParticipated = 0;
     let playoffAppearances = 0;
     let championships = 0;
     let runnerUpFinishes = 0;
@@ -250,7 +251,17 @@ function buildPlayoffLeaderboard(
       const seasonMatchups = ctx.allMatchups.filter(
         (m) => m.leagueSeasonId === season.leagueSeasonId,
       );
-      if (seasonMatchups.length === 0) continue;
+      const participated = seasonMatchups.some(
+        (m) =>
+          m.home?.managerId === manager.managerId ||
+          m.away?.managerId === manager.managerId,
+      );
+      const snapshot = manager.seasons.find(
+        (s) => s.leagueSeasonId === season.leagueSeasonId,
+      );
+      if (!participated && !snapshot) continue;
+      seasonsParticipated += 1;
+
       const stats = computeManagerSeasonStats(seasonMatchups, manager.managerId, {
         winnersBracket: ctx.winnersBracketBySeason.get(season.leagueSeasonId),
       });
@@ -275,6 +286,8 @@ function buildPlayoffLeaderboard(
         teamName: null,
       }),
       playoffAppearances,
+      playoffAppearancePercentage:
+        seasonsParticipated > 0 ? playoffAppearances / seasonsParticipated : null,
       playoffGames,
       playoffWins: career.playoff.wins,
       playoffLosses: career.playoff.losses,
@@ -290,6 +303,7 @@ function buildPlayoffLeaderboard(
     (a, b) =>
       b.championships - a.championships ||
       b.playoffWins - a.playoffWins ||
+      (b.playoffAppearancePercentage ?? -1) - (a.playoffAppearancePercentage ?? -1) ||
       b.playoffAppearances - a.playoffAppearances ||
       (b.playoffWinningPercentage ?? -1) - (a.playoffWinningPercentage ?? -1),
   );
@@ -302,12 +316,9 @@ export async function buildSeasonsHub(
 ): Promise<SeasonsHubResponse> {
   const ctx = await assembleLeagueAnalyticsContext(client, leagueId);
   const labelFor = labelFactory(ctx.membership);
-  // Chronological: oldest → newest (assemble already chronological)
-  const seasons = ctx.seasons.map((summary) => toListItem(summary, ctx, labelFor));
 
   return {
     league: ctx.league,
-    seasons,
     playoffLeaderboard: buildPlayoffLeaderboard(ctx, labelFor),
     playoffSampleMinimum: PLAYOFF_SAMPLE_MINIMUM,
     warnings: ctx.warnings,

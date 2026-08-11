@@ -78,7 +78,7 @@ export default {
       if (request.method !== "GET") {
         return new Response("Method Not Allowed", { status: 405 });
       }
-      return handleLeagueOverview(decodeURIComponent(leagueOverview[1] ?? ""));
+      return handleLeagueOverview(request, decodeURIComponent(leagueOverview[1] ?? ""));
     }
 
     const h2hCompare = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/compare$/);
@@ -94,7 +94,11 @@ export default {
       if (request.method !== "GET") {
         return new Response("Method Not Allowed", { status: 405 });
       }
-      return handleH2hBoard(decodeURIComponent(h2hBoard[1] ?? ""), url.searchParams);
+      return handleH2hBoard(
+        request,
+        decodeURIComponent(h2hBoard[1] ?? ""),
+        url.searchParams,
+      );
     }
 
     const h2hSeries = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h$/);
@@ -136,7 +140,7 @@ export default {
       if (request.method !== "GET") {
         return new Response("Method Not Allowed", { status: 405 });
       }
-      return handleSeasonsHub(decodeURIComponent(seasonsHub[1] ?? ""));
+      return handleSeasonsHub(request, decodeURIComponent(seasonsHub[1] ?? ""));
     }
 
     const managerProfile = url.pathname.match(
@@ -147,6 +151,7 @@ export default {
         return new Response("Method Not Allowed", { status: 405 });
       }
       return handleManagerProfile(
+        request,
         decodeURIComponent(managerProfile[1] ?? ""),
         decodeURIComponent(managerProfile[2] ?? ""),
       );

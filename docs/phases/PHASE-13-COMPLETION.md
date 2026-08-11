@@ -12,7 +12,7 @@ Make historical Sleeper seasons easier to understand than Sleeper’s history UI
 
 ## What Was Implemented
 
-- Season hub: chronological season list (champ, runner-up, league/playoff size) + league-wide playoff leaderboard
+- Season hub: league-wide playoff leaderboard (per-season directory removed — redundant with Sleeper)
 - Season detail: standings, playoff teams, round-based bracket + accessible table, weekly matchups, season notables
 - Matchup detail route with franchise context, playoff significance, H2H series link, player scoring when present
 - H2H evidence paths point at matchup detail when `matchupPairId` is known; season `?week=` still scrolls/highlights

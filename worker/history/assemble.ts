@@ -11,15 +11,21 @@ import {
   type MembershipSeasonInput,
 } from "../resolve/membership";
 import { walkLeagueChain } from "./chain";
-import { loadSeasonGroups } from "./groups";
+import {
+  DEFAULT_SEASON_CONCURRENCY,
+  DEFAULT_WEEK_CONCURRENCY,
+  loadSeasonGroups,
+} from "./groups";
 import { RequestMemo } from "./memo";
 import { createMemoizedSleeper } from "./memoizedClient";
+import { mapWithConcurrency } from "../sleeper/concurrency";
 
 export type AssembleLeagueHistoryOptions = {
   groups?: HistoryEndpointGroup[];
   /** Apply heavier groups only to the requested tip season when true. */
   heavyGroupsOnTipOnly?: boolean;
   concurrency?: number;
+  seasonConcurrency?: number;
 };
 
 const HEAVY_GROUPS: HistoryEndpointGroup[] = [
@@ -54,28 +60,38 @@ export async function assembleLeagueHistory(
 
   const seasons: AssembledSeasonSummary[] = [];
   const membershipInputs: MembershipSeasonInput[] = [];
+  const weekConcurrency = options.concurrency ?? DEFAULT_WEEK_CONCURRENCY;
+  const seasonConcurrency = options.seasonConcurrency ?? DEFAULT_SEASON_CONCURRENCY;
 
-  for (const [index, league] of chronological.entries()) {
-    const isTip = league.leagueSeasonId === requestedLeagueId;
-    const isCurrentSeason =
-      currentSeasonLabel != null &&
-      league.season != null &&
-      league.season === currentSeasonLabel;
+  const seasonLoads = await mapWithConcurrency(
+    chronological,
+    seasonConcurrency,
+    async (league) => {
+      const isTip = league.leagueSeasonId === requestedLeagueId;
+      const isCurrentSeason =
+        currentSeasonLabel != null &&
+        league.season != null &&
+        league.season === currentSeasonLabel;
 
-    const seasonGroups =
-      heavyOnTipOnly && !isTip
-        ? groups.filter((group) => !HEAVY_GROUPS.includes(group))
-        : groups;
+      const seasonGroups =
+        heavyOnTipOnly && !isTip
+          ? groups.filter((group) => !HEAVY_GROUPS.includes(group))
+          : groups;
 
-    const loaded = await loadSeasonGroups({
-      sleeper,
-      league,
-      groups: seasonGroups,
-      nflState,
-      isCurrentSeason,
-      concurrency: options.concurrency,
-    });
+      const loaded = await loadSeasonGroups({
+        sleeper,
+        league,
+        groups: seasonGroups,
+        nflState,
+        isCurrentSeason,
+        concurrency: weekConcurrency,
+      });
 
+      return { league, isTip, isCurrentSeason, loaded };
+    },
+  );
+
+  for (const [index, { league, isTip, isCurrentSeason, loaded }] of seasonLoads.entries()) {
     if (loaded.warnings.length > 0) {
       warnings.push(...loaded.warnings);
       partialData = true;

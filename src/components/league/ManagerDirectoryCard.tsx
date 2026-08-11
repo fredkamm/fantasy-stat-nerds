@@ -49,10 +49,13 @@ export function ManagerDirectoryCard({ manager, leagueId }: ManagerDirectoryCard
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 className="truncate font-semibold text-(--text-primary)">{title}</h3>
-              <p className="text-sm text-(--text-secondary)">
-                {manager.username ? `@${manager.username}` : "username unavailable"}
-                {manager.teamName ? ` · ${manager.teamName}` : ""}
-              </p>
+              {(manager.username || manager.teamName) && (
+                <p className="text-sm text-(--text-secondary)">
+                  {[manager.username ? `@${manager.username}` : null, manager.teamName]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
             </div>
             <Badge tone={manager.membershipStatus === "current" ? "success" : "neutral"}>
               {manager.membershipStatus === "current" ? "Current" : "Alumni"}
@@ -61,7 +64,7 @@ export function ManagerDirectoryCard({ manager, leagueId }: ManagerDirectoryCard
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-5">
         <div>
           <dt className="text-(--text-secondary)">Career</dt>
           <dd className="font-medium">{formatRecord(manager.careerRecord)}</dd>
@@ -69,6 +72,10 @@ export function ManagerDirectoryCard({ manager, leagueId }: ManagerDirectoryCard
         <div>
           <dt className="text-(--text-secondary)">Playoffs</dt>
           <dd className="font-medium">{formatRecord(manager.playoffRecord)}</dd>
+        </div>
+        <div>
+          <dt className="text-(--text-secondary)">Missed PO</dt>
+          <dd className="font-medium">{manager.missedPlayoffs}</dd>
         </div>
         <div>
           <dt className="text-(--text-secondary)">Titles</dt>

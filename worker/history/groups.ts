@@ -42,6 +42,12 @@ const GROUP_SET = new Set<HistoryEndpointGroup>([
   "settingsHistoryData",
 ]);
 
+/** Default week/round fan-out width within a single season. */
+export const DEFAULT_WEEK_CONCURRENCY = 8;
+
+/** How many historical seasons to assemble in parallel (each still fans out weeks). */
+export const DEFAULT_SEASON_CONCURRENCY = 4;
+
 export function parseHistoryGroups(
   raw: string | null | undefined,
   fallback: HistoryEndpointGroup[] = ["leagueIdentityData", "settingsHistoryData"],
@@ -69,7 +75,7 @@ export async function loadSeasonGroups(input: {
   concurrency?: number;
 }): Promise<SeasonGroupPayload> {
   const { sleeper, league, groups, nflState, isCurrentSeason } = input;
-  const concurrency = input.concurrency ?? 3;
+  const concurrency = input.concurrency ?? DEFAULT_WEEK_CONCURRENCY;
   const warnings: string[] = [];
   const groupsLoaded: HistoryEndpointGroup[] = [];
 
@@ -115,52 +121,69 @@ export async function loadSeasonGroups(input: {
     }
   }
 
-  if (groups.includes("matchupHistoryData")) {
-    const weeks = resolveMatchupWeeks({ league, nflState, isCurrentSeason });
-    const ownersByRoster = new Map(
-      (payload.rosters ?? []).map((roster) => [roster.rosterSlotId, roster.managerId] as const),
-    );
-    try {
-      const entries = await sleeper.mapWithConcurrency(weeks, concurrency, async (week) => {
-        const dtos = await sleeper.getLeagueMatchups(league.leagueSeasonId, week);
-        return [
-          week,
-          normalizeMatchupEntries(dtos, {
-            leagueSeasonId: league.leagueSeasonId,
-            season: league.season,
-            week,
-            ownersByRoster,
-          }),
-        ] as const;
-      });
-      payload.matchupsByWeek = Object.fromEntries(entries);
-      groupsLoaded.push("matchupHistoryData");
-    } catch (error) {
-      warnings.push(
-        `matchupHistoryData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
-      );
-    }
-  }
+  const loadMatchups = groups.includes("matchupHistoryData");
+  const loadPlayoffs = groups.includes("playoffData");
 
-  if (groups.includes("playoffData")) {
-    try {
-      const [winners, losers] = await Promise.all([
-        sleeper.getWinnersBracket(league.leagueSeasonId),
-        sleeper.getLosersBracket(league.leagueSeasonId),
-      ]);
-      payload.winnersBracket = normalizeBracketGames(winners, {
-        leagueSeasonId: league.leagueSeasonId,
-        bracket: "winners",
-      });
-      payload.losersBracket = normalizeBracketGames(losers, {
-        leagueSeasonId: league.leagueSeasonId,
-        bracket: "losers",
-      });
-      groupsLoaded.push("playoffData");
-    } catch (error) {
-      warnings.push(`playoffData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`);
-    }
-  }
+  // Matchups and brackets are independent Sleeper paths — overlap them.
+  await Promise.all([
+    loadMatchups
+      ? (async () => {
+          const weeks = resolveMatchupWeeks({ league, nflState, isCurrentSeason });
+          const ownersByRoster = new Map(
+            (payload.rosters ?? []).map(
+              (roster) => [roster.rosterSlotId, roster.managerId] as const,
+            ),
+          );
+          try {
+            const entries = await sleeper.mapWithConcurrency(
+              weeks,
+              concurrency,
+              async (week) => {
+                const dtos = await sleeper.getLeagueMatchups(league.leagueSeasonId, week);
+                return [
+                  week,
+                  normalizeMatchupEntries(dtos, {
+                    leagueSeasonId: league.leagueSeasonId,
+                    season: league.season,
+                    week,
+                    ownersByRoster,
+                  }),
+                ] as const;
+              },
+            );
+            payload.matchupsByWeek = Object.fromEntries(entries);
+            groupsLoaded.push("matchupHistoryData");
+          } catch (error) {
+            warnings.push(
+              `matchupHistoryData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
+            );
+          }
+        })()
+      : Promise.resolve(),
+    loadPlayoffs
+      ? (async () => {
+          try {
+            const [winners, losers] = await Promise.all([
+              sleeper.getWinnersBracket(league.leagueSeasonId),
+              sleeper.getLosersBracket(league.leagueSeasonId),
+            ]);
+            payload.winnersBracket = normalizeBracketGames(winners, {
+              leagueSeasonId: league.leagueSeasonId,
+              bracket: "winners",
+            });
+            payload.losersBracket = normalizeBracketGames(losers, {
+              leagueSeasonId: league.leagueSeasonId,
+              bracket: "losers",
+            });
+            groupsLoaded.push("playoffData");
+          } catch (error) {
+            warnings.push(
+              `playoffData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
+            );
+          }
+        })()
+      : Promise.resolve(),
+  ]);
 
   if (groups.includes("draftData")) {
     try {

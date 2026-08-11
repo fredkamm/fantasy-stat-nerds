@@ -54,7 +54,10 @@ export type DirectoryManagerCard = {
   membershipStatus: "current" | "former" | "unresolved";
   seasons: string[];
   careerRecord: RecordPreview;
+  /** Winners-bracket / playoff-stage games only — excludes losers/consolation. */
   playoffRecord: RecordPreview;
+  /** Seasons with participation but no playoff appearance. */
+  missedPlayoffs: number;
   championships: number;
   coOwnerSeasons: string[];
 };

@@ -66,6 +66,7 @@ const profilePayload = {
     playoff: { wins: 0, losses: 0, ties: 0 },
     playoffWinningPercentage: null,
     playoffAppearances: 1,
+    missedPlayoffs: 0,
     championships: 1,
     runnerUpFinishes: 0,
     pointsFor: 120,
@@ -116,12 +117,15 @@ const profilePayload = {
     closest: [],
     playoffOpponents: [],
   },
-  playerHistoryPreview: {
-    multiDraftNote: "draft note",
-    multiSeasonRosterNote: "roster note",
-    draftedMultipleTimes: [],
-    rosteredMultipleSeasons: [],
-  },
+  mostRosteredPlayers: [
+    {
+      playerId: "4046",
+      fullName: "Tom Brady",
+      position: "QB",
+      team: "NE",
+      seasonCount: 5,
+    },
+  ],
   warnings: [],
   partialData: false,
   requestSummary: { totalCalls: 1, uniqueKeys: 1, dedupedHits: 0, entries: [] },
@@ -157,6 +161,8 @@ describe("manager profile UI", () => {
     expect(screen.getByText("Career in this league")).toBeInTheDocument();
     expect(screen.getByText("Champion")).toBeInTheDocument();
     expect(screen.getByText(/vs Tony/)).toBeInTheDocument();
+    expect(screen.getByText("Most rostered players")).toBeInTheDocument();
+    expect(screen.getByText("Tom Brady")).toBeInTheDocument();
   });
 
   it("shows alumni messaging without a current roster", async () => {

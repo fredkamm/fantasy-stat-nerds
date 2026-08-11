@@ -8,7 +8,9 @@ import { LeagueHeader } from "./LeagueHeader";
 import { LeagueNav } from "./LeagueNav";
 import { MobileLeagueNav } from "./MobileLeagueNav";
 import { DiscoveryApiError, fetchLeagueSummary } from "../../lib/api/discovery";
+import { fetchLeagueOverview } from "../../lib/api/overview";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
+import { LeagueOverviewProvider } from "../../lib/league/LeagueOverviewProvider";
 
 export function LeagueShell() {
   const { leagueId = "" } = useParams();
@@ -39,6 +41,8 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
     async function load() {
       setLoading(true);
       setError(null);
+      // Warm overview in parallel with summary (shared in-flight dedupe).
+      void fetchLeagueOverview(leagueId);
       try {
         const summary = await fetchLeagueSummary(leagueId);
         if (!cancelled) setData(summary);
@@ -95,21 +99,23 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
 
   return (
     <LeagueSummaryProvider value={data}>
-      <MainContainer>
-        <LeagueHeader
-          name={data.league.name ?? "Unnamed league"}
-          season={data.league.season ?? "—"}
-          scoring={data.league.leagueType ?? "Format unknown"}
-          founded={
-            data.league.previousLeagueSeasonId
-              ? "Linked prior season"
-              : "Current season identity"
-          }
-        />
-        <MobileLeagueNav leagueId={leagueId} />
-        <LeagueNav leagueId={leagueId} />
-        <Outlet />
-      </MainContainer>
+      <LeagueOverviewProvider leagueId={leagueId}>
+        <MainContainer>
+          <LeagueHeader
+            name={data.league.name ?? "Unnamed league"}
+            season={data.league.season ?? "—"}
+            scoring={data.league.leagueType ?? "Format unknown"}
+            founded={
+              data.league.previousLeagueSeasonId
+                ? "Linked prior season"
+                : "Current season identity"
+            }
+          />
+          <MobileLeagueNav leagueId={leagueId} />
+          <LeagueNav leagueId={leagueId} />
+          <Outlet />
+        </MainContainer>
+      </LeagueOverviewProvider>
     </LeagueSummaryProvider>
   );
 }

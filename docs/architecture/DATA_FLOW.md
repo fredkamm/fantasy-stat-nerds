@@ -50,7 +50,11 @@ Nothing from this pipeline is written to D1, KV, Queues, or any other store.
 
 - Fetch only the Sleeper data needed for the current route or calculation
 - Deduplicate identical requests within the same page / calculation flow (`RequestMemo`)
-- Use bounded concurrency for week/round fan-out
+- Use bounded concurrency for season assembly and week/round fan-out
+- Overlap independent season groups (matchups + playoff brackets) within a season
+- Tip league, chain walk, and NFL state start in parallel (tip `getLeague` deduped)
+- SPA prefetches league overview with the shell summary so Overview / Members / H2H share one assembly
+- Heavy Worker GETs (overview, seasons hub, H2H board, manager profile) use `caches.default` for **90s** (`?fresh=1` bypasses)
 - Endpoint-group helpers select payloads without calling unused Sleeper paths
 - Do not build a persistence layer for Sleeper league history
 - Optional short-lived Cloudflare cache may sit between the Worker and repeated identical Sleeper calls (not required for Phase 06)

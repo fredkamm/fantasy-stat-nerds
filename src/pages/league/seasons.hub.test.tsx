@@ -33,37 +33,6 @@ const summary: LeagueSummaryResponse = {
 
 const hubPayload = {
   league: summary.league,
-  seasons: [
-    {
-      season: "2024",
-      leagueSeasonId: "100",
-      name: "Test League",
-      status: "complete",
-      isCurrentSeason: false,
-      leagueSize: 2,
-      playoffSize: 2,
-      champion: {
-        managerId: "111111111",
-        displayName: "Mike",
-        username: "mike",
-        rosterSlotId: 1,
-        franchiseId: null,
-        teamName: "Mike FC",
-      },
-      runnerUp: {
-        managerId: "222222222",
-        displayName: "Tony",
-        username: "tony",
-        rosterSlotId: 2,
-        franchiseId: null,
-        teamName: "Tony FC",
-      },
-      winnersBracketGames: 1,
-      losersBracketGames: 0,
-      matchupWeekCount: 2,
-      bracketAvailable: true,
-    },
-  ],
   playoffLeaderboard: [
     {
       manager: {
@@ -75,6 +44,7 @@ const hubPayload = {
         teamName: null,
       },
       playoffAppearances: 1,
+      playoffAppearancePercentage: 1,
       playoffGames: 1,
       playoffWins: 1,
       playoffLosses: 0,
@@ -104,7 +74,7 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe("SeasonsHubPage", () => {
-  it("renders season list and playoff history", async () => {
+  it("renders playoff history leaderboard", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -119,9 +89,10 @@ describe("SeasonsHubPage", () => {
       </Wrapper>,
     );
 
-    expect(await screen.findByText("Seasons / Playoffs")).toBeTruthy();
-    expect(screen.getByText(/Champ Mike/)).toBeTruthy();
-    expect(screen.getByText("Playoff history")).toBeTruthy();
+    expect(await screen.findByText("Playoff history")).toBeTruthy();
+    expect(screen.getByText("App%")).toBeTruthy();
     expect(screen.getByText("Mike")).toBeTruthy();
+    expect(screen.getByText("100%")).toBeTruthy();
+    expect(screen.getByText("1-0")).toBeTruthy();
   });
 });

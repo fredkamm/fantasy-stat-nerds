@@ -5,6 +5,9 @@ import type { ManagerId } from "../../shared/domain/ids";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
 import { applyOutcome } from "./manager";
 import { sidesForManager } from "./sides";
+import { findChampionshipGame } from "../normalize/bracketPath";
+
+export { findChampionshipGame } from "../normalize/bracketPath";
 
 export function computeManagerSeasonStats(
   matchups: NormalizedMatchup[],
@@ -24,9 +27,11 @@ export function computeManagerSeasonStats(
   for (const side of sides) {
     pointsFor += side.score;
     pointsAgainst += side.opponentScore;
-    if (side.stage === "playoffs" || side.stage === "consolation") {
+    if (side.stage === "playoffs") {
       playoffAppearance = true;
       applyOutcome(side.outcome, playoffRecord);
+    } else if (side.stage === "consolation") {
+      // Consolation / losers bracket never counts toward playoff record or appearance.
     } else {
       applyOutcome(side.outcome, record);
     }
@@ -62,38 +67,6 @@ function managerRosterIds(
     }
   }
   return ids;
-}
-
-/**
- * True championship game only.
- * Prefer Sleeper `p === 1`. Never treat 3rd/5th-place (or toilet-bowl) games as titles.
- */
-export function findChampionshipGame(
-  winners: PlayoffBracketMatch[],
-): PlayoffBracketMatch | null {
-  if (winners.length === 0) return null;
-
-  const byPlacement = winners.filter((game) => game.placement === 1);
-  if (byPlacement.length === 1) return byPlacement[0]!;
-  if (byPlacement.length > 1) {
-    // Ambiguous placement tags — prefer a completed game if unique.
-    const completed = byPlacement.filter((game) => game.winnerRosterSlotId != null);
-    if (completed.length === 1) return completed[0]!;
-    return null;
-  }
-
-  // No `p` field: only safe when the final round has exactly one game.
-  const rounds = winners
-    .map((game) => game.round)
-    .filter((round): round is number => typeof round === "number");
-  if (rounds.length === 0) return null;
-  const maxRound = Math.max(...rounds);
-  const finalRound = winners.filter((game) => game.round === maxRound);
-  if (finalRound.length === 1) return finalRound[0]!;
-
-  // Multiple max-round games without placement → do not invent a champion
-  // (typically 1st + 3rd place games).
-  return null;
 }
 
 function isChampion(

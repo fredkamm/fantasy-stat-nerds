@@ -4,11 +4,14 @@ import {
   buildManagerProfile,
   ManagerNotInLeagueError,
 } from "../league/managerProfile";
+import { withJsonCache } from "../http/cachedJson";
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, cacheable = false): Response {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      "Cache-Control": cacheable ? "public, max-age=90" : "no-store",
+    },
   });
 }
 
@@ -35,6 +38,7 @@ function sleeperErrorResponse(error: unknown): Response {
 }
 
 export async function handleManagerProfile(
+  request: Request,
   leagueIdRaw: string,
   managerIdRaw: string,
 ): Promise<Response> {
@@ -59,20 +63,22 @@ export async function handleManagerProfile(
     );
   }
 
-  try {
-    const client = new SleeperClient();
-    const result = await buildManagerProfile(client, leagueId, managerId);
-    return json(result);
-  } catch (error) {
-    if (error instanceof ManagerNotInLeagueError) {
-      return json(
-        {
-          error: "not_found",
-          message: error.message,
-        } satisfies PublicApiError,
-        404,
-      );
+  return withJsonCache(request, async () => {
+    try {
+      const client = new SleeperClient();
+      const result = await buildManagerProfile(client, leagueId, managerId);
+      return json(result, 200, true);
+    } catch (error) {
+      if (error instanceof ManagerNotInLeagueError) {
+        return json(
+          {
+            error: "not_found",
+            message: error.message,
+          } satisfies PublicApiError,
+          404,
+        );
+      }
+      return sleeperErrorResponse(error);
     }
-    return sleeperErrorResponse(error);
-  }
+  });
 }

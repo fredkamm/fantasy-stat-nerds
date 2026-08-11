@@ -20,7 +20,7 @@ import {
   fetchH2hSeries,
   H2hApiError,
 } from "../../lib/api/h2h";
-import { fetchLeagueOverview, OverviewApiError } from "../../lib/api/overview";
+import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 function labelOf(manager: H2hManagerOption): string {
   return manager.displayName || manager.username || manager.managerId;
@@ -47,9 +47,15 @@ function meetingLine(
 export function HeadToHeadPage() {
   const { leagueId = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [managers, setManagers] = useState<H2hManagerOption[]>([]);
-  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
-  const [bootstrapping, setBootstrapping] = useState(true);
+  const { overview, loading: overviewLoading, error: overviewError, reload } =
+    useLeagueOverview();
+
+  const managers: H2hManagerOption[] = (overview?.managers ?? []).map((m) => ({
+    managerId: m.managerId,
+    displayName: m.displayName,
+    username: m.username,
+    membershipStatus: m.membershipStatus,
+  }));
 
   const managerA = searchParams.get("managerA") ?? "";
   const managerB = searchParams.get("managerB") ?? "";
@@ -57,45 +63,14 @@ export function HeadToHeadPage() {
   const boardSort = (searchParams.get("sort") as H2hBoardSort) || "strongest_rivalry";
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      setBootstrapping(true);
-      setBootstrapError(null);
-      try {
-        const overview = await fetchLeagueOverview(leagueId);
-        if (cancelled) return;
-        const options: H2hManagerOption[] = overview.managers.map((m) => ({
-          managerId: m.managerId,
-          displayName: m.displayName,
-          username: m.username,
-          membershipStatus: m.membershipStatus,
-        }));
-        setManagers(options);
-        if (!searchParams.get("managerA") && options[0]) {
-          const next = new URLSearchParams(searchParams);
-          next.set("managerA", options[0].managerId);
-          if (options[1]) next.set("managerB", options[1].managerId);
-          next.set("board", options[0].managerId);
-          setSearchParams(next, { replace: true });
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setBootstrapError(
-            err instanceof OverviewApiError
-              ? err.message
-              : "Could not load league managers.",
-          );
-        }
-      } finally {
-        if (!cancelled) setBootstrapping(false);
-      }
-    }
-    if (leagueId) void load();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- bootstrap once per league
-  }, [leagueId]);
+    if (!overview || searchParams.get("managerA") || managers.length === 0) return;
+    const next = new URLSearchParams(searchParams);
+    next.set("managerA", managers[0]!.managerId);
+    if (managers[1]) next.set("managerB", managers[1].managerId);
+    next.set("board", managers[0]!.managerId);
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed params once when overview arrives
+  }, [overview, leagueId]);
 
   const selectOptions = useMemo(
     () =>
@@ -113,9 +88,11 @@ export function HeadToHeadPage() {
     setSearchParams(next);
   }
 
-  if (bootstrapping) return <LoadingState label="Loading H2H managers" />;
-  if (bootstrapError) {
-    return <ErrorState title="H2H unavailable" message={bootstrapError} />;
+  if (overviewLoading) return <LoadingState label="Loading H2H managers" />;
+  if (overviewError) {
+    return (
+      <ErrorState title="H2H unavailable" message={overviewError} onRetry={reload} />
+    );
   }
   if (managers.length < 2) {
     return (
@@ -130,7 +107,7 @@ export function HeadToHeadPage() {
     <div className="space-y-10">
       <SectionHeader
         title="Head-to-head / Rivalries"
-        description="League-scoped series only. Rivalry score rewards competitiveness and playoff stakes — not just volume."
+        description="League-scoped series only. Rivalry score rewards competitiveness and playoff stakes — not just volume. Manager list comes from the shared league overview prefetch."
       />
 
       <div className="grid gap-3 sm:grid-cols-2">

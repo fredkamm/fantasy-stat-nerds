@@ -7,11 +7,14 @@ import {
   buildH2hSeries,
   H2hManagerMissingError,
 } from "../league/h2h";
+import { withJsonCache } from "../http/cachedJson";
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, cacheable = false): Response {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      "Cache-Control": cacheable ? "public, max-age=90" : "no-store",
+    },
   });
 }
 
@@ -86,6 +89,7 @@ export async function handleH2hSeries(
 }
 
 export async function handleH2hBoard(
+  request: Request,
   leagueIdRaw: string,
   searchParams: URLSearchParams,
 ): Promise<Response> {
@@ -109,16 +113,18 @@ export async function handleH2hBoard(
     );
   }
 
-  try {
-    const client = new SleeperClient();
-    const result = await buildH2hBoard(client, leagueId, managerId, sort);
-    return json(result);
-  } catch (error) {
-    if (error instanceof H2hManagerMissingError) {
-      return json({ error: "not_found", message: error.message }, 404);
+  return withJsonCache(request, async () => {
+    try {
+      const client = new SleeperClient();
+      const result = await buildH2hBoard(client, leagueId, managerId, sort);
+      return json(result, 200, true);
+    } catch (error) {
+      if (error instanceof H2hManagerMissingError) {
+        return json({ error: "not_found", message: error.message }, 404);
+      }
+      return sleeperErrorResponse(error);
     }
-    return sleeperErrorResponse(error);
-  }
+  });
 }
 
 export async function handleH2hCompare(

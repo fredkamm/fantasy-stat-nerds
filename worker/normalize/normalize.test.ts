@@ -20,6 +20,7 @@ import {
 import type { SleeperUser } from "../sleeper/schemas/user";
 import type { SleeperLeague, SleeperLeagueUser, SleeperRoster } from "../sleeper/schemas/league";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
+import { emptyBracketFrom } from "./bracketFixtures";
 
 const mikeId = "manager-mike";
 const tonyId = "manager-tony";
@@ -200,6 +201,204 @@ describe("matchups", () => {
     const incomplete = paired.find((m) => m.matchupPairId === null);
     expect(incomplete?.kind).toBe("unknown");
     expect(incomplete?.availability.status).toBe("partial");
+  });
+
+  it("classifies winners vs losers bracket matchups without mixing", () => {
+    const entries = normalizeMatchupEntries(
+      [
+        { roster_id: 1, matchup_id: 20, points: 120, starters: [], players: [] },
+        { roster_id: 2, matchup_id: 20, points: 100, starters: [], players: [] },
+        { roster_id: 3, matchup_id: 21, points: 90, starters: [], players: [] },
+        { roster_id: 4, matchup_id: 21, points: 80, starters: [], players: [] },
+      ],
+      { leagueSeasonId: "lg-1", week: 15, season: "2024" },
+    );
+    const paired = pairNormalizedMatchups(entries, {
+      settings: { playoff_week_start: 15 },
+      winnersBracket: [
+        {
+          leagueSeasonId: "lg-1",
+          bracket: "winners",
+          round: 1,
+          match: 1,
+          placement: 1,
+          team1RosterSlotId: 1,
+          team2RosterSlotId: 2,
+          winnerRosterSlotId: 1,
+          loserRosterSlotId: 2,
+          ...emptyBracketFrom,
+          availability: { status: "available" },
+        },
+      ],
+      losersBracket: [
+        {
+          leagueSeasonId: "lg-1",
+          bracket: "losers",
+          round: 1,
+          match: 1,
+          placement: null,
+          team1RosterSlotId: 3,
+          team2RosterSlotId: 4,
+          winnerRosterSlotId: 3,
+          loserRosterSlotId: 4,
+          ...emptyBracketFrom,
+          availability: { status: "available" },
+        },
+      ],
+    });
+    expect(paired.find((m) => m.matchupPairId === 20)?.stage).toBe("playoffs");
+    expect(paired.find((m) => m.matchupPairId === 21)?.stage).toBe("consolation");
+  });
+
+  it("treats winners-bracket 3rd/5th place games as consolation, not playoffs", () => {
+    const entries = normalizeMatchupEntries(
+      [
+        { roster_id: 1, matchup_id: 30, points: 110, starters: [], players: [] },
+        { roster_id: 2, matchup_id: 30, points: 100, starters: [], players: [] },
+        { roster_id: 3, matchup_id: 31, points: 95, starters: [], players: [] },
+        { roster_id: 4, matchup_id: 31, points: 90, starters: [], players: [] },
+      ],
+      { leagueSeasonId: "lg-1", week: 17, season: "2024" },
+    );
+    const paired = pairNormalizedMatchups(entries, {
+      settings: { playoff_week_start: 15 },
+      winnersBracket: [
+        {
+          leagueSeasonId: "lg-1",
+          bracket: "winners",
+          round: 3,
+          match: 6,
+          placement: 1,
+          team1RosterSlotId: 1,
+          team2RosterSlotId: 2,
+          winnerRosterSlotId: 1,
+          loserRosterSlotId: 2,
+          ...emptyBracketFrom,
+          availability: { status: "available" },
+        },
+        {
+          leagueSeasonId: "lg-1",
+          bracket: "winners",
+          round: 3,
+          match: 7,
+          placement: 3,
+          team1RosterSlotId: 3,
+          team2RosterSlotId: 4,
+          winnerRosterSlotId: 3,
+          loserRosterSlotId: 4,
+          ...emptyBracketFrom,
+          availability: { status: "available" },
+        },
+      ],
+    });
+    expect(paired.find((m) => m.matchupPairId === 30)?.stage).toBe("playoffs");
+    expect(paired.find((m) => m.matchupPairId === 31)?.stage).toBe("consolation");
+  });
+
+  it("does not count post-elimination winners-bracket games as playoffs", () => {
+    // 8-team style: R1 losers play each other in R2 with p still null.
+    const winnersBracket = [
+      {
+        leagueSeasonId: "lg-1",
+        bracket: "winners" as const,
+        round: 1,
+        match: 1,
+        placement: null,
+        team1RosterSlotId: 1,
+        team2RosterSlotId: 2,
+        winnerRosterSlotId: 1,
+        loserRosterSlotId: 2,
+        ...emptyBracketFrom,
+        availability: { status: "available" as const },
+      },
+      {
+        leagueSeasonId: "lg-1",
+        bracket: "winners" as const,
+        round: 1,
+        match: 2,
+        placement: null,
+        team1RosterSlotId: 3,
+        team2RosterSlotId: 4,
+        winnerRosterSlotId: 3,
+        loserRosterSlotId: 4,
+        ...emptyBracketFrom,
+        availability: { status: "available" as const },
+      },
+      {
+        leagueSeasonId: "lg-1",
+        bracket: "winners" as const,
+        round: 2,
+        match: 3,
+        placement: null,
+        team1RosterSlotId: 1,
+        team2RosterSlotId: 3,
+        winnerRosterSlotId: 1,
+        loserRosterSlotId: 3,
+        ...emptyBracketFrom,
+        availability: { status: "available" as const },
+      },
+      {
+        leagueSeasonId: "lg-1",
+        bracket: "winners" as const,
+        round: 2,
+        match: 4,
+        placement: null,
+        team1RosterSlotId: 2,
+        team2RosterSlotId: 4,
+        winnerRosterSlotId: 2,
+        loserRosterSlotId: 4,
+        ...emptyBracketFrom,
+        availability: { status: "available" as const },
+      },
+      {
+        leagueSeasonId: "lg-1",
+        bracket: "winners" as const,
+        round: 3,
+        match: 5,
+        placement: 1,
+        team1RosterSlotId: 1,
+        team2RosterSlotId: 5,
+        winnerRosterSlotId: 1,
+        loserRosterSlotId: 5,
+        ...emptyBracketFrom,
+        availability: { status: "available" as const },
+      },
+    ];
+
+    const r1 = pairNormalizedMatchups(
+      normalizeMatchupEntries(
+        [
+          { roster_id: 1, matchup_id: 10, points: 100, starters: [], players: [] },
+          { roster_id: 2, matchup_id: 10, points: 90, starters: [], players: [] },
+        ],
+        { leagueSeasonId: "lg-1", week: 15, season: "2024" },
+      ),
+      { settings: { playoff_week_start: 15 }, winnersBracket },
+    );
+    const r2Losers = pairNormalizedMatchups(
+      normalizeMatchupEntries(
+        [
+          { roster_id: 2, matchup_id: 11, points: 110, starters: [], players: [] },
+          { roster_id: 4, matchup_id: 11, points: 100, starters: [], players: [] },
+        ],
+        { leagueSeasonId: "lg-1", week: 16, season: "2024" },
+      ),
+      { settings: { playoff_week_start: 15 }, winnersBracket },
+    );
+    const r2Winners = pairNormalizedMatchups(
+      normalizeMatchupEntries(
+        [
+          { roster_id: 1, matchup_id: 12, points: 120, starters: [], players: [] },
+          { roster_id: 3, matchup_id: 12, points: 110, starters: [], players: [] },
+        ],
+        { leagueSeasonId: "lg-1", week: 16, season: "2024" },
+      ),
+      { settings: { playoff_week_start: 15 }, winnersBracket },
+    );
+
+    expect(r1[0]?.stage).toBe("playoffs");
+    expect(r2Winners[0]?.stage).toBe("playoffs");
+    expect(r2Losers[0]?.stage).toBe("consolation");
   });
 
   it("tolerates unknown Sleeper fields via passthrough DTOs", () => {

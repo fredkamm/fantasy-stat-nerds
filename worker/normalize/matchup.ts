@@ -13,6 +13,7 @@ import type {
 } from "../sleeper/schemas/matchup";
 import { asStringArray } from "./helpers";
 import { readSettingsNumber } from "../history/bounds";
+import { bracketMatchKey, championshipPathMatchKeys } from "./bracketPath";
 
 export type RosterOwnerLookup = ReadonlyMap<RosterSlotId, ManagerId | null>;
 export type RosterFranchiseLookup = ReadonlyMap<RosterSlotId, FranchiseId | null>;
@@ -246,28 +247,59 @@ export function classifyStage(
     sides.map((side) => side.rosterSlotId).filter((id) => typeof id === "number" && id >= 0),
   );
 
-  const inLosers = (context.losersBracket ?? []).some((game) =>
-    rosterParticipates(game, rosterIds),
-  );
-  if (inLosers) return "consolation";
+  if (findBracketGameForRosters(context.losersBracket ?? [], rosterIds)) {
+    return "consolation";
+  }
 
-  const inWinners = (context.winnersBracket ?? []).some((game) =>
-    rosterParticipates(game, rosterIds),
-  );
-  if (inWinners) return "playoffs";
+  const winners = context.winnersBracket ?? [];
+  const winnersGame = findBracketGameForRosters(winners, rosterIds);
+  if (winnersGame) {
+    const pathKeys = championshipPathMatchKeys(winners);
+    const key = bracketMatchKey(winnersGame);
+    if (key && pathKeys.has(key)) return "playoffs";
+    // On winners_bracket but not on the path to p===1 (eliminated-team games,
+    // 3rd/5th place, etc.).
+    return "consolation";
+  }
 
-  // Past playoff start without bracket confirmation — treat as playoffs.
-  return "playoffs";
+  return "unknown";
 }
 
-function rosterParticipates(game: PlayoffBracketMatch, rosterIds: Set<number>): boolean {
-  const ids = [
-    game.team1RosterSlotId,
-    game.team2RosterSlotId,
-    game.winnerRosterSlotId,
-    game.loserRosterSlotId,
-  ];
-  return ids.some((id) => id != null && rosterIds.has(id));
+function findBracketGameForRosters(
+  bracket: PlayoffBracketMatch[],
+  rosterIds: Set<number>,
+): PlayoffBracketMatch | null {
+  if (rosterIds.size === 0) return null;
+  for (const game of bracket) {
+    const pair = [game.team1RosterSlotId, game.team2RosterSlotId].filter(
+      (id): id is number => typeof id === "number",
+    );
+    if (pair.length === 2) {
+      if (rosterIds.has(pair[0]!) && rosterIds.has(pair[1]!)) return game;
+      continue;
+    }
+    if (game.winnerRosterSlotId != null && game.loserRosterSlotId != null) {
+      if (
+        rosterIds.has(game.winnerRosterSlotId) &&
+        rosterIds.has(game.loserRosterSlotId)
+      ) {
+        return game;
+      }
+    }
+  }
+  return null;
+}
+
+function readBracketFrom(
+  raw: unknown,
+): { winnerMatch: number | null; loserMatch: number | null } {
+  if (!raw || typeof raw !== "object") {
+    return { winnerMatch: null, loserMatch: null };
+  }
+  const record = raw as Record<string, unknown>;
+  const winnerMatch = typeof record.w === "number" && Number.isFinite(record.w) ? record.w : null;
+  const loserMatch = typeof record.l === "number" && Number.isFinite(record.l) ? record.l : null;
+  return { winnerMatch, loserMatch };
 }
 
 export function normalizeBracketGames(
@@ -287,24 +319,36 @@ export function normalizeBracketGames(
         team2RosterSlotId: null,
         winnerRosterSlotId: null,
         loserRosterSlotId: null,
+        team1FromWinnerMatch: null,
+        team1FromLoserMatch: null,
+        team2FromWinnerMatch: null,
+        team2FromLoserMatch: null,
         availability: unavailable("malformed_source_group", "Bracket payload is not an array"),
       },
     ];
   }
 
-  return dtos.map((dto) => ({
-    leagueSeasonId: context.leagueSeasonId,
-    bracket: context.bracket,
-    round: dto.r ?? null,
-    match: dto.m ?? null,
-    placement: dto.p ?? null,
-    team1RosterSlotId: dto.t1 ?? null,
-    team2RosterSlotId: dto.t2 ?? null,
-    winnerRosterSlotId: dto.w ?? null,
-    loserRosterSlotId: dto.l ?? null,
-    availability: available(),
-    ...(options?.includeRaw ? { raw: dto } : {}),
-  }));
+  return dtos.map((dto) => {
+    const t1From = readBracketFrom((dto as { t1_from?: unknown }).t1_from);
+    const t2From = readBracketFrom((dto as { t2_from?: unknown }).t2_from);
+    return {
+      leagueSeasonId: context.leagueSeasonId,
+      bracket: context.bracket,
+      round: dto.r ?? null,
+      match: dto.m ?? null,
+      placement: dto.p ?? null,
+      team1RosterSlotId: dto.t1 ?? null,
+      team2RosterSlotId: dto.t2 ?? null,
+      winnerRosterSlotId: dto.w ?? null,
+      loserRosterSlotId: dto.l ?? null,
+      team1FromWinnerMatch: t1From.winnerMatch,
+      team1FromLoserMatch: t1From.loserMatch,
+      team2FromWinnerMatch: t2From.winnerMatch,
+      team2FromLoserMatch: t2From.loserMatch,
+      availability: available(),
+      ...(options?.includeRaw ? { raw: dto } : {}),
+    };
+  });
 }
 
 export function unavailableMatchupPoints(message?: string) {

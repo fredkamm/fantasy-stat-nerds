@@ -64,6 +64,14 @@ export type PlayoffBracketMatch = {
   team2RosterSlotId: RosterSlotId | null;
   winnerRosterSlotId: RosterSlotId | null;
   loserRosterSlotId: RosterSlotId | null;
+  /** Prior match whose winner feeds team1 (`t1_from.w`). */
+  team1FromWinnerMatch: number | null;
+  /** Prior match whose loser feeds team1 (`t1_from.l`). */
+  team1FromLoserMatch: number | null;
+  /** Prior match whose winner feeds team2 (`t2_from.w`). */
+  team2FromWinnerMatch: number | null;
+  /** Prior match whose loser feeds team2 (`t2_from.l`). */
+  team2FromLoserMatch: number | null;
   availability: DataAvailability;
   raw?: unknown;
 };

@@ -16,6 +16,7 @@ import {
   normalizeMatchupEntries,
   pairNormalizedMatchups,
 } from "../normalize/matchup";
+import { emptyBracketFrom } from "../normalize/bracketFixtures";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
 
 const mike = "mike";
@@ -41,6 +42,10 @@ function weekGames(
   week: number,
   rows: SleeperMatchup[],
   settings: Record<string, unknown> = { playoff_week_start: 15 },
+  brackets?: {
+    winnersBracket?: PlayoffBracketMatch[];
+    losersBracket?: PlayoffBracketMatch[];
+  },
 ) {
   const entries = normalizeMatchupEntries(rows, {
     leagueSeasonId: "lg-1",
@@ -52,7 +57,23 @@ function weekGames(
       [3, null],
     ]),
   });
-  return pairNormalizedMatchups(entries, { settings });
+  return pairNormalizedMatchups(entries, { settings, ...brackets });
+}
+
+function winnersGame(team1: number, team2: number, round = 1): PlayoffBracketMatch {
+  return {
+    leagueSeasonId: "lg-1",
+    bracket: "winners",
+    round,
+    match: 1,
+    placement: null,
+    team1RosterSlotId: team1,
+    team2RosterSlotId: team2,
+    winnerRosterSlotId: team1,
+    loserRosterSlotId: team2,
+    ...emptyBracketFrom,
+    availability: available(),
+  };
 }
 
 describe("effectiveMatchupScore", () => {
@@ -78,7 +99,9 @@ describe("hand-calculated manager / H2H engine", () => {
     ...weekGames(3, [dto(1, 3, 99, 0), dto(2, 3, 80)]),
     ...weekGames(4, [dto(1, 99, 50)]),
     ...weekGames(5, [dto(1, 5, 88), dto(2, 5, null)]),
-    ...weekGames(15, [dto(1, 15, 120), dto(2, 15, 119.99)]),
+    ...weekGames(15, [dto(1, 15, 120), dto(2, 15, 119.99)], undefined, {
+      winnersBracket: [winnersGame(1, 2)],
+    }),
   ];
 
   it("computes Mike career without bye/incomplete and separates playoffs", () => {
@@ -181,6 +204,7 @@ describe("championship placement", () => {
       placement: null,
       team1RosterSlotId: overrides.winnerRosterSlotId,
       team2RosterSlotId: overrides.loserRosterSlotId,
+      ...emptyBracketFrom,
       availability: available(),
       ...overrides,
     };

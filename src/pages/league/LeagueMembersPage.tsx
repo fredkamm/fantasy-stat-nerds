@@ -1,52 +1,14 @@
-import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import { ManagerDirectoryCard } from "../../components/league/ManagerDirectoryCard";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
-import { fetchLeagueOverview, OverviewApiError } from "../../lib/api/overview";
+import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 export function LeagueMembersPage() {
   const { leagueId = "" } = useParams();
-  const [managers, setManagers] = useState<DirectoryManagerCard[] | null>(null);
-  const [vacantCount, setVacantCount] = useState(0);
-  const [warnings, setWarnings] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const overview = await fetchLeagueOverview(leagueId);
-        if (!cancelled) {
-          setManagers(overview.managers);
-          setVacantCount(overview.vacantRosters.length);
-          setWarnings(overview.warnings);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        setError(
-          err instanceof OverviewApiError ? err.message : "Could not resolve leaguemates.",
-        );
-        setManagers(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    if (!leagueId) return;
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [leagueId, reloadKey]);
+  const { overview, error, loading, reload } = useLeagueOverview();
 
   if (loading) {
     return <LoadingState label="Resolving leaguemates" />;
@@ -54,15 +16,11 @@ export function LeagueMembersPage() {
 
   if (error) {
     return (
-      <ErrorState
-        title="Leaguemates failed"
-        message={error}
-        onRetry={() => setReloadKey((value) => value + 1)}
-      />
+      <ErrorState title="Leaguemates failed" message={error} onRetry={reload} />
     );
   }
 
-  if (!managers) {
+  if (!overview) {
     return (
       <EmptyState
         title="Membership unavailable"
@@ -71,6 +29,8 @@ export function LeagueMembersPage() {
     );
   }
 
+  const managers = overview.managers;
+  const warnings = overview.warnings;
   const current = managers.filter((m) => m.membershipStatus === "current");
   const former = managers.filter((m) => m.membershipStatus === "former");
 
@@ -122,13 +82,6 @@ export function LeagueMembersPage() {
           </ul>
         )}
       </section>
-
-      {vacantCount > 0 ? (
-        <EmptyState
-          title={`${vacantCount} vacant roster(s)`}
-          description="These roster slots have no resolvable owner_id. Franchise history is preserved without inventing a person."
-        />
-      ) : null}
     </div>
   );
 }

@@ -7,11 +7,14 @@ import {
   MatchupNotFoundError,
   SeasonNotFoundError,
 } from "../league/seasons";
+import { withJsonCache } from "../http/cachedJson";
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, cacheable = false): Response {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      "Cache-Control": cacheable ? "public, max-age=90" : "no-store",
+    },
   });
 }
 
@@ -37,7 +40,10 @@ function sleeperErrorResponse(error: unknown): Response {
   return json(publicError, statusForPublicError(publicError.error));
 }
 
-export async function handleSeasonsHub(leagueIdRaw: string): Promise<Response> {
+export async function handleSeasonsHub(
+  request: Request,
+  leagueIdRaw: string,
+): Promise<Response> {
   const leagueId = leagueIdRaw.trim();
   if (!leagueId || !/^\d{5,}$/.test(leagueId)) {
     return json(
@@ -46,12 +52,14 @@ export async function handleSeasonsHub(leagueIdRaw: string): Promise<Response> {
     );
   }
 
-  try {
-    const client = new SleeperClient();
-    return json(await buildSeasonsHub(client, leagueId));
-  } catch (error) {
-    return sleeperErrorResponse(error);
-  }
+  return withJsonCache(request, async () => {
+    try {
+      const client = new SleeperClient();
+      return json(await buildSeasonsHub(client, leagueId), 200, true);
+    } catch (error) {
+      return sleeperErrorResponse(error);
+    }
+  });
 }
 
 export async function handleSeasonDetail(

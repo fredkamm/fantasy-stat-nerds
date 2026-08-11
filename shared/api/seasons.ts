@@ -1,5 +1,5 @@
 /**
- * Public season explorer / playoff history contracts — league-scoped only.
+ * Public playoff history + season detail contracts — league-scoped only.
  */
 
 import type { DiscoveryLeagueCard } from "./discovery";
@@ -34,6 +34,8 @@ export type SeasonListItem = {
 export type PlayoffLeaderboardRow = {
   manager: SeasonManagerRef;
   playoffAppearances: number;
+  /** Appearances / seasons participated in this league history (null if no seasons). */
+  playoffAppearancePercentage: number | null;
   playoffGames: number;
   playoffWins: number;
   playoffLosses: number;
@@ -47,7 +49,6 @@ export type PlayoffLeaderboardRow = {
 
 export type SeasonsHubResponse = {
   league: DiscoveryLeagueCard;
-  seasons: SeasonListItem[];
   playoffLeaderboard: PlayoffLeaderboardRow[];
   playoffSampleMinimum: number;
   warnings: string[];

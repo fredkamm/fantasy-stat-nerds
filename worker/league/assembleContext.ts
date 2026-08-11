@@ -8,9 +8,15 @@ import type { LeagueMembershipResolutionDto } from "../../shared/api/membership"
 import type { LeagueSeasonId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
+import type { Draft, DraftPick, Transaction } from "../../shared/domain/player";
 import { mapSleeperLeagueType, sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { walkLeagueChain } from "../history/chain";
-import { loadSeasonGroups } from "../history/groups";
+import {
+  DEFAULT_SEASON_CONCURRENCY,
+  DEFAULT_WEEK_CONCURRENCY,
+  loadSeasonGroups,
+  type SeasonGroupPayload,
+} from "../history/groups";
 import { RequestMemo } from "../history/memo";
 import { createMemoizedSleeper } from "../history/memoizedClient";
 import { pairNormalizedMatchups } from "../normalize/matchup";
@@ -22,15 +28,21 @@ import {
   type MembershipSeasonInput,
 } from "../resolve/membership";
 import type { SleeperClient } from "../sleeper/client";
+import { mapWithConcurrency } from "../sleeper/concurrency";
 import type { SleeperLeague } from "../sleeper/schemas/league";
+import type { LeagueSeason } from "../../shared/domain/league";
 
-const ANALYTICS_GROUPS: HistoryEndpointGroup[] = [
+export { DEFAULT_SEASON_CONCURRENCY, DEFAULT_WEEK_CONCURRENCY };
+
+const BASE_ANALYTICS_GROUPS: HistoryEndpointGroup[] = [
   "leagueIdentityData",
   "settingsHistoryData",
   "leagueMemberData",
   "matchupHistoryData",
   "playoffData",
 ];
+
+const OWNERSHIP_GROUPS: HistoryEndpointGroup[] = ["draftData", "transactionHistoryData"];
 
 export type LeagueAnalyticsContext = {
   requestedLeagueId: string;
@@ -45,6 +57,13 @@ export type LeagueAnalyticsContext = {
   playoffTeamsBySeason: Map<string, number | null>;
   /** Tip-season rosters for current-member roster display. */
   tipRosters: SeasonRoster[];
+  /** All season roster snapshots (Tier B ownership evidence). */
+  rostersBySeason: Map<string, SeasonRoster[]>;
+  /** Present when assembled with includeOwnership. */
+  drafts: Draft[];
+  draftPicks: DraftPick[];
+  transactionsBySeason: Map<string, Transaction[]>;
+  ownershipLoaded: boolean;
   seasonsWithPlayoffs: number;
   totalPlayoffGames: number;
   warnings: string[];
@@ -71,23 +90,36 @@ function toLeagueCard(dto: SleeperLeague): DiscoveryLeagueCard {
 }
 
 /**
- * Shared in-memory assembly for overview + manager profiles.
+ * Shared in-memory assembly for overview, manager profiles, H2H, and seasons.
  * Matchups/playoffs load for every connected season (league-scoped only).
+ * Pass includeOwnership to also load drafts and transactions (heavier).
  */
 export async function assembleLeagueAnalyticsContext(
   client: SleeperClient,
   requestedLeagueId: string,
-  options?: { concurrency?: number },
+  options?: {
+    /** Week/round fan-out within each season. */
+    concurrency?: number;
+    /** How many seasons to load at once. */
+    seasonConcurrency?: number;
+    includeOwnership?: boolean;
+  },
 ): Promise<LeagueAnalyticsContext> {
   const memo = new RequestMemo();
   const sleeper = createMemoizedSleeper(client, memo);
-  const concurrency = options?.concurrency ?? 3;
+  const concurrency = options?.concurrency ?? DEFAULT_WEEK_CONCURRENCY;
+  const seasonConcurrency = options?.seasonConcurrency ?? DEFAULT_SEASON_CONCURRENCY;
+  const includeOwnership = options?.includeOwnership === true;
+  const groups: HistoryEndpointGroup[] = includeOwnership
+    ? [...BASE_ANALYTICS_GROUPS, ...OWNERSHIP_GROUPS]
+    : BASE_ANALYTICS_GROUPS;
 
-  const tipDto = await sleeper.getLeague(requestedLeagueId);
+  const [tipDto, chain, nflState] = await Promise.all([
+    sleeper.getLeague(requestedLeagueId),
+    walkLeagueChain(sleeper, requestedLeagueId),
+    sleeper.getNflState().catch(() => null),
+  ]);
   const leagueCard = toLeagueCard(tipDto);
-
-  const chain = await walkLeagueChain(sleeper, requestedLeagueId);
-  const nflState = await sleeper.getNflState().catch(() => null);
   const currentSeasonLabel = nflState?.league_season ?? nflState?.season ?? null;
 
   const chronological = [...chain.seasonsNewestFirst].reverse();
@@ -100,26 +132,45 @@ export async function assembleLeagueAnalyticsContext(
   const winnersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
   const losersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
   const playoffTeamsBySeason = new Map<string, number | null>();
+  const rostersBySeason = new Map<string, SeasonRoster[]>();
+  const drafts: Draft[] = [];
+  const draftPicks: DraftPick[] = [];
+  const transactionsBySeason = new Map<string, Transaction[]>();
   let tipRosters: SeasonRoster[] = [];
   let seasonsWithPlayoffs = 0;
   let totalPlayoffGames = 0;
 
-  for (const league of chronological) {
-    const isTip = league.leagueSeasonId === requestedLeagueId;
-    const isCurrentSeason =
-      currentSeasonLabel != null &&
-      league.season != null &&
-      league.season === currentSeasonLabel;
+  type SeasonLoad = {
+    league: LeagueSeason;
+    isTip: boolean;
+    isCurrentSeason: boolean;
+    loaded: SeasonGroupPayload;
+  };
 
-    const loaded = await loadSeasonGroups({
-      sleeper,
-      league,
-      groups: ANALYTICS_GROUPS,
-      nflState,
-      isCurrentSeason,
-      concurrency,
-    });
+  const seasonLoads = await mapWithConcurrency(
+    chronological,
+    seasonConcurrency,
+    async (league): Promise<SeasonLoad> => {
+      const isTip = league.leagueSeasonId === requestedLeagueId;
+      const isCurrentSeason =
+        currentSeasonLabel != null &&
+        league.season != null &&
+        league.season === currentSeasonLabel;
 
+      const loaded = await loadSeasonGroups({
+        sleeper,
+        league,
+        groups,
+        nflState,
+        isCurrentSeason,
+        concurrency,
+      });
+
+      return { league, isTip, isCurrentSeason, loaded };
+    },
+  );
+
+  for (const { league, isTip, isCurrentSeason, loaded } of seasonLoads) {
     if (loaded.warnings.length > 0) {
       warnings.push(...loaded.warnings);
       partialData = true;
@@ -143,8 +194,10 @@ export async function assembleLeagueAnalyticsContext(
         : null,
       winnersBracketGames: loaded.winnersBracket?.length ?? null,
       losersBracketGames: loaded.losersBracket?.length ?? null,
-      draftCount: null,
-      transactionRoundCount: null,
+      draftCount: loaded.drafts?.length ?? null,
+      transactionRoundCount: loaded.transactionsByRound
+        ? Object.keys(loaded.transactionsByRound).length
+        : null,
     });
 
     if (loaded.members && loaded.rosters) {
@@ -157,8 +210,21 @@ export async function assembleLeagueAnalyticsContext(
       });
     }
 
+    if (loaded.rosters) {
+      rostersBySeason.set(league.leagueSeasonId, loaded.rosters);
+    }
+
     if (isTip && loaded.rosters) {
       tipRosters = loaded.rosters;
+    }
+
+    if (includeOwnership) {
+      if (loaded.drafts) drafts.push(...loaded.drafts);
+      if (loaded.draftPicks) draftPicks.push(...loaded.draftPicks);
+      if (loaded.transactionsByRound) {
+        const txs = Object.values(loaded.transactionsByRound).flat();
+        transactionsBySeason.set(league.leagueSeasonId, txs);
+      }
     }
 
     const ownersByRoster = new Map<number, string | null>();
@@ -221,6 +287,11 @@ export async function assembleLeagueAnalyticsContext(
     losersBracketBySeason,
     playoffTeamsBySeason,
     tipRosters,
+    rostersBySeason,
+    drafts,
+    draftPicks,
+    transactionsBySeason,
+    ownershipLoaded: includeOwnership,
     seasonsWithPlayoffs,
     totalPlayoffGames,
     warnings: [...new Set(warnings)],

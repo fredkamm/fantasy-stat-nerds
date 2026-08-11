@@ -5,11 +5,14 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { LeagueOverviewPage } from "./LeagueOverviewPage";
 import { LeagueMembersPage } from "./LeagueMembersPage";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
+import { LeagueOverviewProvider } from "../../lib/league/LeagueOverviewProvider";
+import { clearLeagueOverviewCache } from "../../lib/api/overview";
 import type { LeagueSummaryResponse } from "../../../shared/api/discovery";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  clearLeagueOverviewCache();
 });
 
 const summary: LeagueSummaryResponse = {
@@ -101,6 +104,7 @@ const overviewPayload = {
       seasons: ["2024"],
       careerRecord: { wins: 3, losses: 1, ties: 0 },
       playoffRecord: { wins: 2, losses: 0, ties: 0 },
+      missedPlayoffs: 0,
       championships: 1,
       coOwnerSeasons: [],
     },
@@ -114,6 +118,7 @@ const overviewPayload = {
       seasons: ["2023"],
       careerRecord: { wins: 1, losses: 3, ties: 0 },
       playoffRecord: { wins: 0, losses: 1, ties: 0 },
+      missedPlayoffs: 1,
       championships: 0,
       coOwnerSeasons: [],
     },
@@ -132,8 +137,14 @@ function renderWithSummary(ui: ReactNode, path: string) {
     <MemoryRouter initialEntries={[path]}>
       <LeagueSummaryProvider value={summary}>
         <Routes>
-          <Route path="/leagues/:leagueId" element={ui} />
-          <Route path="/leagues/:leagueId/members" element={ui} />
+          <Route
+            path="/leagues/:leagueId"
+            element={<LeagueOverviewProvider leagueId="100">{ui}</LeagueOverviewProvider>}
+          />
+          <Route
+            path="/leagues/:leagueId/members"
+            element={<LeagueOverviewProvider leagueId="100">{ui}</LeagueOverviewProvider>}
+          />
         </Routes>
       </LeagueSummaryProvider>
     </MemoryRouter>,
