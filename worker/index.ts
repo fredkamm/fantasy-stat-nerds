@@ -1,5 +1,10 @@
 import { readWorkerEnv } from "./env";
 import { createHealthResponse } from "./routes/health";
+import {
+  handleDiscoveryByUserId,
+  handleDiscoveryByUsername,
+  handleLeagueSummary,
+} from "./routes/discovery";
 import { handleSleeperUserLookup } from "./routes/sleeperUser";
 
 export default {
@@ -19,6 +24,32 @@ export default {
           "Cache-Control": "no-store",
         },
       });
+    }
+
+    const discoveryByUsername = url.pathname.match(
+      /^\/api\/discovery\/by-username\/([^/]+)$/,
+    );
+    if (discoveryByUsername) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleDiscoveryByUsername(decodeURIComponent(discoveryByUsername[1] ?? ""));
+    }
+
+    const discoveryByUserId = url.pathname.match(/^\/api\/discovery\/by-user-id\/([^/]+)$/);
+    if (discoveryByUserId) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleDiscoveryByUserId(decodeURIComponent(discoveryByUserId[1] ?? ""));
+    }
+
+    const leagueSummary = url.pathname.match(/^\/api\/leagues\/([^/]+)$/);
+    if (leagueSummary) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleLeagueSummary(decodeURIComponent(leagueSummary[1] ?? ""));
     }
 
     const sleeperUserMatch = url.pathname.match(/^\/api\/sleeper\/user\/([^/]+)$/);

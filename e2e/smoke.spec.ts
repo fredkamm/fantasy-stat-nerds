@@ -6,12 +6,45 @@ test("home route is username-first", async ({ page }) => {
   await expect(page.getByLabel("Sleeper username")).toBeVisible();
 });
 
-test("username lookup opens mock user profile", async ({ page }) => {
+test("username lookup navigates to stable user id route", async ({ page }) => {
+  await page.route("**/api/discovery/by-username/statnerd42", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: {
+          managerId: "191269850474094592",
+          username: "statnerd42",
+          displayName: "Stat Nerd",
+          avatar: null,
+          avatarUrl: null,
+        },
+        nflSeason: "2026",
+        previousNflSeason: "2025",
+        leagues: [
+          {
+            leagueSeasonId: "1312088528309481472",
+            name: "Mock Dynasty",
+            season: "2026",
+            status: "in_season",
+            sport: "nfl",
+            totalRosters: 12,
+            avatar: null,
+            avatarUrl: null,
+            leagueType: "Dynasty",
+            previousLeagueSeasonId: null,
+            fromAdjacentSeason: false,
+          },
+        ],
+        notes: [],
+      }),
+    });
+  });
+
   await page.goto("/");
   await page.getByLabel("Sleeper username").fill("statnerd42");
   await page.getByRole("button", { name: "Look up user" }).click();
-  await expect(page).toHaveURL(/\/users\/statnerd42/);
-  await expect(page.getByRole("heading", { name: "statnerd42" })).toBeVisible();
+  await expect(page).toHaveURL(/\/users\/191269850474094592/);
 });
 
 test("GET /api/health returns expected JSON", async ({ request }) => {

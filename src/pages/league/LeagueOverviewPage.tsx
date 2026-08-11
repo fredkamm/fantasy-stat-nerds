@@ -1,32 +1,44 @@
-import { Link } from "react-router";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
-import { StatCard } from "../../components/ui/StatCard";
-import { StaleDataState } from "../../components/ui/StaleDataState";
-import { mockLeague, mockPlayer } from "../../fixtures/mockData";
+import { useLeagueSummary } from "../../lib/league/useLeagueSummary";
 
 export function LeagueOverviewPage() {
+  const { league, historyImport } = useLeagueSummary();
+
   return (
     <div className="space-y-6">
-      <StaleDataState message="Mock league overview — later phases replace this with live Sleeper calculations." />
       <SectionHeader
-        title="League snapshot"
-        description="High-level history cues managers care about first."
+        title="League overview"
+        description="Live identity from Sleeper for this season only."
       />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {mockLeague.overviewStats.map((stat) => (
-          <StatCard
-            key={stat.label}
-            label={stat.label}
-            value={stat.value}
-            detail={stat.detail}
-          />
-        ))}
-      </div>
-      <p className="text-sm text-(--text-secondary)">
-        Jump to <Link to="members">members</Link>, <Link to="h2h">head-to-head</Link>,{" "}
-        <Link to={`managers/${mockLeague.members[0]?.id}`}>a manager profile</Link>, or{" "}
-        <Link to={`players/${mockPlayer.id}`}>sample player profile</Link>.
-      </p>
+
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-(--text-secondary)">Season</dt>
+          <dd className="font-medium text-(--text-primary)">{league.season ?? "Unavailable"}</dd>
+        </div>
+        <div>
+          <dt className="text-(--text-secondary)">Status</dt>
+          <dd className="font-medium text-(--text-primary)">{league.status ?? "Unavailable"}</dd>
+        </div>
+        <div>
+          <dt className="text-(--text-secondary)">Teams</dt>
+          <dd className="font-medium text-(--text-primary)">
+            {league.totalRosters ?? "Unavailable"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-(--text-secondary)">Format</dt>
+          <dd className="font-medium text-(--text-primary)">
+            {league.leagueType ?? "Unavailable"}
+          </dd>
+        </div>
+      </dl>
+
+      <EmptyState
+        title="History not imported yet"
+        description={historyImport.message}
+      />
     </div>
   );
 }

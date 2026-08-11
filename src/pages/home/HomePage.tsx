@@ -3,18 +3,48 @@ import { useNavigate } from "react-router";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { Button } from "../../components/ui/Button";
 import { TextInput } from "../../components/ui/TextInput";
+import { DiscoveryApiError, fetchDiscoveryByUsername } from "../../lib/api/discovery";
+import { validateSleeperUsername } from "../../../shared/validation/username";
 
 export function HomePage() {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
+  const [fieldError, setFieldError] = useState<string | undefined>();
+  const [formError, setFormError] = useState<string | undefined>();
+  const [pending, setPending] = useState(false);
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmed = username.trim();
-    if (!trimmed) {
+    setFormError(undefined);
+
+    const validation = validateSleeperUsername(username);
+    if (!validation.ok) {
+      setFieldError(validation.message);
       return;
     }
-    void navigate(`/users/${encodeURIComponent(trimmed)}`);
+
+    setFieldError(undefined);
+    setPending(true);
+    try {
+      const discovery = await fetchDiscoveryByUsername(validation.username);
+      void navigate(`/users/${encodeURIComponent(discovery.user.managerId)}`);
+    } catch (error) {
+      if (error instanceof DiscoveryApiError) {
+        if (error.code === "not_found") {
+          setFormError("No Sleeper user found with that username.");
+        } else if (error.code === "invalid_input") {
+          setFieldError(error.message);
+        } else if (error.code === "unavailable" || error.status === 503) {
+          setFormError("Sleeper is temporarily unavailable. Try again in a moment.");
+        } else {
+          setFormError(error.message);
+        }
+      } else {
+        setFormError("Lookup failed. Check your connection and try again.");
+      }
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -33,18 +63,28 @@ export function HomePage() {
           </p>
         </div>
 
-        <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-3">
+        <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-3" noValidate>
           <TextInput
             label="Sleeper username"
             name="username"
             autoComplete="username"
-            placeholder="e.g. statnerd42"
+            placeholder="e.g. fredkamm"
             value={username}
-            onChange={(event) => setUsername(event.target.value)}
+            onChange={(event) => {
+              setUsername(event.target.value);
+              if (fieldError) setFieldError(undefined);
+            }}
+            error={fieldError}
             hint="Public Sleeper data only. No login required."
+            disabled={pending}
           />
-          <Button type="submit" className="w-full sm:w-auto">
-            Look up user
+          {formError ? (
+            <p className="text-sm text-(--danger)" role="alert">
+              {formError}
+            </p>
+          ) : null}
+          <Button type="submit" className="w-full sm:w-auto" disabled={pending}>
+            {pending ? "Looking up…" : "Look up user"}
           </Button>
         </form>
       </section>

@@ -20,7 +20,7 @@ export function AppRouter() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
-          <Route path="users/:username" element={<UserProfilePage />} />
+          <Route path="users/:userId" element={<UserProfilePage />} />
           <Route path="leagues/:leagueId" element={<LeagueShell />}>
             <Route index element={<LeagueOverviewPage />} />
             <Route path="members" element={<LeagueMembersPage />} />

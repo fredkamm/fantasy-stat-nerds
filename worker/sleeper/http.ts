@@ -46,7 +46,8 @@ export class SleeperHttpClient {
   private readonly logger: (message: string, meta?: Record<string, unknown>) => void;
 
   constructor(options: SleeperHttpOptions = {}) {
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl =
+      options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
     this.baseUrl = options.baseUrl ?? SLEEPER_API_BASE;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
@@ -187,11 +188,20 @@ export class SleeperHttpClient {
               attempt,
               reason: aborted ? "timeout_or_abort" : "transient",
               durationMs,
+              causeMessage:
+                error instanceof Error ? error.message : String(error),
             });
             await sleep(this.retryBaseMs * 2 ** (attempt - 1));
             continue;
           }
         }
+
+        this.logger("request failed", {
+          endpoint,
+          durationMs,
+          causeMessage:
+            error instanceof Error ? error.message : String(error),
+        });
 
         throw new SleeperRequestError({
           endpoint,

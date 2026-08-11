@@ -4,58 +4,54 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 04 (complete) |
-| Last completed phase | Phase 04 — Runtime Data Models, Normalization, and Calculation Foundation |
-| Next phase | Phase 05 — Username-First League Discovery |
-| Completed phases | Phase 00–04 |
+| Current phase | Phase 05 (complete) |
+| Last completed phase | Phase 05 — Sleeper Username Search and League Discovery |
+| Next phase | Phase 06 — Historical League Season Import |
+| Completed phases | Phase 00–05 |
 
 ## Repository state
 
-- Design system + mock product UI (fixture-backed)
-- Worker Sleeper client with Zod validation
-- Runtime domain models (`shared/domain`) + normalization (`worker/normalize`)
-- Optional `/api/sleeper/user/:username` probe
-- Product pages still do not call Sleeper / discovery still mock
+- Username-first home → live Sleeper discovery → `/users/:userId` → league list
+- League route loads live season identity; history import not started (honest empty state)
+- Domain models + normalization remain in-memory only (no app DB)
 
 ## Current working features
 
-- Mock username → profile → league UI flows
+- Real Sleeper username lookup via Worker discovery API
+- User profile + NFL league cards for current (or adjacent) season
+- League overview identity from Sleeper
 - `GET /api/health`
-- Worker Sleeper client wrappers
-- In-memory normalize + franchise inference helpers
-- `GET /api/sleeper/user/:username` (dev/probe)
+- Optional probe `GET /api/sleeper/user/:username`
 
 ## Current known limitations
 
-- UI not connected to live Sleeper data
-- Discovery flow not yet using client + normalize (Phase 05)
-- Full analytics calculators not built
+- No historical season chain import yet (Phase 06)
+- League analytics tabs are explicit “not imported” placeholders
+- `/players/nfl` still unused / expensive
 
 ## Cloudflare infrastructure state
 
-Local Worker + SPA; Sleeper called only from Worker code. No application database / D1.
+Local Worker + SPA; Sleeper called only from Worker. No D1 / app database.
 
-## Sleeper endpoints implemented
+## Sleeper endpoints used in product flow
 
-See `docs/api/SLEEPER_API_PLAN.md` (Phase 03 wrappers). Normalization consumes those DTO types.
+- User, NFL state, user leagues, league by id (via discovery/summary routes)
 
 ## Active risks
 
-- Multi-season request volume / rate limits
-- Historical payload variance
-- Franchise continuity is heuristic (roster slot across seasons)
+- Rate limits when users have many leagues
+- Early-season empty league lists (mitigated with one previous-season fallback)
 
 ## Locked owner rules
 
 - Clean modular files; Tailwind token conventions
 - No React → Sleeper direct calls
-- No app DB; Sleeper is source of truth
-- Manager identity = `user_id` only; manager ≠ franchise
+- No app DB; manager identity = `user_id`
 
 ## Unresolved decisions
 
-- None blocking Phase 05
+- None blocking Phase 06
 
 ## Exact first task for the next phase
 
-**Phase 05 first task:** Use the Sleeper client and runtime normalization layer to implement the real username-first league discovery flow.
+**Phase 06 first task:** Starting from a selected Sleeper league ID, follow `previous_league_id` and import connected historical seasons.
