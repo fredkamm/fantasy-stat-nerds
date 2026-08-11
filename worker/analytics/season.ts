@@ -64,20 +64,46 @@ function managerRosterIds(
   return ids;
 }
 
+/**
+ * True championship game only.
+ * Prefer Sleeper `p === 1`. Never treat 3rd/5th-place (or toilet-bowl) games as titles.
+ */
+export function findChampionshipGame(
+  winners: PlayoffBracketMatch[],
+): PlayoffBracketMatch | null {
+  if (winners.length === 0) return null;
+
+  const byPlacement = winners.filter((game) => game.placement === 1);
+  if (byPlacement.length === 1) return byPlacement[0]!;
+  if (byPlacement.length > 1) {
+    // Ambiguous placement tags — prefer a completed game if unique.
+    const completed = byPlacement.filter((game) => game.winnerRosterSlotId != null);
+    if (completed.length === 1) return completed[0]!;
+    return null;
+  }
+
+  // No `p` field: only safe when the final round has exactly one game.
+  const rounds = winners
+    .map((game) => game.round)
+    .filter((round): round is number => typeof round === "number");
+  if (rounds.length === 0) return null;
+  const maxRound = Math.max(...rounds);
+  const finalRound = winners.filter((game) => game.round === maxRound);
+  if (finalRound.length === 1) return finalRound[0]!;
+
+  // Multiple max-round games without placement → do not invent a champion
+  // (typically 1st + 3rd place games).
+  return null;
+}
+
 function isChampion(
   managerId: ManagerId,
   winners: PlayoffBracketMatch[],
   matchups: NormalizedMatchup[],
 ): boolean {
-  if (winners.length === 0) return false;
-  const rosters = managerRosterIds(managerId, matchups);
-  const maxRound = Math.max(...winners.map((game) => game.round ?? -1));
-  return winners.some(
-    (game) =>
-      (game.round ?? -1) === maxRound &&
-      game.winnerRosterSlotId != null &&
-      rosters.has(game.winnerRosterSlotId),
-  );
+  const final = findChampionshipGame(winners);
+  if (!final || final.winnerRosterSlotId == null) return false;
+  return managerRosterIds(managerId, matchups).has(final.winnerRosterSlotId);
 }
 
 function isRunnerUp(
@@ -85,13 +111,7 @@ function isRunnerUp(
   winners: PlayoffBracketMatch[],
   matchups: NormalizedMatchup[],
 ): boolean {
-  if (winners.length === 0) return false;
-  const rosters = managerRosterIds(managerId, matchups);
-  const maxRound = Math.max(...winners.map((game) => game.round ?? -1));
-  return winners.some(
-    (game) =>
-      (game.round ?? -1) === maxRound &&
-      game.loserRosterSlotId != null &&
-      rosters.has(game.loserRosterSlotId),
-  );
+  const final = findChampionshipGame(winners);
+  if (!final || final.loserRosterSlotId == null) return false;
+  return managerRosterIds(managerId, matchups).has(final.loserRosterSlotId);
 }

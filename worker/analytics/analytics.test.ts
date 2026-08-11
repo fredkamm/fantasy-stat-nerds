@@ -3,10 +3,14 @@ import {
   computeHeadToHead,
   computeLeagueAggregateStats,
   computeManagerCareerStats,
+  computeManagerSeasonStats,
   computeNotableMatchups,
   currentStreak,
+  findChampionshipGame,
   longestWinStreak,
 } from "./index";
+import type { PlayoffBracketMatch } from "../../shared/domain/matchup";
+import { available } from "../../shared/domain/availability";
 import {
   effectiveMatchupScore,
   normalizeMatchupEntries,
@@ -163,5 +167,121 @@ describe("tie precision", () => {
     expect(games[0]?.outcomeForHome).toBe("tie");
     const almost = weekGames(1, [dto(1, 1, 100.333334), dto(2, 1, 100.333333)]);
     expect(almost[0]?.outcomeForHome).toBe("win");
+  });
+});
+
+describe("championship placement", () => {
+  function bracketGame(
+    overrides: Partial<PlayoffBracketMatch> &
+      Pick<PlayoffBracketMatch, "round" | "match" | "winnerRosterSlotId" | "loserRosterSlotId">,
+  ): PlayoffBracketMatch {
+    return {
+      leagueSeasonId: "lg-1",
+      bracket: "winners",
+      placement: null,
+      team1RosterSlotId: overrides.winnerRosterSlotId,
+      team2RosterSlotId: overrides.loserRosterSlotId,
+      availability: available(),
+      ...overrides,
+    };
+  }
+
+  it("uses p===1 as the championship game, not 3rd-place winners", () => {
+    const winners = [
+      bracketGame({
+        round: 2,
+        match: 3,
+        placement: 1,
+        winnerRosterSlotId: 1,
+        loserRosterSlotId: 3,
+      }),
+      bracketGame({
+        round: 2,
+        match: 4,
+        placement: 3,
+        winnerRosterSlotId: 2,
+        loserRosterSlotId: 4,
+      }),
+    ];
+    expect(findChampionshipGame(winners)?.match).toBe(3);
+
+    const seasonGames = weekGames(1, [dto(1, 1, 110), dto(2, 1, 100)]);
+    const mikeChamp = computeManagerSeasonStats(seasonGames, mike, {
+      winnersBracket: winners,
+    });
+    const tonyThirdPlace = computeManagerSeasonStats(seasonGames, tony, {
+      winnersBracket: winners,
+    });
+    expect(mikeChamp.championship).toBe(true);
+    expect(mikeChamp.runnerUp).toBe(false);
+    expect(tonyThirdPlace.championship).toBe(false);
+  });
+
+  it("does not invent a champion when final round has multiple games without p", () => {
+    const winners = [
+      bracketGame({
+        round: 3,
+        match: 6,
+        winnerRosterSlotId: 1,
+        loserRosterSlotId: 2,
+      }),
+      bracketGame({
+        round: 3,
+        match: 7,
+        winnerRosterSlotId: 3,
+        loserRosterSlotId: 4,
+      }),
+    ];
+    expect(findChampionshipGame(winners)).toBeNull();
+  });
+
+  it("falls back to the sole max-round game when p is absent", () => {
+    const winners = [
+      bracketGame({
+        round: 1,
+        match: 1,
+        winnerRosterSlotId: 1,
+        loserRosterSlotId: 2,
+      }),
+      bracketGame({
+        round: 2,
+        match: 2,
+        winnerRosterSlotId: 1,
+        loserRosterSlotId: 2,
+      }),
+    ];
+    expect(findChampionshipGame(winners)?.match).toBe(2);
+  });
+
+  it("counts league championships only from p===1 games", () => {
+    const seasonMatchups = weekGames(1, [dto(1, 1, 110), dto(2, 1, 100)]);
+    const winnersBracketBySeason = new Map([
+      [
+        "lg-1",
+        [
+          bracketGame({
+            round: 2,
+            match: 3,
+            placement: 1,
+            winnerRosterSlotId: 1,
+            loserRosterSlotId: 2,
+          }),
+          bracketGame({
+            round: 2,
+            match: 4,
+            placement: 3,
+            winnerRosterSlotId: 2,
+            loserRosterSlotId: 1,
+          }),
+        ],
+      ],
+    ]);
+    // Tag season id on matchups
+    for (const m of seasonMatchups) {
+      m.leagueSeasonId = "lg-1";
+    }
+    const league = computeLeagueAggregateStats(seasonMatchups, { winnersBracketBySeason });
+    expect(league.championshipsByManager[mike]).toBe(1);
+    expect(league.championshipsByManager[tony] ?? 0).toBe(0);
   });
 });

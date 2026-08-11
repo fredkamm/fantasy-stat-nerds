@@ -4,26 +4,27 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 10 (complete) |
-| Last completed phase | Phase 10 — League Overview and League Member Directory |
-| Next phase | Phase 11 — League Manager Profiles |
-| Completed phases | Phase 00–10 |
+| Current phase | Phase 11 (complete) |
+| Last completed phase | Phase 11 — League-Specific Manager Profiles and Current Rosters |
+| Next phase | Phase 12 — Full H2H / Rivalries |
+| Completed phases | Phase 00–11 |
 
 ## Repository state
 
-- Discovery → history → membership → stats engine → portfolio → league overview/directory
-- League overview and leaguemates use live Sleeper assembly + analytics
+- League overview, leaguemates, and manager profiles share league-scoped analytics assembly
+- Manager pages stay within the selected league history
 
 ## Current working features
 
-- Live league overview with historical previews (champions, wins, rivalries, timeline)
-- Current vs former leaguemate directory with career/playoff/title cards
-- Cross-league user portfolio (Phase 09)
+- League-scoped manager profiles with career, year-by-year, tip roster, H2H preview
+- Current vs alumni leaguemate directory
+- Cross-league user portfolio
 
 ## Current known limitations
 
-- Manager profile / H2H / season / players detail pages still placeholders
-- Overview matchup loads across all seasons can be heavy for long dynasty chains
+- H2H page still placeholder beyond profile preview (Phase 12)
+- Player history preview is prepared but not populated from drafts/transactions
+- Finish ranks beyond champion/runner-up are not invented
 
 ## Cloudflare infrastructure state
 
@@ -31,8 +32,7 @@ Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Active risks
 
-- Large history chains + weekly matchups increase Sleeper call volume on overview
-- Championship detection depends on winners-bracket completeness
+- Manager profile and overview both walk full matchup history (can be heavy)
 
 ## Locked owner rules
 
@@ -40,8 +40,8 @@ Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Unresolved decisions
 
-- None blocking Phase 11
+- None blocking Phase 12
 
 ## Exact first task for the next phase
 
-**Phase 11 first task:** Build league-specific manager profiles with current roster, season-by-season finishes, career statistics, playoff statistics, and player-history previews.
+**Phase 12 first task:** Build the full H2H system and a rivalry qualification algorithm that rewards competitiveness and meaningful playoff meetings rather than one-sided series.

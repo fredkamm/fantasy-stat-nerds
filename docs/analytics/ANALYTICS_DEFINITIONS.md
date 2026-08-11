@@ -73,13 +73,19 @@ Between managers A and B:
 - Streaks use chronological meetings (season then week)
 - Current streak format: `W#` / `L#` / `T#`
 
-## Season finish
+## Season finish / championships
 
-When winners bracket is available:
+Only the **winners bracket** is used. Losers / toilet-bowl brackets never award a league championship.
 
-- Championship: manager’s roster is `w` on the maximum round game
-- Runner-up: manager’s roster is `l` on that game
-- Otherwise finish is null / undetermined
+Sleeper bracket rows include optional `p` (placement contested):
+
+- Championship: manager’s roster is `w` on the game with **`p === 1`**
+- Runner-up: manager’s roster is `l` on that same game
+- 3rd/5th-place games (`p: 3`, `p: 5`, …) are **not** championships
+
+When `p` is missing: only treat the final round as the title game if that round has **exactly one** matchup. If the final round has multiple games and no `p` tags, championship is left undetermined (do not invent).
+
+Otherwise finish is null / undetermined — never invent 3rd–Nth placements.
 
 ## Notable matchups
 

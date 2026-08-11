@@ -54,6 +54,8 @@ export type PlayoffBracketMatch = {
   bracket: "winners" | "losers";
   round: number | null;
   match: number | null;
+  /** Sleeper `p` — place being played for (1 = championship). Null when absent. */
+  placement: number | null;
   team1RosterSlotId: RosterSlotId | null;
   team2RosterSlotId: RosterSlotId | null;
   winnerRosterSlotId: RosterSlotId | null;

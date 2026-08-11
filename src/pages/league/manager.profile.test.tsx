@@ -1,0 +1,182 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { ManagerProfilePage } from "./ManagerProfilePage";
+import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
+import type { LeagueSummaryResponse } from "../../../shared/api/discovery";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const summary: LeagueSummaryResponse = {
+  league: {
+    leagueSeasonId: "100",
+    name: "Test League",
+    season: "2024",
+    status: "complete",
+    sport: "nfl",
+    totalRosters: 2,
+    avatar: null,
+    avatarUrl: null,
+    leagueType: "Dynasty",
+    previousLeagueSeasonId: null,
+    fromAdjacentSeason: false,
+  },
+  historyImport: {
+    status: "assembled_on_request",
+    message: "on demand",
+  },
+};
+
+const profilePayload = {
+  league: summary.league,
+  managerId: "111111111",
+  displayName: "Mike",
+  username: "mike",
+  avatarUrl: null,
+  membershipStatus: "current",
+  teamName: "Mike FC",
+  seasonsParticipated: ["2024"],
+  championships: 1,
+  nameHistory: [
+    {
+      season: "2024",
+      leagueSeasonId: "100",
+      displayName: "Mike",
+      username: "mike",
+      teamName: "Mike FC",
+      avatar: null,
+      rosterSlotId: 1,
+      franchiseId: null,
+      role: "primary",
+      isCommissioner: true,
+    },
+  ],
+  career: {
+    seasons: 1,
+    games: 1,
+    wins: 1,
+    losses: 0,
+    ties: 0,
+    winningPercentage: 1,
+    regularSeason: { wins: 1, losses: 0, ties: 0 },
+    playoff: { wins: 0, losses: 0, ties: 0 },
+    playoffWinningPercentage: null,
+    playoffAppearances: 1,
+    championships: 1,
+    runnerUpFinishes: 0,
+    pointsFor: 120,
+    pointsPerGame: 120,
+  },
+  seasonHistory: [
+    {
+      season: "2024",
+      leagueSeasonId: "100",
+      record: { wins: 1, losses: 0, ties: 0 },
+      playoffRecord: { wins: 0, losses: 0, ties: 0 },
+      finish: 1,
+      playoffAppearance: true,
+      championship: true,
+      runnerUp: false,
+      teamName: "Mike FC",
+      displayName: "Mike",
+      pointsFor: 120,
+    },
+  ],
+  currentRoster: {
+    leagueSeasonId: "100",
+    season: "2024",
+    players: [
+      {
+        playerId: "4046",
+        fullName: "Justin Jefferson",
+        position: "WR",
+        team: "MIN",
+        slot: "starter",
+        metadataMissing: false,
+      },
+    ],
+  },
+  h2hPreview: {
+    mostPlayed: [
+      {
+        managerAId: "111111111",
+        managerBId: "222222222",
+        displayNameA: "Mike",
+        displayNameB: "Tony",
+        games: 1,
+        winsForA: 1,
+        winsForB: 0,
+        ties: 0,
+      },
+    ],
+    closest: [],
+    playoffOpponents: [],
+  },
+  playerHistoryPreview: {
+    multiDraftNote: "draft note",
+    multiSeasonRosterNote: "roster note",
+    draftedMultipleTimes: [],
+    rosteredMultipleSeasons: [],
+  },
+  warnings: [],
+  partialData: false,
+  requestSummary: { totalCalls: 1, uniqueKeys: 1, dedupedHits: 0, entries: [] },
+};
+
+function renderProfile(ui: ReactNode) {
+  return render(
+    <MemoryRouter initialEntries={["/leagues/100/managers/111111111"]}>
+      <LeagueSummaryProvider value={summary}>
+        <Routes>
+          <Route path="/leagues/:leagueId/managers/:managerId" element={ui} />
+        </Routes>
+      </LeagueSummaryProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe("manager profile UI", () => {
+  it("renders league-scoped career, roster, and season history", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => profilePayload,
+      }),
+    );
+
+    renderProfile(<ManagerProfilePage />);
+
+    expect(await screen.findByRole("heading", { name: "Mike" })).toBeInTheDocument();
+    expect(screen.getByText("Current member")).toBeInTheDocument();
+    expect(screen.getByText("Justin Jefferson")).toBeInTheDocument();
+    expect(screen.getByText("Career in this league")).toBeInTheDocument();
+    expect(screen.getByText("Champion")).toBeInTheDocument();
+    expect(screen.getByText(/vs Tony/)).toBeInTheDocument();
+  });
+
+  it("shows alumni messaging without a current roster", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...profilePayload,
+          membershipStatus: "former",
+          currentRoster: null,
+          championships: 0,
+          career: { ...profilePayload.career, championships: 0 },
+        }),
+      }),
+    );
+
+    renderProfile(<ManagerProfilePage />);
+
+    expect(await screen.findByText("Former / alumni")).toBeInTheDocument();
+    expect(screen.getByText(/Not a current member/i)).toBeInTheDocument();
+  });
+});

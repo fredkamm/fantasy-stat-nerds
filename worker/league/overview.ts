@@ -1,8 +1,3 @@
-import type { DiscoveryLeagueCard } from "../../shared/api/discovery";
-import type {
-  AssembledSeasonSummary,
-  HistoryEndpointGroup,
-} from "../../shared/api/history";
 import type {
   ChampionPreview,
   DirectoryManagerCard,
@@ -10,177 +5,27 @@ import type {
   LeagueOverviewResponse,
   RivalryPreview,
 } from "../../shared/api/overview";
-import type { LeagueSeasonId } from "../../shared/domain/ids";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
-import { mapSleeperLeagueType, sleeperAvatarUrl } from "../../shared/sleeper/display";
+import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import {
   computeAllHeadToHeads,
   computeLeagueAggregateStats,
   computeManagerCareerStats,
   computeManagerSeasonStats,
 } from "../analytics";
-import { walkLeagueChain } from "../history/chain";
-import { loadSeasonGroups } from "../history/groups";
-import { RequestMemo } from "../history/memo";
-import { createMemoizedSleeper } from "../history/memoizedClient";
-import { pairNormalizedMatchups } from "../normalize/matchup";
-import { normalizeLeague } from "../normalize";
-import {
-  resolveLeagueMembership,
-  toMembershipDto,
-  type MembershipSeasonInput,
-} from "../resolve/membership";
 import type { SleeperClient } from "../sleeper/client";
-import type { SleeperLeague } from "../sleeper/schemas/league";
-
-const OVERVIEW_GROUPS: HistoryEndpointGroup[] = [
-  "leagueIdentityData",
-  "settingsHistoryData",
-  "leagueMemberData",
-  "matchupHistoryData",
-  "playoffData",
-];
-
-function toLeagueCard(dto: SleeperLeague): DiscoveryLeagueCard {
-  const league = normalizeLeague(dto);
-  return {
-    leagueSeasonId: league.leagueSeasonId,
-    name: league.name,
-    season: league.season,
-    status: league.status,
-    sport: league.sport,
-    totalRosters: league.totalRosters,
-    avatar: league.avatar,
-    avatarUrl: sleeperAvatarUrl(league.avatar),
-    leagueType: mapSleeperLeagueType(league.settings),
-    previousLeagueSeasonId: league.previousLeagueSeasonId,
-    fromAdjacentSeason: false,
-  };
-}
+import { assembleLeagueAnalyticsContext } from "./assembleContext";
 
 /**
  * Assemble league overview + member directory with career analytics.
- * Matchups/playoffs load for every connected season (not tip-only).
  */
 export async function buildLeagueOverview(
   client: SleeperClient,
   requestedLeagueId: string,
   options?: { concurrency?: number },
 ): Promise<LeagueOverviewResponse> {
-  const memo = new RequestMemo();
-  const sleeper = createMemoizedSleeper(client, memo);
-  const concurrency = options?.concurrency ?? 3;
-
-  const tipDto = await sleeper.getLeague(requestedLeagueId);
-  const leagueCard = toLeagueCard(tipDto);
-
-  const chain = await walkLeagueChain(sleeper, requestedLeagueId);
-  const nflState = await sleeper.getNflState().catch(() => null);
-  const currentSeasonLabel = nflState?.league_season ?? nflState?.season ?? null;
-
-  const chronological = [...chain.seasonsNewestFirst].reverse();
-  const warnings = [...chain.warnings];
-  let partialData = chain.partialData;
-
-  const seasons: AssembledSeasonSummary[] = [];
-  const membershipInputs: MembershipSeasonInput[] = [];
-  const allMatchups: NormalizedMatchup[] = [];
-  const winnersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
-  let seasonsWithPlayoffs = 0;
-  let totalPlayoffGames = 0;
-
-  for (const league of chronological) {
-    const isTip = league.leagueSeasonId === requestedLeagueId;
-    const isCurrentSeason =
-      currentSeasonLabel != null &&
-      league.season != null &&
-      league.season === currentSeasonLabel;
-
-    const loaded = await loadSeasonGroups({
-      sleeper,
-      league,
-      groups: OVERVIEW_GROUPS,
-      nflState,
-      isCurrentSeason,
-      concurrency,
-    });
-
-    if (loaded.warnings.length > 0) {
-      warnings.push(...loaded.warnings);
-      partialData = true;
-    }
-
-    seasons.push({
-      leagueSeasonId: league.leagueSeasonId,
-      season: league.season,
-      name: league.name,
-      status: league.status,
-      totalRosters: league.totalRosters,
-      previousLeagueSeasonId: league.previousLeagueSeasonId,
-      role: isTip ? "requested" : "historical",
-      isCurrentSeason,
-      groupsLoaded: loaded.groupsLoaded,
-      warnings: loaded.warnings,
-      memberCount: loaded.members?.length ?? null,
-      rosterCount: loaded.rosters?.length ?? null,
-      matchupWeekCount: loaded.matchupsByWeek
-        ? Object.keys(loaded.matchupsByWeek).length
-        : null,
-      winnersBracketGames: loaded.winnersBracket?.length ?? null,
-      losersBracketGames: loaded.losersBracket?.length ?? null,
-      draftCount: null,
-      transactionRoundCount: null,
-    });
-
-    if (loaded.members && loaded.rosters) {
-      membershipInputs.push({
-        season: league.season ?? "unknown",
-        leagueSeasonId: league.leagueSeasonId,
-        isTip,
-        members: loaded.members,
-        rosters: loaded.rosters,
-      });
-    }
-
-    const ownersByRoster = new Map<number, string | null>();
-    for (const roster of loaded.rosters ?? []) {
-      ownersByRoster.set(roster.rosterSlotId, roster.managerId);
-    }
-
-    if (loaded.matchupsByWeek) {
-      for (const entries of Object.values(loaded.matchupsByWeek)) {
-        const withOwners = entries.map((entry) => ({
-          ...entry,
-          managerId: entry.managerId ?? ownersByRoster.get(entry.rosterSlotId) ?? null,
-        }));
-        const paired = pairNormalizedMatchups(withOwners, {
-          settings: league.settings,
-          winnersBracket: loaded.winnersBracket ?? undefined,
-          losersBracket: loaded.losersBracket ?? undefined,
-        });
-        allMatchups.push(...paired);
-      }
-    }
-
-    if (loaded.winnersBracket && loaded.winnersBracket.length > 0) {
-      winnersBracketBySeason.set(league.leagueSeasonId, loaded.winnersBracket);
-      seasonsWithPlayoffs += 1;
-      totalPlayoffGames += loaded.winnersBracket.length + (loaded.losersBracket?.length ?? 0);
-    }
-  }
-
-  const membership =
-    membershipInputs.length > 0
-      ? toMembershipDto(
-          resolveLeagueMembership({
-            leagueHistoryId: `history:${requestedLeagueId}`,
-            requestedLeagueId: requestedLeagueId as LeagueSeasonId,
-            seasons: membershipInputs,
-          }),
-        )
-      : null;
-
-  if (membership) warnings.push(...membership.warnings);
+  const ctx = await assembleLeagueAnalyticsContext(client, requestedLeagueId, options);
+  const { membership, allMatchups, winnersBracketBySeason, league: leagueCard } = ctx;
 
   const aggregates = computeLeagueAggregateStats(allMatchups, {
     winnersBracketBySeason,
@@ -222,7 +67,7 @@ export async function buildLeagueOverview(
     }));
 
   const latestChampion = findLatestChampion(
-    chronological.map((s) => s.leagueSeasonId),
+    ctx.chronologicalLeagueSeasonIds,
     winnersBracketBySeason,
     allMatchups,
     labelFor,
@@ -257,11 +102,9 @@ export async function buildLeagueOverview(
     };
   });
 
-  const stats = memo.stats();
-
   return {
     league: leagueCard,
-    seasonsTracked: seasons.length,
+    seasonsTracked: ctx.seasons.length,
     currentSeasonStatus: leagueCard.status,
     membershipCounts: {
       current: membership?.currentManagerIds.length ?? 0,
@@ -269,8 +112,8 @@ export async function buildLeagueOverview(
     },
     totalHistoricalMatchups: countableGames,
     playoffHistory: {
-      seasonsWithPlayoffs,
-      totalPlayoffGames,
+      seasonsWithPlayoffs: ctx.seasonsWithPlayoffs,
+      totalPlayoffGames: ctx.totalPlayoffGames,
     },
     latestChampion,
     leaderboards: {
@@ -279,20 +122,15 @@ export async function buildLeagueOverview(
       playoffWins: topN(aggregates.playoffWinsByManager, 5),
     },
     topRivalries: rivalries,
-    seasonTimeline: [...seasons].reverse(), // newest first for UI timeline
+    seasonTimeline: [...ctx.seasons].reverse(),
     managers,
     franchises: membership?.franchises ?? [],
     vacantRosters: membership?.vacantRosters ?? [],
-    warnings: [...new Set(warnings)],
-    partialData,
+    warnings: ctx.warnings,
+    partialData: ctx.partialData,
     analyticsAvailable,
-    requestSummary: {
-      totalCalls: stats.totalCalls,
-      uniqueKeys: stats.uniqueKeys,
-      dedupedHits: stats.dedupedHits,
-      entries: stats.entries,
-    },
-    chainStoppedReason: chain.chainStoppedReason,
+    requestSummary: ctx.requestSummary,
+    chainStoppedReason: ctx.chainStoppedReason,
   };
 }
 
@@ -302,7 +140,6 @@ function findLatestChampion(
   matchups: NormalizedMatchup[],
   labelFor: (id: string) => { displayName: string | null; username: string | null },
 ): ChampionPreview | null {
-  // chronological was oldest→newest; reverse ids for newest-first search
   for (const leagueSeasonId of [...newestFirstIds].reverse()) {
     const bracket = winnersBracketBySeason.get(leagueSeasonId);
     if (!bracket || bracket.length === 0) continue;

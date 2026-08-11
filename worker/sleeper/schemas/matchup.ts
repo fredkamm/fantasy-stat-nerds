@@ -24,6 +24,8 @@ export const sleeperBracketGameSchema = z
     t2: nullableNumber,
     w: nullableNumber,
     l: nullableNumber,
+    /** Place contested (1 = championship, 3 = 3rd place, etc.). */
+    p: nullableNumber,
   })
   .passthrough();
 

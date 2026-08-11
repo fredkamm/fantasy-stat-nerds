@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
+import { formatSeasonSpan } from "../../lib/format/seasons";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 
@@ -80,9 +81,9 @@ export function ManagerDirectoryCard({ manager, leagueId }: ManagerDirectoryCard
       </dl>
 
       <p className="text-sm text-(--text-secondary)">
-        {manager.seasons.length > 0 ? manager.seasons.join(", ") : "No primary seasons"}
+        {manager.seasons.length > 0 ? formatSeasonSpan(manager.seasons) : "No primary seasons"}
         {manager.coOwnerSeasons.length > 0
-          ? ` · Co-owner: ${manager.coOwnerSeasons.join(", ")}`
+          ? ` · Co-owner: ${formatSeasonSpan(manager.coOwnerSeasons)}`
           : ""}
       </p>
 

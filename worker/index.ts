@@ -7,6 +7,7 @@ import {
 } from "./routes/discovery";
 import { handleLeagueHistory } from "./routes/history";
 import { handleLeagueOverview } from "./routes/overview";
+import { handleManagerProfile } from "./routes/managerProfile";
 import { handleUserPortfolio } from "./routes/portfolio";
 import { handleSleeperUserLookup } from "./routes/sleeperUser";
 
@@ -72,6 +73,19 @@ export default {
         return new Response("Method Not Allowed", { status: 405 });
       }
       return handleLeagueOverview(decodeURIComponent(leagueOverview[1] ?? ""));
+    }
+
+    const managerProfile = url.pathname.match(
+      /^\/api\/leagues\/([^/]+)\/managers\/([^/]+)$/,
+    );
+    if (managerProfile) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleManagerProfile(
+        decodeURIComponent(managerProfile[1] ?? ""),
+        decodeURIComponent(managerProfile[2] ?? ""),
+      );
     }
 
     const leagueSummary = url.pathname.match(/^\/api\/leagues\/([^/]+)$/);
