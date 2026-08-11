@@ -124,6 +124,18 @@ describe("week bounds", () => {
     expect(weeks).toEqual([1, 2, 3]);
   });
 
+  it("includes playoff weeks for completed seasons", () => {
+    const weeks = resolveMatchupWeeks({
+      league,
+      nflState: null,
+      isCurrentSeason: false,
+    });
+    // playoff_week_start 15, playoff_teams default 6 → span 3 → weeks 1..17
+    expect(weeks[0]).toBe(1);
+    expect(weeks.at(-1)).toBe(17);
+    expect(weeks).toContain(15);
+  });
+
   it("bounds transaction rounds", () => {
     const rounds = resolveTransactionRounds({
       league,

@@ -70,6 +70,7 @@ export type RivalryMeeting = {
   week: number;
   stage: MatchupStage;
   leagueSeasonId: string;
+  matchupPairId: number | null;
   managerAScore: number;
   managerBScore: number;
   outcomeForA: MatchupOutcomeForSide;

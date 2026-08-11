@@ -17,6 +17,10 @@ export type MatchupEntry = {
   customPoints: number | null;
   starterIds: string[];
   playerIds: string[];
+  /** Parallel to starterIds when Sleeper supplies starters_points. */
+  starterPoints: Array<number | null>;
+  /** Per-player fantasy points when Sleeper supplies players_points. */
+  playersPoints: Record<string, number | null> | null;
   availability: DataAvailability;
   raw?: unknown;
 };

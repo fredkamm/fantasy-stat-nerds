@@ -28,6 +28,7 @@ function series(
       week: index + 1,
       stage,
       leagueSeasonId: "lg-1",
+      matchupPairId: index + 1,
       managerAScore: aScore,
       managerBScore: bScore,
       outcomeForA,

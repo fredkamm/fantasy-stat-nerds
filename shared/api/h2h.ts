@@ -31,6 +31,7 @@ export type H2hMeetingDto = {
   season: string | null;
   week: number;
   leagueSeasonId: string;
+  matchupPairId: number | null;
   stage: string;
   managerAScore: number;
   managerBScore: number;
@@ -39,7 +40,7 @@ export type H2hMeetingDto = {
   combined: number;
   isChampionshipMeeting: boolean;
   isEliminationMeeting: boolean;
-  /** Evidence link into season explorer when available. */
+  /** Evidence link into season / matchup explorer when available. */
   evidencePath: string;
 };
 

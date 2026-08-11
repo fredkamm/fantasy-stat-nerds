@@ -40,6 +40,7 @@ export function computeHeadToHead(
       week: side.matchup.week,
       stage: side.stage,
       leagueSeasonId: side.matchup.leagueSeasonId,
+      matchupPairId: side.matchup.matchupPairId,
       managerAScore: side.score,
       managerBScore: side.opponentScore,
       outcomeForA: side.outcome,

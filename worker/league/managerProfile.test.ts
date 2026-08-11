@@ -79,24 +79,27 @@ function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
         metadata: null,
       },
     ]),
-    getLeagueMatchups: vi.fn().mockResolvedValue([
-      {
-        roster_id: 1,
-        matchup_id: 1,
-        points: 120,
-        custom_points: null,
-        starters: [],
-        players: [],
-      },
-      {
-        roster_id: 2,
-        matchup_id: 1,
-        points: 100,
-        custom_points: null,
-        starters: [],
-        players: [],
-      },
-    ]),
+    getLeagueMatchups: vi.fn().mockImplementation(async (_id: string, week: number) => {
+      if (week !== 1) return [];
+      return [
+        {
+          roster_id: 1,
+          matchup_id: 1,
+          points: 120,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
+        {
+          roster_id: 2,
+          matchup_id: 1,
+          points: 100,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
+      ];
+    }),
     getWinnersBracket: vi.fn().mockResolvedValue([
       { r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
     ]),

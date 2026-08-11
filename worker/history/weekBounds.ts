@@ -7,8 +7,12 @@ import {
   weekRange,
 } from "./bounds";
 
+function playoffWeekSpan(playoffTeams: number): number {
+  return Math.max(2, Math.ceil(Math.log2(Math.max(playoffTeams, 2))));
+}
+
 /**
- * Resolve regular-season matchup weeks without hardcoding a fixed season length.
+ * Resolve matchup weeks for a season, including playoff weeks when known.
  * Prefer settings.start_week + playoff_week_start; clamp current seasons to NFL week.
  */
 export function resolveMatchupWeeks(input: {
@@ -18,11 +22,15 @@ export function resolveMatchupWeeks(input: {
 }): number[] {
   const startWeek = readSettingsNumber(input.league.settings, "start_week") ?? 1;
   const playoffStart = readSettingsNumber(input.league.settings, "playoff_week_start");
+  const playoffTeams = readSettingsNumber(input.league.settings, "playoff_teams") ?? 6;
 
-  let endWeek =
-    playoffStart != null && playoffStart > startWeek
-      ? playoffStart - 1
-      : FALLBACK_MAX_REGULAR_WEEK;
+  let endWeek: number;
+  if (playoffStart != null && playoffStart >= startWeek) {
+    // Include championship / consolation weeks after playoff start.
+    endWeek = playoffStart + playoffWeekSpan(playoffTeams) - 1;
+  } else {
+    endWeek = FALLBACK_MAX_REGULAR_WEEK;
+  }
 
   if (input.isCurrentSeason && input.nflState?.week != null) {
     const nflWeek = Math.trunc(input.nflState.week);
@@ -51,7 +59,7 @@ export function resolveTransactionRounds(input: {
 
   let endWeek =
     playoffStart != null
-      ? playoffStart + Math.max(2, Math.ceil(Math.log2(Math.max(playoffTeams, 2))))
+      ? playoffStart + playoffWeekSpan(playoffTeams) - 1
       : FALLBACK_MAX_REGULAR_WEEK + 4;
 
   if (input.isCurrentSeason && input.nflState?.leg != null) {

@@ -32,6 +32,7 @@ export type SeriesNotableMeeting = {
   season: string | null;
   week: number;
   leagueSeasonId: string;
+  matchupPairId: number | null;
   managerAScore: number;
   managerBScore: number;
   margin: number;
@@ -231,6 +232,7 @@ export function enrichRivalrySeries(
       season: meeting.season,
       week: meeting.week,
       leagueSeasonId: meeting.leagueSeasonId,
+      matchupPairId: meeting.matchupPairId ?? null,
       managerAScore: meeting.managerAScore,
       managerBScore: meeting.managerBScore,
       margin,

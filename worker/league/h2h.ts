@@ -60,13 +60,17 @@ function scoreDto(rivalry: RivalryScoreBreakdown): RivalryScoreDto {
 }
 
 function meetingDto(meeting: SeriesNotableMeeting, leagueId: string): H2hMeetingDto {
-  const seasonPath = meeting.season
-    ? `/leagues/${leagueId}/seasons/${meeting.season}`
-    : `/leagues/${leagueId}`;
+  const seasonSegment = meeting.season ?? meeting.leagueSeasonId;
+  const seasonPath = `/leagues/${leagueId}/seasons/${seasonSegment}`;
+  const evidencePath =
+    meeting.matchupPairId != null
+      ? `${seasonPath}/matchups/${meeting.week}/${meeting.matchupPairId}`
+      : `${seasonPath}?week=${meeting.week}`;
   return {
     season: meeting.season,
     week: meeting.week,
     leagueSeasonId: meeting.leagueSeasonId,
+    matchupPairId: meeting.matchupPairId,
     stage: meeting.stage,
     managerAScore: meeting.managerAScore,
     managerBScore: meeting.managerBScore,
@@ -75,7 +79,7 @@ function meetingDto(meeting: SeriesNotableMeeting, leagueId: string): H2hMeeting
     combined: meeting.combined,
     isChampionshipMeeting: meeting.isChampionshipMeeting,
     isEliminationMeeting: meeting.isEliminationMeeting,
-    evidencePath: `${seasonPath}?week=${meeting.week}`,
+    evidencePath,
   };
 }
 

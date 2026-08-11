@@ -85,6 +85,20 @@ export function normalizeMatchupEntries(
       customPoints,
       starterIds: asStringArray(dto.starters),
       playerIds: asStringArray(dto.players),
+      starterPoints: Array.isArray(dto.starters_points)
+        ? dto.starters_points.map((point) =>
+            point === null || point === undefined || Number.isNaN(point) ? null : point,
+          )
+        : [],
+      playersPoints:
+        dto.players_points && typeof dto.players_points === "object"
+          ? Object.fromEntries(
+              Object.entries(dto.players_points).map(([playerId, point]) => [
+                playerId,
+                point === null || point === undefined || Number.isNaN(point) ? null : point,
+              ]),
+            )
+          : null,
       availability: malformed
         ? unavailable("malformed_source_group", "matchup roster_id invalid")
         : available(),

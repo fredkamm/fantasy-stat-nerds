@@ -283,16 +283,23 @@ function ManagerProfileLoaded({
                 </tr>
               </thead>
               <tbody>
-                {data.seasonHistory.map((row) => (
-                  <tr key={row.leagueSeasonId} className="border-b border-(--border)">
-                    <td className="px-3 py-2 font-medium">{row.season ?? "—"}</td>
-                    <td className="px-3 py-2">{formatRecord(row.record)}</td>
-                    <td className="px-3 py-2">{finishLabel(row)}</td>
-                    <td className="px-3 py-2 text-(--text-secondary)">
-                      {row.teamName ?? "—"}
-                    </td>
-                  </tr>
-                ))}
+                {data.seasonHistory.map((row) => {
+                  const seasonSegment = row.season ?? row.leagueSeasonId;
+                  return (
+                    <tr key={row.leagueSeasonId} className="border-b border-(--border)">
+                      <td className="px-3 py-2 font-medium">
+                        <Link to={`/leagues/${leagueId}/seasons/${seasonSegment}`}>
+                          {row.season ?? row.leagueSeasonId}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-2">{formatRecord(row.record)}</td>
+                      <td className="px-3 py-2">{finishLabel(row)}</td>
+                      <td className="px-3 py-2 text-(--text-secondary)">
+                        {row.teamName ?? "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

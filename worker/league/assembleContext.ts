@@ -15,6 +15,7 @@ import { RequestMemo } from "../history/memo";
 import { createMemoizedSleeper } from "../history/memoizedClient";
 import { pairNormalizedMatchups } from "../normalize/matchup";
 import { normalizeLeague } from "../normalize";
+import { readSettingsNumber } from "../history/bounds";
 import {
   resolveLeagueMembership,
   toMembershipDto,
@@ -39,6 +40,9 @@ export type LeagueAnalyticsContext = {
   membership: LeagueMembershipResolutionDto | null;
   allMatchups: NormalizedMatchup[];
   winnersBracketBySeason: Map<string, PlayoffBracketMatch[]>;
+  losersBracketBySeason: Map<string, PlayoffBracketMatch[]>;
+  /** Sleeper settings.playoff_teams when present. */
+  playoffTeamsBySeason: Map<string, number | null>;
   /** Tip-season rosters for current-member roster display. */
   tipRosters: SeasonRoster[];
   seasonsWithPlayoffs: number;
@@ -94,6 +98,8 @@ export async function assembleLeagueAnalyticsContext(
   const membershipInputs: MembershipSeasonInput[] = [];
   const allMatchups: NormalizedMatchup[] = [];
   const winnersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
+  const losersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
+  const playoffTeamsBySeason = new Map<string, number | null>();
   let tipRosters: SeasonRoster[] = [];
   let seasonsWithPlayoffs = 0;
   let totalPlayoffGames = 0;
@@ -180,6 +186,13 @@ export async function assembleLeagueAnalyticsContext(
       seasonsWithPlayoffs += 1;
       totalPlayoffGames += loaded.winnersBracket.length + (loaded.losersBracket?.length ?? 0);
     }
+    if (loaded.losersBracket && loaded.losersBracket.length > 0) {
+      losersBracketBySeason.set(league.leagueSeasonId, loaded.losersBracket);
+    }
+    playoffTeamsBySeason.set(
+      league.leagueSeasonId,
+      readSettingsNumber(league.settings, "playoff_teams"),
+    );
   }
 
   const membership =
@@ -205,6 +218,8 @@ export async function assembleLeagueAnalyticsContext(
     membership,
     allMatchups,
     winnersBracketBySeason,
+    losersBracketBySeason,
+    playoffTeamsBySeason,
     tipRosters,
     seasonsWithPlayoffs,
     totalPlayoffGames,

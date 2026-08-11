@@ -126,6 +126,33 @@ Unqualified series are labeled **Insufficient History** and capped at weightedSc
 
 UI always shows the factor breakdown / reason strings — no vague AI judgment.
 
+## Season explorer / playoff history
+
+Season pages are assembled request-scoped from the connected league chain (no app DB).
+
+### Season list fields
+
+- Season label, league size (`total_rosters`), playoff size (`settings.playoff_teams` when present)
+- Champion / runner-up via the championship rules below
+- Bracket availability = winners and/or losers bracket games present
+
+### Playoff leaderboard
+
+Person-scoped within the selected league history:
+
+- Appearances = seasons with playoff appearance (playoff/consolation game or champ/runner-up)
+- Playoff games / W-L-T / win% use **playoff-stage** games only (not consolation)
+- Championships / runner-up finishes use `findChampionshipGame` per season
+- Default sample minimum for highlighting win%: **3** playoff games (`PLAYOFF_SAMPLE_MINIMUM`)
+
+### Matchup evidence
+
+H2H chronological meetings link to:
+
+`/leagues/:leagueId/seasons/:season/matchups/:week/:matchupPairId`
+
+when `matchupPairId` is known; otherwise `/leagues/:leagueId/seasons/:season?week=N`.
+
 ## Season finish / championships
 
 Only the **winners bracket** is used. Losers / toilet-bowl brackets never award a league championship.
@@ -169,5 +196,6 @@ Player metadata comes from a **single** short-lived cached `GET /players/nfl` ca
 - Engine: `worker/analytics/**`
 - Rivalry: `worker/analytics/rivalry.ts`
 - H2H API: `worker/league/h2h.ts`, `worker/routes/h2h.ts`
+- Seasons / playoffs: `worker/league/seasons.ts`, `worker/routes/seasons.ts`
 - Portfolio: `worker/normalize/portfolio.ts`, `worker/portfolio/service.ts`
 - Player catalog cache: `worker/sleeper/playerCatalog.ts`

@@ -9,6 +9,11 @@ import { handleLeagueHistory } from "./routes/history";
 import { handleLeagueOverview } from "./routes/overview";
 import { handleH2hBoard, handleH2hCompare, handleH2hSeries } from "./routes/h2h";
 import { handleManagerProfile } from "./routes/managerProfile";
+import {
+  handleMatchupDetail,
+  handleSeasonDetail,
+  handleSeasonsHub,
+} from "./routes/seasons";
 import { handleUserPortfolio } from "./routes/portfolio";
 import { handleSleeperUserLookup } from "./routes/sleeperUser";
 
@@ -98,6 +103,40 @@ export default {
         return new Response("Method Not Allowed", { status: 405 });
       }
       return handleH2hSeries(decodeURIComponent(h2hSeries[1] ?? ""), url.searchParams);
+    }
+
+    const matchupDetail = url.pathname.match(
+      /^\/api\/leagues\/([^/]+)\/seasons\/([^/]+)\/matchups\/([^/]+)\/([^/]+)$/,
+    );
+    if (matchupDetail) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleMatchupDetail(
+        decodeURIComponent(matchupDetail[1] ?? ""),
+        decodeURIComponent(matchupDetail[2] ?? ""),
+        decodeURIComponent(matchupDetail[3] ?? ""),
+        decodeURIComponent(matchupDetail[4] ?? ""),
+      );
+    }
+
+    const seasonDetail = url.pathname.match(/^\/api\/leagues\/([^/]+)\/seasons\/([^/]+)$/);
+    if (seasonDetail) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleSeasonDetail(
+        decodeURIComponent(seasonDetail[1] ?? ""),
+        decodeURIComponent(seasonDetail[2] ?? ""),
+      );
+    }
+
+    const seasonsHub = url.pathname.match(/^\/api\/leagues\/([^/]+)\/seasons$/);
+    if (seasonsHub) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleSeasonsHub(decodeURIComponent(seasonsHub[1] ?? ""));
     }
 
     const managerProfile = url.pathname.match(
