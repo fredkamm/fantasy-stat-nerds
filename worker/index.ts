@@ -1,5 +1,6 @@
 import { readWorkerEnv } from "./env";
 import { createHealthResponse } from "./routes/health";
+import { handleSleeperUserLookup } from "./routes/sleeperUser";
 
 export default {
   async fetch(request, env): Promise<Response> {
@@ -18,6 +19,15 @@ export default {
           "Cache-Control": "no-store",
         },
       });
+    }
+
+    const sleeperUserMatch = url.pathname.match(/^\/api\/sleeper\/user\/([^/]+)$/);
+    if (sleeperUserMatch) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      const username = decodeURIComponent(sleeperUserMatch[1] ?? "");
+      return handleSleeperUserLookup(username);
     }
 
     if (url.pathname.startsWith("/api/")) {

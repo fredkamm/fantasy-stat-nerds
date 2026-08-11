@@ -29,7 +29,7 @@ export function Dialog({ open, title, children, onClose }: DialogProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="m-auto w-[min(100%,28rem)] rounded-lg border border-(--border) bg-(--surface) p-0 text-(--text-primary) shadow-soft backdrop:bg-(--overlay)"
+      className="shadow-soft m-auto w-[min(100%,28rem)] rounded-lg border border-(--border) bg-(--surface) p-0 text-(--text-primary) backdrop:bg-(--overlay)"
       onClose={onClose}
     >
       <div className="space-y-4 p-5">

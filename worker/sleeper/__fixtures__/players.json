@@ -1,0 +1,62 @@
+{
+  "1": {
+    "player_id": "1",
+    "first_name": "GJ",
+    "last_name": "Kinne",
+    "full_name": "GJ Kinne",
+    "position": "QB",
+    "team": null,
+    "status": "Inactive",
+    "active": false,
+    "number": 2,
+    "fantasy_positions": ["QB"]
+  },
+  "2": {
+    "player_id": "2",
+    "first_name": "Jeremy",
+    "last_name": "Zuttah",
+    "full_name": "Jeremy Zuttah",
+    "position": "C",
+    "team": null,
+    "status": "Inactive",
+    "active": false,
+    "number": 64,
+    "fantasy_positions": ["OL"]
+  },
+  "3": {
+    "player_id": "3",
+    "first_name": "David",
+    "last_name": "Harris",
+    "full_name": "David Harris",
+    "position": "LB",
+    "team": null,
+    "status": "Inactive",
+    "active": false,
+    "number": 45,
+    "fantasy_positions": ["LB"]
+  },
+  "4": {
+    "player_id": "4",
+    "first_name": "Roddy",
+    "last_name": "White",
+    "full_name": "Roddy White",
+    "position": "WR",
+    "team": null,
+    "status": "Inactive",
+    "active": false,
+    "number": 84,
+    "fantasy_positions": ["WR"]
+  },
+  "5": {
+    "player_id": "5",
+    "first_name": "Dallas",
+    "last_name": "Clark",
+    "full_name": "Dallas Clark",
+    "position": "TE",
+    "team": null,
+    "status": "Inactive",
+    "active": false,
+    "number": 87,
+    "fantasy_positions": ["TE"]
+  }
+}

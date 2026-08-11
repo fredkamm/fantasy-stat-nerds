@@ -48,7 +48,7 @@ export function UserProfilePage() {
             </div>
             <Link
               to={`/leagues/${league.id}`}
-              className="inline-flex min-h-touch items-center font-medium"
+              className="min-h-touch inline-flex items-center font-medium"
             >
               Open league overview
             </Link>

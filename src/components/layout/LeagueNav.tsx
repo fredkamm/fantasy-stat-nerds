@@ -19,7 +19,7 @@ export function LeagueNav({ leagueId }: LeagueNavProps) {
               end={link.end}
               className={({ isActive }) =>
                 cn(
-                  "inline-flex min-h-touch items-center px-3 text-sm font-medium",
+                  "min-h-touch inline-flex items-center px-3 text-sm font-medium",
                   isActive
                     ? "border-b-2 border-(--accent) text-(--text-primary)"
                     : "text-(--text-secondary) hover:text-(--text-primary)",

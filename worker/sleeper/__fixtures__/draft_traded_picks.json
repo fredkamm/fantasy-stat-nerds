@@ -1,0 +1,42 @@
+[
+  {
+    "round": 1,
+    "season": "2026",
+    "draft_id": 1312088528313680000,
+    "roster_id": 1,
+    "owner_id": 3,
+    "previous_owner_id": 1
+  },
+  {
+    "round": 1,
+    "season": "2026",
+    "draft_id": 1312088528313680000,
+    "roster_id": 2,
+    "owner_id": 5,
+    "previous_owner_id": 2
+  },
+  {
+    "round": 2,
+    "season": "2026",
+    "draft_id": 1312088528313680000,
+    "roster_id": 2,
+    "owner_id": 3,
+    "previous_owner_id": 1
+  },
+  {
+    "round": 2,
+    "season": "2026",
+    "draft_id": 1312088528313680000,
+    "roster_id": 4,
+    "owner_id": 10,
+    "previous_owner_id": 4
+  },
+  {
+    "round": 1,
+    "season": "2026",
+    "draft_id": 1312088528313680000,
+    "roster_id": 5,
+    "owner_id": 10,
+    "previous_owner_id": 2
+  }
+]

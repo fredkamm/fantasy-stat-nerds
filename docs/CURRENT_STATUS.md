@@ -4,53 +4,53 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 02 (complete) |
-| Last completed phase | Phase 02 — Design System, Responsive Shell, and Mock Product Pages |
-| Next phase | Phase 03 — Sleeper API Client and Runtime Validation |
-| Completed phases | Phase 00, Phase 01, Phase 02 |
+| Current phase | Phase 03 (complete) |
+| Last completed phase | Phase 03 — Sleeper API Client and Runtime Validation |
+| Next phase | Phase 04 — Runtime Data Models, Normalization, and Calculation Foundation |
+| Completed phases | Phase 00–03 |
 
 ## Repository state
 
-- Vite + React + TypeScript + React Router + Tailwind v4 design system
-- Cloudflare Worker health API still available
-- Mock product pages and reusable UI primitives in place
-- No Sleeper integration yet
+- Design system + mock product UI (fixture-backed)
+- Worker Sleeper client with Zod validation and typed errors
+- Optional `/api/sleeper/user/:username` probe
+- Product pages still do not call Sleeper
 
 ## Current working features
 
-- Username-first home
-- Mock user profile, league shell/nav, members, manager, H2H, season, player, draft, settings history
-- Design system primitives under `src/components/ui`
+- Mock username → profile → league UI flows
 - `GET /api/health`
+- Worker Sleeper client wrappers for planned endpoints
+- `GET /api/sleeper/user/:username` (dev/probe)
 
 ## Current known limitations
 
-- Fixture data only
-- No Sleeper client/validation
-- Component library is first-pass, not exhaustively audited
+- UI not connected to live Sleeper data
+- No domain normalization layer yet (Phase 04)
+- `/players/nfl` is a large payload
 
 ## Cloudflare infrastructure state
 
-Unchanged from Phase 01 local Worker + SPA setup.
+Local Worker + SPA; Sleeper called only from Worker code.
 
 ## Sleeper endpoints implemented
 
-None.
+See `docs/api/SLEEPER_API_PLAN.md` (all Phase 03 required wrappers).
 
 ## Active risks
 
-- Fixture UI could be mistaken for live data
-- Multi-season Sleeper fetch volume (later)
+- Multi-season request volume / rate limits
+- Historical payload variance
 
 ## Locked owner rules
 
-- Clean modular files; Tailwind token shorthand `bg-(--token)`
-- Stack remains React + Vite + TypeScript + React Router + Tailwind + Cloudflare Workers
+- Clean modular files; Tailwind token conventions
+- No React → Sleeper direct calls
 
 ## Unresolved decisions
 
-- Exact validation library for Sleeper payloads (Phase 03)
+- None blocking Phase 04 (Zod chosen)
 
 ## Exact first task for the next phase
 
-**Phase 03 first task:** Build the typed Sleeper API client without changing product UI.
+**Phase 04 first task:** Create the runtime TypeScript data models and normalization layer around the validated Sleeper data and product identity rules.

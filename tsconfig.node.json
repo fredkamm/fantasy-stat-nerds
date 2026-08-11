@@ -20,7 +20,10 @@
   "include": [
     "vite.config.ts",
     "vitest.config.ts",
+    "vitest.sleeper-live.config.ts",
     "eslint.config.js",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "worker/**/*.test.ts",
+    "worker/**/*.smoke.test.ts"
   ]
 }

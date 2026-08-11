@@ -29,7 +29,7 @@ export function MobileLeagueNav({ leagueId }: MobileLeagueNavProps) {
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-touch items-center rounded-md px-3 text-sm font-medium",
+                    "min-h-touch flex items-center rounded-md px-3 text-sm font-medium",
                     isActive
                       ? "bg-(--accent-soft) text-(--accent)"
                       : "text-(--text-primary) hover:bg-(--surface-elevated)",

@@ -15,7 +15,7 @@ export function MobileStatList({ items }: MobileStatListProps) {
       {items.map((item) => (
         <li
           key={item.id}
-          className="flex min-h-touch items-center justify-between gap-3 px-4 py-3"
+          className="min-h-touch flex items-center justify-between gap-3 px-4 py-3"
         >
           <div>
             <p className="text-sm text-(--text-secondary)">{item.label}</p>

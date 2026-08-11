@@ -19,7 +19,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex min-h-touch min-w-touch items-center justify-center rounded-md",
+        "min-h-touch min-w-touch inline-flex items-center justify-center rounded-md",
         "border border-(--border) bg-(--surface) text-(--text-primary) transition hover:bg-(--surface-elevated)",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,

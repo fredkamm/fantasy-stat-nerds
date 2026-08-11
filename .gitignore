@@ -166,3 +166,6 @@ blob-report/
 Thumbs.db
 *.swp
 .idea/
+
+# Local scratch / live API dumps
+.tmp/

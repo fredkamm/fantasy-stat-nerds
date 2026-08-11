@@ -1,0 +1,215 @@
+import {
+  DEFAULT_MAX_RETRIES,
+  DEFAULT_RETRY_BASE_MS,
+  DEFAULT_TIMEOUT_MS,
+  SLEEPER_API_BASE,
+} from "./constants";
+import {
+  SleeperNotFoundError,
+  SleeperRateLimitError,
+  SleeperRequestError,
+  SleeperUnavailableError,
+  SleeperValidationError,
+} from "./errors";
+
+export type SleeperHttpOptions = {
+  fetchImpl?: typeof fetch;
+  baseUrl?: string;
+  timeoutMs?: number;
+  maxRetries?: number;
+  retryBaseMs?: number;
+  logger?: (message: string, meta?: Record<string, unknown>) => void;
+};
+
+export type SleeperRequestResult<T> = {
+  data: T;
+  status: number;
+  durationMs: number;
+  endpoint: string;
+  raw: unknown;
+};
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+export class SleeperHttpClient {
+  private readonly fetchImpl: typeof fetch;
+  private readonly baseUrl: string;
+  private readonly timeoutMs: number;
+  private readonly maxRetries: number;
+  private readonly retryBaseMs: number;
+  private readonly logger: (message: string, meta?: Record<string, unknown>) => void;
+
+  constructor(options: SleeperHttpOptions = {}) {
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.baseUrl = options.baseUrl ?? SLEEPER_API_BASE;
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
+    this.retryBaseMs = options.retryBaseMs ?? DEFAULT_RETRY_BASE_MS;
+    this.logger =
+      options.logger ??
+      ((message, meta) => {
+        console.info(`[sleeper] ${message}`, meta ?? {});
+      });
+  }
+
+  async getJson<T>(
+    path: string,
+    endpoint: string,
+    parse: (raw: unknown) => T,
+    init?: RequestInit,
+  ): Promise<SleeperRequestResult<T>> {
+    const url = `${this.baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    let attempt = 0;
+    let lastError: unknown;
+
+    while (attempt <= this.maxRetries) {
+      const started = Date.now();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+
+      try {
+        const response = await this.fetchImpl(url, {
+          ...init,
+          method: "GET",
+          signal: init?.signal ?? controller.signal,
+          headers: {
+            Accept: "application/json",
+            ...(init?.headers ?? {}),
+          },
+        });
+
+        const durationMs = Date.now() - started;
+        const text = await response.text();
+        let raw: unknown = null;
+
+        if (text.length > 0) {
+          try {
+            raw = JSON.parse(text) as unknown;
+          } catch {
+            throw new SleeperValidationError({
+              endpoint,
+              status: response.status,
+              durationMs,
+              causeMessage: "Response was not valid JSON",
+            });
+          }
+        }
+
+        this.logger("request complete", {
+          endpoint,
+          status: response.status,
+          durationMs,
+          attempt,
+        });
+
+        if (response.status === 404 || raw === null) {
+          throw new SleeperNotFoundError({
+            endpoint,
+            status: response.status,
+            durationMs,
+          });
+        }
+
+        if (response.status === 429) {
+          if (attempt < this.maxRetries) {
+            attempt += 1;
+            await sleep(this.retryBaseMs * 2 ** (attempt - 1));
+            continue;
+          }
+          throw new SleeperRateLimitError({ endpoint, status: 429, durationMs });
+        }
+
+        if (response.status >= 500) {
+          if (attempt < this.maxRetries && isRetryableStatus(response.status)) {
+            attempt += 1;
+            await sleep(this.retryBaseMs * 2 ** (attempt - 1));
+            continue;
+          }
+          throw new SleeperUnavailableError({
+            endpoint,
+            status: response.status,
+            durationMs,
+          });
+        }
+
+        if (!response.ok) {
+          throw new SleeperRequestError({
+            endpoint,
+            status: response.status,
+            durationMs,
+            causeMessage: `Unexpected status ${response.status}`,
+          });
+        }
+
+        try {
+          const data = parse(raw);
+          return { data, status: response.status, durationMs, endpoint, raw };
+        } catch (error) {
+          throw new SleeperValidationError({
+            endpoint,
+            status: response.status,
+            durationMs,
+            causeMessage: error instanceof Error ? error.message : "Validation failed",
+          });
+        }
+      } catch (error) {
+        lastError = error;
+        const durationMs = Date.now() - started;
+
+        if (error instanceof SleeperNotFoundError) {
+          throw error;
+        }
+
+        if (
+          error instanceof SleeperRateLimitError ||
+          error instanceof SleeperUnavailableError ||
+          error instanceof SleeperValidationError ||
+          error instanceof SleeperRequestError
+        ) {
+          throw error;
+        }
+
+        const aborted =
+          (error instanceof DOMException && error.name === "AbortError") ||
+          (error instanceof Error && error.name === "AbortError");
+
+        if (aborted || attempt < this.maxRetries) {
+          if (attempt < this.maxRetries) {
+            attempt += 1;
+            this.logger("retrying request", {
+              endpoint,
+              attempt,
+              reason: aborted ? "timeout_or_abort" : "transient",
+              durationMs,
+            });
+            await sleep(this.retryBaseMs * 2 ** (attempt - 1));
+            continue;
+          }
+        }
+
+        throw new SleeperRequestError({
+          endpoint,
+          durationMs,
+          causeMessage:
+            error instanceof Error ? error.message : "Unknown request failure",
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    throw new SleeperRequestError({
+      endpoint,
+      causeMessage:
+        lastError instanceof Error
+          ? lastError.message
+          : "Exhausted retries without result",
+    });
+  }
+}

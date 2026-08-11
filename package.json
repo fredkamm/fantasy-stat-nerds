@@ -11,6 +11,7 @@
     "typecheck": "tsc -b --pretty false",
     "test": "npm run test:unit",
     "test:unit": "vitest run",
+    "test:sleeper:live": "vitest run --config vitest.sleeper-live.config.ts",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -22,7 +23,8 @@
     "lucide-react": "^1.31.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router": "^8.3.0"
+    "react-router": "^8.3.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.51.2",

@@ -10,7 +10,7 @@ export function Card({ children, className, as: Tag = "div", ...props }: CardPro
   return (
     <Tag
       className={cn(
-        "rounded-lg border border-(--border) bg-(--surface) p-4 shadow-soft",
+        "shadow-soft rounded-lg border border-(--border) bg-(--surface) p-4",
         className,
       )}
       {...props}

@@ -38,8 +38,8 @@ export function MobileDrawer({ open, title, children, onClose }: MobileDrawerPro
         aria-label="Close menu"
         onClick={onClose}
       />
-      <div className="absolute inset-y-0 right-0 flex w-[min(100%,20rem)] flex-col bg-(--surface) shadow-soft">
-        <div className="flex min-h-touch items-center justify-between border-b border-(--border) px-3">
+      <div className="shadow-soft absolute inset-y-0 right-0 flex w-[min(100%,20rem)] flex-col bg-(--surface)">
+        <div className="min-h-touch flex items-center justify-between border-b border-(--border) px-3">
           <p className="font-medium">{title}</p>
           <IconButton label="Close menu" onClick={onClose}>
             <X className="size-5" aria-hidden />
