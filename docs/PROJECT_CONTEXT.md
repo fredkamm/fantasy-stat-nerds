@@ -130,7 +130,9 @@ Keep the codebase **clean, modular, and professionally laid out**.
 - No CSS-in-JS
 - No Sass unless a later documented technical need exists
 - Do not scatter large standalone CSS files or hardcode the same color/spacing values repeatedly
-- When referencing design tokens from Tailwind utilities, use Tailwind v4 shorthand such as `bg-(--surface)` / `text-(--text-primary)` — avoid `bg-[color:var(--surface)]` (lint noise)
+- When referencing **color** design tokens from Tailwind utilities, use Tailwind v4 shorthand such as `bg-(--surface)` / `text-(--text-primary)` — avoid `bg-[color:var(--surface)]` (lint noise)
+- When referencing **theme-mapped** tokens (radius, spacing, shadow, max-width registered in `@theme`), prefer canonical utilities (`rounded-md`, `min-h-touch`, `shadow-soft`, `max-w-content`) over `rounded-(--radius-md)` / `min-h-(--touch-min)`
+- Avoid redundant `no-underline` on links when base CSS already removes link underlines
 
 ### Hosting and API
 

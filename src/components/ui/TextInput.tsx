@@ -1,0 +1,51 @@
+import type { InputHTMLAttributes } from "react";
+import { cn } from "../../lib/cn";
+
+type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  error?: string;
+};
+
+export function TextInput({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  ...props
+}: TextInputProps) {
+  const inputId = id ?? props.name ?? label.replace(/\s+/g, "-").toLowerCase();
+
+  return (
+    <div className="flex w-full flex-col gap-1.5 text-sm">
+      <label className="font-medium text-(--text-primary)" htmlFor={inputId}>
+        {label}
+      </label>
+      <input
+        id={inputId}
+        className={cn(
+          "min-h-touch w-full rounded-md border border-(--border) bg-(--surface) px-3",
+          "text-(--text-primary) placeholder:text-(--text-secondary)",
+          error && "border-(--danger)",
+          className,
+        )}
+        aria-invalid={Boolean(error) || undefined}
+        aria-describedby={
+          error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
+        }
+        {...props}
+      />
+      {hint && !error ? (
+        <p id={`${inputId}-hint`} className="text-(--text-secondary)">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${inputId}-error`} className="text-(--danger)" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

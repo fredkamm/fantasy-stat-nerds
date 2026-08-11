@@ -22,7 +22,7 @@ Useful scripts: `build`, `preview`, `lint`, `typecheck`, `test`, `test:e2e`, `fo
 
 ## Repository status
 
-Phase **01** complete: local Vite + React + Tailwind + Worker foundation with quality gates. Product UI begins in Phase **02**.
+Phase **02** complete: design system, responsive shells, and mock product pages (fixture data only). Phase **03** adds the typed Sleeper API client.
 
 ## Documentation
 

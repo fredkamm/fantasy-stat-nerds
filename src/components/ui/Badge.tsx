@@ -1,0 +1,30 @@
+import type { ReactNode } from "react";
+import { cn } from "../../lib/cn";
+
+type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger";
+
+type BadgeProps = {
+  children: ReactNode;
+  tone?: BadgeTone;
+};
+
+const toneClass: Record<BadgeTone, string> = {
+  neutral: "bg-(--surface-elevated) text-(--text-secondary)",
+  accent: "bg-(--accent-soft) text-(--accent)",
+  success: "bg-(--success-soft) text-(--success)",
+  warning: "bg-(--warning-soft) text-(--warning)",
+  danger: "bg-(--danger-soft) text-(--danger)",
+};
+
+export function Badge({ children, tone = "neutral" }: BadgeProps) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
+        toneClass[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
