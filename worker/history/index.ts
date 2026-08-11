@@ -2,7 +2,11 @@ export { RequestMemo } from "./memo";
 export { walkLeagueChain } from "./chain";
 export { loadSeasonGroups, parseHistoryGroups, DEFAULT_WEEK_CONCURRENCY, DEFAULT_SEASON_CONCURRENCY } from "./groups";
 export { assembleLeagueHistory } from "./assemble";
-export { resolveMatchupWeeks, resolveTransactionRounds } from "./weekBounds";
+export {
+  resolveMatchupWeeks,
+  resolveRemainingRegularWeeks,
+  resolveTransactionRounds,
+} from "./weekBounds";
 export {
   isUsablePreviousLeagueId,
   MAX_LEAGUE_CHAIN_LENGTH,

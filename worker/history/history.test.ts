@@ -3,7 +3,7 @@ import { assembleLeagueHistory } from "./assemble";
 import { walkLeagueChain } from "./chain";
 import { RequestMemo } from "./memo";
 import { createMemoizedSleeper } from "./memoizedClient";
-import { resolveMatchupWeeks, resolveTransactionRounds } from "./weekBounds";
+import { resolveMatchupWeeks, resolveRemainingRegularWeeks, resolveTransactionRounds } from "./weekBounds";
 import { isUsablePreviousLeagueId } from "./bounds";
 import { SleeperNotFoundError, SleeperUnavailableError } from "../sleeper/errors";
 import type { SleeperClient } from "../sleeper/client";
@@ -134,6 +134,24 @@ describe("week bounds", () => {
     expect(weeks[0]).toBe(1);
     expect(weeks.at(-1)).toBe(17);
     expect(weeks).toContain(15);
+  });
+
+  it("resolves remaining regular weeks after NFL clamp", () => {
+    const weeks = resolveRemainingRegularWeeks({
+      league,
+      nflState: {
+        week: 3,
+        season: "2026",
+        league_season: "2026",
+        previous_season: "2025",
+        season_type: "regular",
+        display_week: 3,
+        leg: 3,
+      },
+      isCurrentSeason: true,
+    });
+    expect(weeks[0]).toBe(4);
+    expect(weeks.at(-1)).toBe(14);
   });
 
   it("bounds transaction rounds", () => {

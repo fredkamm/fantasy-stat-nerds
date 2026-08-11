@@ -14,3 +14,7 @@ export {
   buildManagerDraftHistory,
   buildManagerDraftPickStats,
 } from "./draft";
+export {
+  computePlayoffImplications,
+  detectPlayoffImplicationsSupport,
+} from "./playoffImplications";

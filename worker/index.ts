@@ -14,6 +14,7 @@ import {
   handleSeasonDetail,
   handleSeasonsHub,
 } from "./routes/seasons";
+import { handlePlayoffImplications } from "./routes/playoffImplications";
 import { handleDraftsHub } from "./routes/draft";
 import { handleUserPortfolio } from "./routes/portfolio";
 import { handleSleeperUserLookup } from "./routes/sleeperUser";
@@ -122,6 +123,20 @@ export default {
         decodeURIComponent(matchupDetail[2] ?? ""),
         decodeURIComponent(matchupDetail[3] ?? ""),
         decodeURIComponent(matchupDetail[4] ?? ""),
+      );
+    }
+
+    const playoffImplications = url.pathname.match(
+      /^\/api\/leagues\/([^/]+)\/seasons\/([^/]+)\/playoff-implications$/,
+    );
+    if (playoffImplications) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handlePlayoffImplications(
+        request,
+        decodeURIComponent(playoffImplications[1] ?? ""),
+        decodeURIComponent(playoffImplications[2] ?? ""),
       );
     }
 

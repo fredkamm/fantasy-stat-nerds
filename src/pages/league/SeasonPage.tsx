@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import type { PlayoffImplicationsResponse } from "../../../shared/api/playoffImplications";
 import type {
   SeasonBracketGameDto,
   SeasonDetailResponse,
   SeasonManagerRef,
 } from "../../../shared/api/seasons";
+import { PlayoffRaceSection } from "../../components/league/PlayoffRaceSection";
 import { Badge } from "../../components/ui/Badge";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { StatCard } from "../../components/ui/StatCard";
+import {
+  fetchPlayoffImplications,
+  PlayoffImplicationsApiError,
+} from "../../lib/api/playoffImplications";
 import { fetchSeasonDetail, SeasonsApiError } from "../../lib/api/seasons";
 
 function managerLabel(ref: SeasonManagerRef | null | undefined): string {
@@ -51,6 +57,9 @@ export function SeasonPage() {
   const [data, setData] = useState<SeasonDetailResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [implications, setImplications] = useState<PlayoffImplicationsResponse | null>(null);
+  const [implicationsError, setImplicationsError] = useState<string | null>(null);
+  const [implicationsLoading, setImplicationsLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +83,39 @@ export function SeasonPage() {
       cancelled = true;
     };
   }, [leagueId, season]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadImplications() {
+      if (!data?.season.isCurrentSeason) {
+        setImplications(null);
+        setImplicationsError(null);
+        setImplicationsLoading(false);
+        return;
+      }
+      setImplicationsLoading(true);
+      setImplicationsError(null);
+      try {
+        const result = await fetchPlayoffImplications(leagueId, season);
+        if (!cancelled) setImplications(result);
+      } catch (err) {
+        if (!cancelled) {
+          setImplications(null);
+          setImplicationsError(
+            err instanceof PlayoffImplicationsApiError
+              ? err.message
+              : "Could not load playoff implications.",
+          );
+        }
+      } finally {
+        if (!cancelled) setImplicationsLoading(false);
+      }
+    }
+    if (leagueId && season && data) void loadImplications();
+    return () => {
+      cancelled = true;
+    };
+  }, [leagueId, season, data]);
 
   useEffect(() => {
     if (!data || focusWeek == null || Number.isNaN(focusWeek)) return;
@@ -130,6 +172,15 @@ export function SeasonPage() {
           }
         />
       </div>
+
+      {data.season.isCurrentSeason ? (
+        <PlayoffRaceSection
+          leagueId={leagueId}
+          data={implications}
+          loading={implicationsLoading}
+          error={implicationsError}
+        />
+      ) : null}
 
       <section className="space-y-3">
         <h3 className="font-display text-lg font-semibold">Regular-season standings</h3>

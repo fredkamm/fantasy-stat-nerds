@@ -206,6 +206,17 @@ Summary:
 - Unresolved chains keep proven hops and label the gap — never fabricate.
 - Product UI exposes manager draft history + future pick lineage (not per-draft boards).
 
+## Current-season playoff implications
+
+See [PLAYOFF_IMPLICATIONS.md](./PLAYOFF_IMPLICATIONS.md).
+
+Summary:
+
+- Current season only; requires `playoff_teams` + `playoff_week_start`; rejects divisions and league-average match.
+- Clinch / elimination / own-path / requires-help from remaining **win/loss** scenarios (ties not enumerated).
+- Remaining scores are **not** projected; PF/PA tiebreak is disclosed, not used for clinch certainty.
+- Unsupported formats return an explicit disable reason.
+
 ## Code
 
 - Normalize: `worker/normalize/matchup.ts`

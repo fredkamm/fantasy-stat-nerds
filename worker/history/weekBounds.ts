@@ -46,6 +46,28 @@ export function resolveMatchupWeeks(input: {
 }
 
 /**
+ * Future regular-season weeks after the NFL week clamp (exclusive of playoff start).
+ * Used for playoff-implication schedule recovery — not for historical score walks.
+ */
+export function resolveRemainingRegularWeeks(input: {
+  league: LeagueSeason;
+  nflState: NflState | null;
+  isCurrentSeason: boolean;
+}): number[] {
+  if (!input.isCurrentSeason || input.nflState?.week == null) return [];
+
+  const startWeek = readSettingsNumber(input.league.settings, "start_week") ?? 1;
+  const playoffStart = readSettingsNumber(input.league.settings, "playoff_week_start");
+  if (playoffStart == null || playoffStart <= startWeek) return [];
+
+  const nflWeek = Math.trunc(input.nflState.week);
+  // Weeks strictly after the loaded clamp through the last regular-season week.
+  const from = Math.max(startWeek, nflWeek + 1);
+  const to = playoffStart - 1;
+  return weekRange(from, to);
+}
+
+/**
  * Transaction rounds track Sleeper legs/weeks. Bound to a defensible window.
  */
 export function resolveTransactionRounds(input: {
