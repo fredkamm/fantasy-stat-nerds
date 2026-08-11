@@ -3,7 +3,13 @@ import type {
   AssembledSeasonSummary,
   HistoryEndpointGroup,
 } from "../../shared/api/history";
+import type { LeagueSeasonId } from "../../shared/domain/ids";
 import type { SleeperClient } from "../sleeper/client";
+import {
+  resolveLeagueMembership,
+  toMembershipDto,
+  type MembershipSeasonInput,
+} from "../resolve/membership";
 import { walkLeagueChain } from "./chain";
 import { loadSeasonGroups } from "./groups";
 import { RequestMemo } from "./memo";
@@ -47,6 +53,7 @@ export async function assembleLeagueHistory(
   let partialData = chain.partialData;
 
   const seasons: AssembledSeasonSummary[] = [];
+  const membershipInputs: MembershipSeasonInput[] = [];
 
   for (const [index, league] of chronological.entries()) {
     const isTip = league.leagueSeasonId === requestedLeagueId;
@@ -98,7 +105,16 @@ export async function assembleLeagueHistory(
         : null,
     });
 
-    // Detect renamed leagues / roster-size changes across seasons (non-fatal).
+    if (loaded.members && loaded.rosters && league.season) {
+      membershipInputs.push({
+        season: league.season,
+        leagueSeasonId: league.leagueSeasonId,
+        isTip,
+        members: loaded.members,
+        rosters: loaded.rosters,
+      });
+    }
+
     const previous = chronological[index - 1];
     if (previous?.name && league.name && previous.name !== league.name) {
       warnings.push(
@@ -116,6 +132,17 @@ export async function assembleLeagueHistory(
     }
   }
 
+  let membership = null;
+  if (membershipInputs.length > 0) {
+    const resolved = resolveLeagueMembership({
+      leagueHistoryId: `history:${requestedLeagueId}`,
+      requestedLeagueId: requestedLeagueId as LeagueSeasonId,
+      seasons: membershipInputs,
+    });
+    membership = toMembershipDto(resolved);
+    warnings.push(...resolved.warnings);
+  }
+
   const stats = memo.stats();
 
   return {
@@ -131,5 +158,6 @@ export async function assembleLeagueHistory(
       entries: stats.entries,
     },
     chainStoppedReason: chain.chainStoppedReason,
+    membership,
   };
 }

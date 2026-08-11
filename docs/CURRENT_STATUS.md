@@ -4,53 +4,47 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 06 (complete) |
-| Last completed phase | Phase 06 — Historical League Chain Retrieval and Assembly |
-| Next phase | Phase 07 — Manager / Franchise / Membership Resolution |
-| Completed phases | Phase 00–06 |
+| Current phase | Phase 07 (complete) |
+| Last completed phase | Phase 07 — Manager, Franchise, Ownership, and League Membership Resolution |
+| Next phase | Phase 08 — Matchup Normalization and Statistical Engine |
+| Completed phases | Phase 00–07 |
 
 ## Repository state
 
-- Username discovery → user leagues → league overview
-- League history assembled in-memory via `previous_league_id` (not persisted)
-- Analytics tabs remain honest placeholders until later phases
+- Username discovery → leagues → history assembly → membership/franchise resolution
+- Members page shows current vs former managers and franchise continuity
+- No calculated H2H/records yet
 
 ## Current working features
 
-- Real Sleeper username lookup
-- League list for NFL season
-- Runtime historical season chain + request summary on league overview
-- Discovery + history Worker APIs
+- Live Sleeper discovery
+- In-memory historical season chain
+- Runtime manager + franchise resolution (no DB)
+- Honest placeholders on analytics tabs still awaiting Phase 08+
 
 ## Current known limitations
 
-- Managers/franchises/former members not yet resolved across seasons (Phase 07)
-- Calculated analytics not built
-- Heavy history groups (matchups/drafts/transactions) available via query params; overview uses identity + members
+- Matchup/stat engine not built (Phase 08)
+- Co-owner seasons displayed but win attribution engine not yet applied
 
 ## Cloudflare infrastructure state
 
-Local Worker + SPA; Sleeper only from Worker. No app database / D1 / KV history store.
-
-## Sleeper endpoints used in product flow
-
-Discovery endpoints + league identity + historical chain walk (and optional groups).
+Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Active risks
 
-- Long dynasty chains increase request volume (mitigated by memo + tip-only heavy groups + max chain length)
-- Broken `previous_league_id` links yield partial histories
+- Roster-slot franchise continuity is heuristic (documented confidence)
+- Missing league-user rows for roster owners yield partial labels
 
 ## Locked owner rules
 
-- Clean modular files; Tailwind token conventions
-- No React → Sleeper direct calls
-- No app DB; manager identity = `user_id`
+- Manager identity = `user_id` only; manager ≠ franchise
+- No React → Sleeper; no app DB
 
 ## Unresolved decisions
 
-- None blocking Phase 07
+- None blocking Phase 08
 
 ## Exact first task for the next phase
 
-**Phase 07 first task:** Use the assembled runtime league history to resolve stable managers, franchises, ownership changes, and current versus former league members entirely in memory.
+**Phase 08 first task:** Normalize matchup rows and build the tested statistical engine that all H2H, records, playoff, and manager pages will use.

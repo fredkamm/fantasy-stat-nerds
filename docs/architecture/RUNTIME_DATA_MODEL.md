@@ -27,6 +27,7 @@ External Sleeper Zod DTOs live in `worker/sleeper/schemas` and stay separate fro
 | `MatchupEntry`, `NormalizedMatchup`, `PlayoffBracketMatch`, `OwnershipTenure` | `shared/domain/matchup.ts` |
 | `Player`, `Draft`, `DraftPick`, `TradedPick`, `Transaction` | `shared/domain/player.ts` |
 | `UserPortfolio`, `PlayerShare`, `ManagerCareerStats`, `PlayoffStats`, `RivalryResult` | `shared/domain/stats.ts` |
+| `ResolvedManager`, `ResolvedFranchise`, `LeagueMembershipResolution` | `shared/domain/membership.ts` |
 | `DataAvailability`, `MaybeValue` | `shared/domain/availability.ts` |
 
 ## Manager vs franchise

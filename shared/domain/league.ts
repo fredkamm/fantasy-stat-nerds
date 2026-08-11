@@ -33,7 +33,9 @@ export type SeasonMember = {
   leagueSeasonId: LeagueSeasonId;
   season: string | null;
   managerId: ManagerId;
+  username: string | null;
   displayName: string | null;
+  teamName: string | null;
   avatar: string | null;
   isCommissioner: boolean;
   isBot: boolean;

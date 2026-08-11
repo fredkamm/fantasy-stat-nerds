@@ -49,11 +49,20 @@ export function normalizeLeagueUsers(
 ): SeasonMember[] {
   return dtos.map((dto) => {
     const managerId = dto.user_id?.trim() ?? "";
+    const meta = dto.metadata ?? {};
+    const username =
+      typeof (dto as { username?: unknown }).username === "string"
+        ? optionalString((dto as { username?: string | null }).username)
+        : null;
     return {
       leagueSeasonId: context.leagueSeasonId,
       season: context.season ?? null,
       managerId,
+      username,
       displayName: optionalString(dto.display_name),
+      teamName: optionalString(
+        typeof meta.team_name === "string" ? meta.team_name : null,
+      ),
       avatar: optionalString(dto.avatar),
       isCommissioner: dto.is_owner === true,
       isBot: dto.is_bot === true,

@@ -61,4 +61,6 @@ export type AssembledLeagueHistoryResponse = {
   requestSummary: HistoryRequestSummary;
   /** Inspectable in development / debugging. */
   chainStoppedReason: string | null;
+  /** Present when leagueMemberData was loaded for enough seasons. */
+  membership: import("./membership").LeagueMembershipResolutionDto | null;
 };
