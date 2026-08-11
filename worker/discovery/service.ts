@@ -126,9 +126,9 @@ export async function getLeagueSummary(
   return {
     league: toLeagueCard(dto),
     historyImport: {
-      status: "not_started",
+      status: "assembled_on_request",
       message:
-        "Historical seasons are not imported yet. This page shows the current Sleeper league identity only — no calculated analytics.",
+        "Historical seasons and analytics are assembled on demand from Sleeper for each request — nothing is stored in an application database.",
     },
   };
 }

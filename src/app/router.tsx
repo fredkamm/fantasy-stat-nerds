@@ -9,6 +9,7 @@ import { ManagerProfilePage } from "../pages/league/ManagerProfilePage";
 import { HeadToHeadPage } from "../pages/league/HeadToHeadPage";
 import { SeasonPage } from "../pages/league/SeasonPage";
 import { PlayerProfilePage } from "../pages/league/PlayerProfilePage";
+import { PlayersIndexPage } from "../pages/league/PlayersIndexPage";
 import { DraftPage } from "../pages/league/DraftPage";
 import { SettingsHistoryPage } from "../pages/league/SettingsHistoryPage";
 import { TechnicalStatusPage } from "../pages/technical/TechnicalStatusPage";
@@ -27,6 +28,7 @@ export function AppRouter() {
             <Route path="managers/:managerId" element={<ManagerProfilePage />} />
             <Route path="h2h" element={<HeadToHeadPage />} />
             <Route path="seasons/:season" element={<SeasonPage />} />
+            <Route path="players" element={<PlayersIndexPage />} />
             <Route path="players/:playerId" element={<PlayerProfilePage />} />
             <Route path="draft" element={<DraftPage />} />
             <Route path="settings-history" element={<SettingsHistoryPage />} />

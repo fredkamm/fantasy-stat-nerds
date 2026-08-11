@@ -117,6 +117,9 @@ export async function loadSeasonGroups(input: {
 
   if (groups.includes("matchupHistoryData")) {
     const weeks = resolveMatchupWeeks({ league, nflState, isCurrentSeason });
+    const ownersByRoster = new Map(
+      (payload.rosters ?? []).map((roster) => [roster.rosterSlotId, roster.managerId] as const),
+    );
     try {
       const entries = await sleeper.mapWithConcurrency(weeks, concurrency, async (week) => {
         const dtos = await sleeper.getLeagueMatchups(league.leagueSeasonId, week);
@@ -126,6 +129,7 @@ export async function loadSeasonGroups(input: {
             leagueSeasonId: league.leagueSeasonId,
             season: league.season,
             week,
+            ownersByRoster,
           }),
         ] as const;
       });

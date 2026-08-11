@@ -1,0 +1,267 @@
+import { describe, expect, it, vi } from "vitest";
+import { buildLeagueOverview } from "./overview";
+import type { SleeperClient } from "../sleeper/client";
+
+function leagueDto(
+  overrides: { league_id: string } & Record<string, unknown>,
+) {
+  return {
+    name: "Test League",
+    status: "complete",
+    sport: "nfl",
+    season: "2024",
+    season_type: "regular",
+    total_rosters: 2,
+    draft_id: null,
+    previous_league_id: null,
+    avatar: null,
+    settings: { start_week: 1, playoff_week_start: 2, type: 2 },
+    scoring_settings: { rec: 1 },
+    roster_positions: ["QB", "RB"],
+    metadata: null,
+    ...overrides,
+  };
+}
+
+function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
+  return {
+    getLeague: vi.fn().mockResolvedValue(leagueDto({ league_id: "100" })),
+    getLeagueUsers: vi.fn().mockResolvedValue([
+      {
+        user_id: "mike",
+        username: "mike",
+        display_name: "Mike",
+        avatar: "av1",
+        is_owner: true,
+        is_bot: false,
+        metadata: { team_name: "Mike FC" },
+      },
+      {
+        user_id: "tony",
+        username: "tony",
+        display_name: "Tony",
+        avatar: null,
+        is_owner: false,
+        is_bot: false,
+        metadata: { team_name: "Tony FC" },
+      },
+    ]),
+    getLeagueRosters: vi.fn().mockResolvedValue([
+      {
+        roster_id: 1,
+        owner_id: "mike",
+        league_id: "100",
+        players: ["4046"],
+        starters: [],
+        reserve: null,
+        taxi: null,
+        keepers: null,
+        co_owners: null,
+        settings: null,
+        metadata: null,
+      },
+      {
+        roster_id: 2,
+        owner_id: "tony",
+        league_id: "100",
+        players: ["6794"],
+        starters: [],
+        reserve: null,
+        taxi: null,
+        keepers: null,
+        co_owners: null,
+        settings: null,
+        metadata: null,
+      },
+    ]),
+    getLeagueMatchups: vi.fn().mockResolvedValue([
+      { roster_id: 1, matchup_id: 1, points: 120, custom_points: null, starters: [], players: [] },
+      { roster_id: 2, matchup_id: 1, points: 100, custom_points: null, starters: [], players: [] },
+    ]),
+    getWinnersBracket: vi.fn().mockResolvedValue([
+      { r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2 },
+    ]),
+    getLosersBracket: vi.fn().mockResolvedValue([]),
+    getNflState: vi.fn().mockResolvedValue({
+      week: 18,
+      season: "2025",
+      league_season: "2025",
+      previous_season: "2024",
+      season_type: "post",
+      display_week: 18,
+      leg: 18,
+      season_has_scores: true,
+    }),
+    mapWithConcurrency: async <T, R>(
+      items: readonly T[],
+      _concurrency: number,
+      mapper: (item: T, index: number) => Promise<R>,
+    ) => Promise.all(items.map((item, index) => mapper(item, index))),
+    ...overrides,
+  } as unknown as SleeperClient;
+}
+
+describe("buildLeagueOverview", () => {
+  it("builds overview with current members, matchups, and champion", async () => {
+    const client = createClient();
+    const result = await buildLeagueOverview(client, "100");
+
+    expect(result.league.leagueSeasonId).toBe("100");
+    expect(result.seasonsTracked).toBe(1);
+    expect(result.membershipCounts.current).toBe(2);
+    expect(result.membershipCounts.former).toBe(0);
+    expect(result.totalHistoricalMatchups).toBe(1);
+    expect(result.analyticsAvailable).toBe(true);
+    expect(result.latestChampion?.managerId).toBe("mike");
+    expect(result.leaderboards.careerWins[0]?.managerId).toBe("mike");
+    expect(result.leaderboards.careerWins[0]?.value).toBe(1);
+
+    const mike = result.managers.find((m) => m.managerId === "mike");
+    expect(mike?.membershipStatus).toBe("current");
+    expect(mike?.careerRecord).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(mike?.championships).toBe(1);
+    expect(mike?.avatarUrl).toContain("av1");
+    expect(mike?.teamName).toBe("Mike FC");
+  });
+
+  it("keeps former managers out of current counts across seasons", async () => {
+    const client = createClient({
+      getLeague: vi.fn().mockImplementation(async (id: string) => {
+        if (id === "200") {
+          return leagueDto({
+            league_id: "200",
+            season: "2025",
+            status: "in_season",
+            previous_league_id: "100",
+            settings: { start_week: 1, playoff_week_start: 2, type: 2 },
+          });
+        }
+        return leagueDto({ league_id: "100", season: "2024" });
+      }),
+      getLeagueUsers: vi.fn().mockImplementation(async (id: string) => {
+        if (id === "200") {
+          return [
+            {
+              user_id: "mike",
+              username: "mike",
+              display_name: "Mike",
+              avatar: "av1",
+              is_owner: true,
+              is_bot: false,
+              metadata: { team_name: "Mike FC" },
+            },
+            {
+              user_id: "sam",
+              username: "sam",
+              display_name: "Sam",
+              avatar: null,
+              is_owner: false,
+              is_bot: false,
+              metadata: { team_name: "Sam FC" },
+            },
+          ];
+        }
+        return [
+          {
+            user_id: "mike",
+            username: "mike",
+            display_name: "Mike",
+            avatar: "av1",
+            is_owner: true,
+            is_bot: false,
+            metadata: { team_name: "Mike FC" },
+          },
+          {
+            user_id: "tony",
+            username: "tony",
+            display_name: "Tony",
+            avatar: null,
+            is_owner: false,
+            is_bot: false,
+            metadata: { team_name: "Tony FC" },
+          },
+        ];
+      }),
+      getLeagueRosters: vi.fn().mockImplementation(async (id: string) => {
+        if (id === "200") {
+          return [
+            {
+              roster_id: 1,
+              owner_id: "mike",
+              league_id: "200",
+              players: [],
+              starters: [],
+              reserve: null,
+              taxi: null,
+              keepers: null,
+              co_owners: null,
+              settings: null,
+              metadata: null,
+            },
+            {
+              roster_id: 2,
+              owner_id: "sam",
+              league_id: "200",
+              players: [],
+              starters: [],
+              reserve: null,
+              taxi: null,
+              keepers: null,
+              co_owners: null,
+              settings: null,
+              metadata: null,
+            },
+          ];
+        }
+        return [
+          {
+            roster_id: 1,
+            owner_id: "mike",
+            league_id: "100",
+            players: [],
+            starters: [],
+            reserve: null,
+            taxi: null,
+            keepers: null,
+            co_owners: null,
+            settings: null,
+            metadata: null,
+          },
+          {
+            roster_id: 2,
+            owner_id: "tony",
+            league_id: "100",
+            players: [],
+            starters: [],
+            reserve: null,
+            taxi: null,
+            keepers: null,
+            co_owners: null,
+            settings: null,
+            metadata: null,
+          },
+        ];
+      }),
+      getNflState: vi.fn().mockResolvedValue({
+        week: 1,
+        season: "2025",
+        league_season: "2025",
+        previous_season: "2024",
+        season_type: "regular",
+        display_week: 1,
+        leg: 1,
+        season_has_scores: true,
+      }),
+    });
+
+    const result = await buildLeagueOverview(client, "200");
+    expect(result.membershipCounts.current).toBe(2);
+    expect(result.membershipCounts.former).toBe(1);
+    expect(result.managers.find((m) => m.managerId === "tony")?.membershipStatus).toBe(
+      "former",
+    );
+    expect(result.managers.find((m) => m.managerId === "sam")?.membershipStatus).toBe(
+      "current",
+    );
+  });
+});

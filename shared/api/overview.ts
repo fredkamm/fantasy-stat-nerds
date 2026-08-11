@@ -1,0 +1,91 @@
+/**
+ * Public Worker ↔ SPA contracts for league overview + member directory.
+ * Request-scoped analytics from live Sleeper history — not persisted.
+ */
+
+import type { DiscoveryLeagueCard } from "./discovery";
+import type {
+  AssembledSeasonSummary,
+  HistoryRequestSummary,
+} from "./history";
+import type {
+  ResolvedFranchiseDto,
+  VacantRosterDto,
+} from "./membership";
+
+export type RecordPreview = {
+  wins: number;
+  losses: number;
+  ties: number;
+};
+
+export type LeaderboardEntry = {
+  managerId: string;
+  displayName: string | null;
+  username: string | null;
+  value: number;
+};
+
+export type RivalryPreview = {
+  managerAId: string;
+  managerBId: string;
+  displayNameA: string | null;
+  displayNameB: string | null;
+  games: number;
+  winsForA: number;
+  winsForB: number;
+  ties: number;
+};
+
+export type ChampionPreview = {
+  season: string | null;
+  leagueSeasonId: string;
+  managerId: string | null;
+  displayName: string | null;
+  username: string | null;
+};
+
+export type DirectoryManagerCard = {
+  managerId: string;
+  displayName: string | null;
+  username: string | null;
+  avatarUrl: string | null;
+  teamName: string | null;
+  membershipStatus: "current" | "former" | "unresolved";
+  seasons: string[];
+  careerRecord: RecordPreview;
+  playoffRecord: RecordPreview;
+  championships: number;
+  coOwnerSeasons: string[];
+};
+
+export type LeagueOverviewResponse = {
+  league: DiscoveryLeagueCard;
+  seasonsTracked: number;
+  currentSeasonStatus: string | null;
+  membershipCounts: {
+    current: number;
+    former: number;
+  };
+  totalHistoricalMatchups: number;
+  playoffHistory: {
+    seasonsWithPlayoffs: number;
+    totalPlayoffGames: number;
+  };
+  latestChampion: ChampionPreview | null;
+  leaderboards: {
+    championships: LeaderboardEntry[];
+    careerWins: LeaderboardEntry[];
+    playoffWins: LeaderboardEntry[];
+  };
+  topRivalries: RivalryPreview[];
+  seasonTimeline: AssembledSeasonSummary[];
+  managers: DirectoryManagerCard[];
+  franchises: ResolvedFranchiseDto[];
+  vacantRosters: VacantRosterDto[];
+  warnings: string[];
+  partialData: boolean;
+  analyticsAvailable: boolean;
+  requestSummary: HistoryRequestSummary;
+  chainStoppedReason: string | null;
+};

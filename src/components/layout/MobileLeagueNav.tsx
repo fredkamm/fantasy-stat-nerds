@@ -2,9 +2,10 @@ import { useState } from "react";
 import { NavLink } from "react-router";
 import { Menu } from "lucide-react";
 import { cn } from "../../lib/cn";
+import { useLeagueSummary } from "../../lib/league/useLeagueSummary";
 import { IconButton } from "../ui/IconButton";
 import { MobileDrawer } from "../ui/MobileDrawer";
-import { leagueNavLinks } from "./leagueNavLinks";
+import { getLeagueNavLinks } from "./leagueNavLinks";
 
 type MobileLeagueNavProps = {
   leagueId: string;
@@ -12,7 +13,9 @@ type MobileLeagueNavProps = {
 
 export function MobileLeagueNav({ leagueId }: MobileLeagueNavProps) {
   const [open, setOpen] = useState(false);
+  const { league } = useLeagueSummary();
   const base = `/leagues/${leagueId}`;
+  const links = getLeagueNavLinks(league.season);
 
   return (
     <div className="mb-4 md:hidden">
@@ -21,7 +24,7 @@ export function MobileLeagueNav({ leagueId }: MobileLeagueNavProps) {
       </IconButton>
       <MobileDrawer open={open} title="League pages" onClose={() => setOpen(false)}>
         <ul className="space-y-1">
-          {leagueNavLinks.map((link) => (
+          {links.map((link) => (
             <li key={link.to}>
               <NavLink
                 to={link.to === "." ? base : `${base}/${link.to}`}

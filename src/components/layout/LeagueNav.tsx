@@ -1,18 +1,21 @@
 import { NavLink } from "react-router";
 import { cn } from "../../lib/cn";
-import { leagueNavLinks } from "./leagueNavLinks";
+import { useLeagueSummary } from "../../lib/league/useLeagueSummary";
+import { getLeagueNavLinks } from "./leagueNavLinks";
 
 type LeagueNavProps = {
   leagueId: string;
 };
 
 export function LeagueNav({ leagueId }: LeagueNavProps) {
+  const { league } = useLeagueSummary();
   const base = `/leagues/${leagueId}`;
+  const links = getLeagueNavLinks(league.season);
 
   return (
     <nav aria-label="League sections" className="mb-6 hidden md:block">
       <ul className="flex flex-wrap gap-1 border-b border-(--border)">
-        {leagueNavLinks.map((link) => (
+        {links.map((link) => (
           <li key={link.to}>
             <NavLink
               to={link.to === "." ? base : `${base}/${link.to}`}

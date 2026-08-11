@@ -136,12 +136,12 @@ describe("discoverByUsername", () => {
 });
 
 describe("getLeagueSummary", () => {
-  it("returns honest not_started history import state", async () => {
+  it("returns assembled_on_request history state", async () => {
     const client = createClientMock({
       getLeague: vi.fn().mockResolvedValue(leagueDto),
     });
     const result = await getLeagueSummary(client, "999888777");
-    expect(result.historyImport.status).toBe("not_started");
+    expect(result.historyImport.status).toBe("assembled_on_request");
     expect(result.league.leagueSeasonId).toBe("999888777");
   });
 });

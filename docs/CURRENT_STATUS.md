@@ -4,26 +4,26 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 08 (complete) |
-| Last completed phase | Phase 08 — Matchup Normalization and Core Statistics Engine |
-| Next phase | Phase 09 — Cross-League User Portfolio |
-| Completed phases | Phase 00–08 |
+| Current phase | Phase 10 (complete) |
+| Last completed phase | Phase 10 — League Overview and League Member Directory |
+| Next phase | Phase 11 — League Manager Profiles |
+| Completed phases | Phase 00–10 |
 
 ## Repository state
 
-- Discovery → history → membership resolution → matchup normalize + stats engine
-- Analytics definitions documented
-- Product H2H/manager pages not fully bound to every calculator yet
+- Discovery → history → membership → stats engine → portfolio → league overview/directory
+- League overview and leaguemates use live Sleeper assembly + analytics
 
 ## Current working features
 
-- Live Sleeper discovery + historical chain + membership
-- Pure matchup normalization and core stats calculators (manager, H2H, season, league, notable)
+- Live league overview with historical previews (champions, wins, rivalries, timeline)
+- Current vs former leaguemate directory with career/playoff/title cards
+- Cross-league user portfolio (Phase 09)
 
 ## Current known limitations
 
-- UI pages still need fuller wiring to stats engine outputs
-- `/players/nfl` still expensive / unused in portfolio flow (Phase 09)
+- Manager profile / H2H / season / players detail pages still placeholders
+- Overview matchup loads across all seasons can be heavy for long dynasty chains
 
 ## Cloudflare infrastructure state
 
@@ -31,8 +31,8 @@ Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Active risks
 
-- Playoff vs consolation depends on bracket availability
-- Incomplete Sleeper scores exclude games (by design)
+- Large history chains + weekly matchups increase Sleeper call volume on overview
+- Championship detection depends on winners-bracket completeness
 
 ## Locked owner rules
 
@@ -40,8 +40,8 @@ Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Unresolved decisions
 
-- None blocking Phase 09
+- None blocking Phase 11
 
 ## Exact first task for the next phase
 
-**Phase 09 first task:** Build the cross-league Sleeper user portfolio using current league rosters while reusing cached player metadata and avoiding unnecessary player endpoint calls.
+**Phase 11 first task:** Build league-specific manager profiles with current roster, season-by-season finishes, career statistics, playoff statistics, and player-history previews.

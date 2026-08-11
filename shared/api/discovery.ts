@@ -38,7 +38,7 @@ export type DiscoveryResponse = {
 export type LeagueSummaryResponse = {
   league: DiscoveryLeagueCard;
   historyImport: {
-    status: "not_started";
+    status: "assembled_on_request";
     message: string;
   };
 };
