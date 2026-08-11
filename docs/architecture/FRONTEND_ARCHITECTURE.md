@@ -49,6 +49,7 @@ The frontend:
 - One small global stylesheet for document base behavior
 - Responsive from the start (mobile, tablet, desktop)
 - No CSS-in-JS; no Sass unless later justified in an ADR
+- **Tailwind v4 CSS-variable utilities:** use shorthand `bg-(--surface)`, `text-(--text-primary)`, `border-(--border)` — not `bg-[color:var(--surface)]` (that form triggers Tailwind lint warnings)
 
 ## Routing expectations
 

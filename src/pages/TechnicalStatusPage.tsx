@@ -37,23 +37,23 @@ export function TechnicalStatusPage() {
   return (
     <section className="space-y-4">
       <h1 className="text-3xl font-semibold">Worker API status</h1>
-      <p className="text-[color:var(--text-secondary)]">
-        Calls <code className="font-[family-name:var(--font-mono)]">GET /api/health</code>{" "}
+      <p className="text-(--text-secondary)">
+        Calls <code className="font-mono">GET /api/health</code>{" "}
         through the Cloudflare Worker.
       </p>
 
       {state.status === "loading" ? (
-        <p className="text-[color:var(--text-secondary)]">Loading…</p>
+        <p className="text-(--text-secondary)">Loading…</p>
       ) : null}
 
       {state.status === "error" ? (
-        <p className="text-[color:var(--danger)]" role="alert">
+        <p className="text-(--danger)" role="alert">
           {state.message}
         </p>
       ) : null}
 
       {state.status === "ok" ? (
-        <pre className="overflow-x-auto rounded-lg border border-[color:var(--border)] bg-[color:var(--surface)] p-4 text-sm text-[color:var(--success)]">
+        <pre className="overflow-x-auto rounded-lg border border-(--border) bg-(--surface) p-4 text-sm text-(--success)">
           {JSON.stringify(state.data, null, 2)}
         </pre>
       ) : null}

@@ -4,16 +4,16 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   [
     "rounded-md px-3 py-2 text-sm transition-colors",
     isActive
-      ? "bg-[color:var(--surface-elevated)] text-[color:var(--text-primary)]"
-      : "text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)]",
+      ? "bg-(--surface-elevated) text-(--text-primary)"
+      : "text-(--text-secondary) hover:text-(--text-primary)",
   ].join(" ");
 
 export function AppShell() {
   return (
     <div className="min-h-screen">
-      <header className="border-b border-[color:var(--border)] bg-[color:var(--surface)]">
+      <header className="border-b border-(--border) bg-(--surface)">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
-          <p className="text-sm font-semibold tracking-wide text-[color:var(--text-primary)]">
+          <p className="text-sm font-semibold tracking-wide text-(--text-primary)">
             Fantasy Stat Nerds
           </p>
           <nav className="flex gap-1" aria-label="Technical navigation">
