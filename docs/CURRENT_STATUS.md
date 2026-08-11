@@ -4,43 +4,42 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 05 (complete) |
-| Last completed phase | Phase 05 — Sleeper Username Search and League Discovery |
-| Next phase | Phase 06 — Historical League Season Import |
-| Completed phases | Phase 00–05 |
+| Current phase | Phase 06 (complete) |
+| Last completed phase | Phase 06 — Historical League Chain Retrieval and Assembly |
+| Next phase | Phase 07 — Manager / Franchise / Membership Resolution |
+| Completed phases | Phase 00–06 |
 
 ## Repository state
 
-- Username-first home → live Sleeper discovery → `/users/:userId` → league list
-- League route loads live season identity; history import not started (honest empty state)
-- Domain models + normalization remain in-memory only (no app DB)
+- Username discovery → user leagues → league overview
+- League history assembled in-memory via `previous_league_id` (not persisted)
+- Analytics tabs remain honest placeholders until later phases
 
 ## Current working features
 
-- Real Sleeper username lookup via Worker discovery API
-- User profile + NFL league cards for current (or adjacent) season
-- League overview identity from Sleeper
-- `GET /api/health`
-- Optional probe `GET /api/sleeper/user/:username`
+- Real Sleeper username lookup
+- League list for NFL season
+- Runtime historical season chain + request summary on league overview
+- Discovery + history Worker APIs
 
 ## Current known limitations
 
-- No historical season chain import yet (Phase 06)
-- League analytics tabs are explicit “not imported” placeholders
-- `/players/nfl` still unused / expensive
+- Managers/franchises/former members not yet resolved across seasons (Phase 07)
+- Calculated analytics not built
+- Heavy history groups (matchups/drafts/transactions) available via query params; overview uses identity + members
 
 ## Cloudflare infrastructure state
 
-Local Worker + SPA; Sleeper called only from Worker. No D1 / app database.
+Local Worker + SPA; Sleeper only from Worker. No app database / D1 / KV history store.
 
 ## Sleeper endpoints used in product flow
 
-- User, NFL state, user leagues, league by id (via discovery/summary routes)
+Discovery endpoints + league identity + historical chain walk (and optional groups).
 
 ## Active risks
 
-- Rate limits when users have many leagues
-- Early-season empty league lists (mitigated with one previous-season fallback)
+- Long dynasty chains increase request volume (mitigated by memo + tip-only heavy groups + max chain length)
+- Broken `previous_league_id` links yield partial histories
 
 ## Locked owner rules
 
@@ -50,8 +49,8 @@ Local Worker + SPA; Sleeper called only from Worker. No D1 / app database.
 
 ## Unresolved decisions
 
-- None blocking Phase 06
+- None blocking Phase 07
 
 ## Exact first task for the next phase
 
-**Phase 06 first task:** Starting from a selected Sleeper league ID, follow `previous_league_id` and import connected historical seasons.
+**Phase 07 first task:** Use the assembled runtime league history to resolve stable managers, franchises, ownership changes, and current versus former league members entirely in memory.

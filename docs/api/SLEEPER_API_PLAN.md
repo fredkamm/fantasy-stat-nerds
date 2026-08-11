@@ -55,8 +55,20 @@ These can be added later if product flows need them.
 - `worker/sleeper/errors.ts` — typed errors + `toPublicSleeperError`
 - Optional Worker probe: `GET /api/sleeper/user/:username` (not used by product pages)
 
+## Product Worker routes that call Sleeper
+
+| Route | Sleeper usage |
+|---|---|
+| `GET /api/discovery/by-username/:username` | user, NFL state, user leagues |
+| `GET /api/discovery/by-user-id/:userId` | user, NFL state, user leagues |
+| `GET /api/leagues/:leagueId` | league identity |
+| `GET /api/leagues/:leagueId/history` | chain walk + optional endpoint groups |
+
+History assembly (`worker/history`) memoizes identical Sleeper paths inside one request and loads groups selectively (`leagueIdentityData`, `leagueMemberData`, `matchupHistoryData`, `playoffData`, `draftData`, `transactionHistoryData`, `settingsHistoryData`).
+
 ## Testing
 
 - Unit fixtures in `worker/sleeper/__fixtures__`
+- History assembly fixtures in `worker/history/history.test.ts`
 - `npm run test:unit` (live smoke skipped)
 - `SLEEPER_LIVE=1 npm run test:sleeper:live` optional network smoke

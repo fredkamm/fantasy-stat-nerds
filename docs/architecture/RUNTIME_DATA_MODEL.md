@@ -14,7 +14,7 @@ External Sleeper Zod DTOs live in `worker/sleeper/schemas` and stay separate fro
 |---|---|---|
 | Sleeper user / Manager | Sleeper `user_id` → `managerId` | Username, display name, team name, roster ID are **not** identity |
 | League season | Sleeper `league_id` → `leagueSeasonId` | Season-scoped |
-| League history | Synthetic `leagueHistoryId` | Inferred from `previous_league_id` chains |
+| League history | Synthetic `leagueHistoryId` | Assembled at runtime by walking `previous_league_id` (see `worker/history`, `shared/api/history.ts`) — never persisted |
 | Franchise | Synthetic `franchiseId` | Inferred from roster-slot continuity; **not** a stored row |
 | Player | Sleeper `player_id` | Catalog richness depends on fetch |
 

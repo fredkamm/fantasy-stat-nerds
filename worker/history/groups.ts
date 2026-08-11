@@ -1,0 +1,214 @@
+import type { HistoryEndpointGroup } from "../../shared/api/history";
+import type { LeagueSeason } from "../../shared/domain/league";
+import type { Draft, DraftPick, TradedPick, Transaction } from "../../shared/domain/player";
+import type { MatchupEntry, PlayoffBracketMatch } from "../../shared/domain/matchup";
+import type { SeasonMember, SeasonRoster } from "../../shared/domain/league";
+import {
+  normalizeBracketGames,
+  normalizeDraft,
+  normalizeDraftPicks,
+  normalizeLeagueUsers,
+  normalizeMatchupEntries,
+  normalizeRosters,
+  normalizeTradedPicks,
+  normalizeTransactions,
+} from "../normalize";
+import type { NflState } from "../sleeper/schemas/league";
+import type { MemoizedSleeper } from "./memoizedClient";
+import { resolveMatchupWeeks, resolveTransactionRounds } from "./weekBounds";
+
+export type SeasonGroupPayload = {
+  groupsLoaded: HistoryEndpointGroup[];
+  warnings: string[];
+  members: SeasonMember[] | null;
+  rosters: SeasonRoster[] | null;
+  matchupsByWeek: Record<number, MatchupEntry[]> | null;
+  winnersBracket: PlayoffBracketMatch[] | null;
+  losersBracket: PlayoffBracketMatch[] | null;
+  drafts: Draft[] | null;
+  draftPicks: DraftPick[] | null;
+  draftTradedPicks: TradedPick[] | null;
+  leagueTradedPicks: TradedPick[] | null;
+  transactionsByRound: Record<number, Transaction[]> | null;
+};
+
+const GROUP_SET = new Set<HistoryEndpointGroup>([
+  "leagueIdentityData",
+  "leagueMemberData",
+  "matchupHistoryData",
+  "playoffData",
+  "draftData",
+  "transactionHistoryData",
+  "settingsHistoryData",
+]);
+
+export function parseHistoryGroups(
+  raw: string | null | undefined,
+  fallback: HistoryEndpointGroup[] = ["leagueIdentityData", "settingsHistoryData"],
+): HistoryEndpointGroup[] {
+  if (!raw || raw.trim() === "") return fallback;
+  const groups = raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part): part is HistoryEndpointGroup =>
+      GROUP_SET.has(part as HistoryEndpointGroup),
+    );
+  return groups.length > 0 ? [...new Set(groups)] : fallback;
+}
+
+/**
+ * Load selected endpoint groups for one season. Identity/settings come from the
+ * already-normalized league object — no extra Sleeper calls for those groups.
+ */
+export async function loadSeasonGroups(input: {
+  sleeper: MemoizedSleeper;
+  league: LeagueSeason;
+  groups: HistoryEndpointGroup[];
+  nflState: NflState | null;
+  isCurrentSeason: boolean;
+  concurrency?: number;
+}): Promise<SeasonGroupPayload> {
+  const { sleeper, league, groups, nflState, isCurrentSeason } = input;
+  const concurrency = input.concurrency ?? 3;
+  const warnings: string[] = [];
+  const groupsLoaded: HistoryEndpointGroup[] = [];
+
+  const payload: SeasonGroupPayload = {
+    groupsLoaded,
+    warnings,
+    members: null,
+    rosters: null,
+    matchupsByWeek: null,
+    winnersBracket: null,
+    losersBracket: null,
+    drafts: null,
+    draftPicks: null,
+    draftTradedPicks: null,
+    leagueTradedPicks: null,
+    transactionsByRound: null,
+  };
+
+  if (groups.includes("leagueIdentityData") || groups.includes("settingsHistoryData")) {
+    if (groups.includes("leagueIdentityData")) groupsLoaded.push("leagueIdentityData");
+    if (groups.includes("settingsHistoryData")) groupsLoaded.push("settingsHistoryData");
+  }
+
+  if (groups.includes("leagueMemberData")) {
+    try {
+      const [users, rosters] = await Promise.all([
+        sleeper.getLeagueUsers(league.leagueSeasonId),
+        sleeper.getLeagueRosters(league.leagueSeasonId),
+      ]);
+      payload.members = normalizeLeagueUsers(users, {
+        leagueSeasonId: league.leagueSeasonId,
+        season: league.season,
+      });
+      payload.rosters = normalizeRosters(rosters, {
+        leagueSeasonId: league.leagueSeasonId,
+        season: league.season,
+      });
+      groupsLoaded.push("leagueMemberData");
+    } catch (error) {
+      warnings.push(
+        `leagueMemberData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
+      );
+    }
+  }
+
+  if (groups.includes("matchupHistoryData")) {
+    const weeks = resolveMatchupWeeks({ league, nflState, isCurrentSeason });
+    try {
+      const entries = await sleeper.mapWithConcurrency(weeks, concurrency, async (week) => {
+        const dtos = await sleeper.getLeagueMatchups(league.leagueSeasonId, week);
+        return [
+          week,
+          normalizeMatchupEntries(dtos, {
+            leagueSeasonId: league.leagueSeasonId,
+            season: league.season,
+            week,
+          }),
+        ] as const;
+      });
+      payload.matchupsByWeek = Object.fromEntries(entries);
+      groupsLoaded.push("matchupHistoryData");
+    } catch (error) {
+      warnings.push(
+        `matchupHistoryData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
+      );
+    }
+  }
+
+  if (groups.includes("playoffData")) {
+    try {
+      const [winners, losers] = await Promise.all([
+        sleeper.getWinnersBracket(league.leagueSeasonId),
+        sleeper.getLosersBracket(league.leagueSeasonId),
+      ]);
+      payload.winnersBracket = normalizeBracketGames(winners, {
+        leagueSeasonId: league.leagueSeasonId,
+        bracket: "winners",
+      });
+      payload.losersBracket = normalizeBracketGames(losers, {
+        leagueSeasonId: league.leagueSeasonId,
+        bracket: "losers",
+      });
+      groupsLoaded.push("playoffData");
+    } catch (error) {
+      warnings.push(`playoffData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`);
+    }
+  }
+
+  if (groups.includes("draftData")) {
+    try {
+      const draftDtos = await sleeper.getLeagueDrafts(league.leagueSeasonId);
+      const drafts = draftDtos.map((dto) => normalizeDraft(dto));
+      const picksNested = await sleeper.mapWithConcurrency(
+        drafts,
+        concurrency,
+        async (draft) => {
+          if (!draft.draftId) return { picks: [] as DraftPick[], traded: [] as TradedPick[] };
+          const [pickDtos, tradedDtos] = await Promise.all([
+            sleeper.getDraftPicks(draft.draftId),
+            sleeper.getDraftTradedPicks(draft.draftId),
+          ]);
+          return {
+            picks: normalizeDraftPicks(pickDtos),
+            traded: normalizeTradedPicks(tradedDtos),
+          };
+        },
+      );
+      const leagueTraded = normalizeTradedPicks(
+        await sleeper.getLeagueTradedPicks(league.leagueSeasonId),
+      );
+      payload.drafts = drafts;
+      payload.draftPicks = picksNested.flatMap((entry) => entry.picks);
+      payload.draftTradedPicks = picksNested.flatMap((entry) => entry.traded);
+      payload.leagueTradedPicks = leagueTraded;
+      groupsLoaded.push("draftData");
+    } catch (error) {
+      warnings.push(`draftData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`);
+    }
+  }
+
+  if (groups.includes("transactionHistoryData")) {
+    const rounds = resolveTransactionRounds({ league, nflState, isCurrentSeason });
+    try {
+      const entries = await sleeper.mapWithConcurrency(rounds, concurrency, async (round) => {
+        const dtos = await sleeper.getLeagueTransactions(league.leagueSeasonId, round);
+        return [round, normalizeTransactions(dtos)] as const;
+      });
+      payload.transactionsByRound = Object.fromEntries(entries);
+      groupsLoaded.push("transactionHistoryData");
+    } catch (error) {
+      warnings.push(
+        `transactionHistoryData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
+      );
+    }
+  }
+
+  return payload;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Unknown error";
+}

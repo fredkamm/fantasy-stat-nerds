@@ -5,6 +5,7 @@ import {
   handleDiscoveryByUsername,
   handleLeagueSummary,
 } from "./routes/discovery";
+import { handleLeagueHistory } from "./routes/history";
 import { handleSleeperUserLookup } from "./routes/sleeperUser";
 
 export default {
@@ -44,6 +45,17 @@ export default {
       return handleDiscoveryByUserId(decodeURIComponent(discoveryByUserId[1] ?? ""));
     }
 
+    const leagueHistory = url.pathname.match(/^\/api\/leagues\/([^/]+)\/history$/);
+    if (leagueHistory) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleLeagueHistory(
+        decodeURIComponent(leagueHistory[1] ?? ""),
+        url.searchParams,
+      );
+    }
+
     const leagueSummary = url.pathname.match(/^\/api\/leagues\/([^/]+)$/);
     if (leagueSummary) {
       if (request.method !== "GET") {
@@ -65,7 +77,6 @@ export default {
       return Response.json({ error: "Not Found", path: url.pathname }, { status: 404 });
     }
 
-    // Non-API requests fall through to static assets / SPA handling.
     return new Response(null, { status: 404 });
   },
 } satisfies ExportedHandler<Env>;
