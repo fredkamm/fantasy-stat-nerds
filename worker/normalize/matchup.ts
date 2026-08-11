@@ -1,6 +1,8 @@
-import { available, missingValue, numberOrUnavailable, partial, unavailable } from "../../shared/domain/availability";
+import { available, missingValue, partial, unavailable, valueOf } from "../../shared/domain/availability";
 import type {
   MatchupEntry,
+  MatchupPairKind,
+  MatchupStage,
   NormalizedMatchup,
   PlayoffBracketMatch,
 } from "../../shared/domain/matchup";
@@ -10,9 +12,27 @@ import type {
   SleeperMatchup as SleeperMatchupDto,
 } from "../sleeper/schemas/matchup";
 import { asStringArray } from "./helpers";
+import { readSettingsNumber } from "../history/bounds";
 
 export type RosterOwnerLookup = ReadonlyMap<RosterSlotId, ManagerId | null>;
 export type RosterFranchiseLookup = ReadonlyMap<RosterSlotId, FranchiseId | null>;
+
+/**
+ * Effective score: prefer explicit custom_points (including 0) over points.
+ * Never treat a present 0 as missing.
+ */
+export function effectiveMatchupScore(
+  points: number | null | undefined,
+  customPoints: number | null | undefined,
+) {
+  if (customPoints !== null && customPoints !== undefined && !Number.isNaN(customPoints)) {
+    return valueOf(customPoints);
+  }
+  if (points !== null && points !== undefined && !Number.isNaN(points)) {
+    return valueOf(points);
+  }
+  return missingValue<number>("missing_field", "Matchup points missing");
+}
 
 export function normalizeMatchupEntries(
   dtos: SleeperMatchupDto[],
@@ -39,6 +59,17 @@ export function normalizeMatchupEntries(
       ? null
       : (context.franchisesByRoster?.get(rosterSlotId) ?? null);
 
+    const sourcePoints =
+      dto.points !== null && dto.points !== undefined && !Number.isNaN(dto.points)
+        ? dto.points
+        : null;
+    const customPoints =
+      dto.custom_points !== null &&
+      dto.custom_points !== undefined &&
+      !Number.isNaN(dto.custom_points)
+        ? dto.custom_points
+        : null;
+
     return {
       leagueSeasonId: context.leagueSeasonId,
       season: context.season ?? null,
@@ -49,7 +80,9 @@ export function normalizeMatchupEntries(
       franchiseId,
       points: malformed
         ? missingValue<number>("malformed_source_group", "matchup roster_id invalid")
-        : numberOrUnavailable(dto.points ?? dto.custom_points ?? null, "Matchup points missing"),
+        : effectiveMatchupScore(dto.points, dto.custom_points),
+      sourcePoints,
+      customPoints,
       starterIds: asStringArray(dto.starters),
       playerIds: asStringArray(dto.players),
       availability: malformed
@@ -60,7 +93,16 @@ export function normalizeMatchupEntries(
   });
 }
 
-export function pairNormalizedMatchups(entries: MatchupEntry[]): NormalizedMatchup[] {
+export type PairMatchupsContext = {
+  settings?: Record<string, unknown> | null;
+  winnersBracket?: PlayoffBracketMatch[];
+  losersBracket?: PlayoffBracketMatch[];
+};
+
+export function pairNormalizedMatchups(
+  entries: MatchupEntry[],
+  context: PairMatchupsContext = {},
+): NormalizedMatchup[] {
   const byPair = new Map<number, MatchupEntry[]>();
   const unpaired: MatchupEntry[] = [];
 
@@ -77,12 +119,39 @@ export function pairNormalizedMatchups(entries: MatchupEntry[]): NormalizedMatch
   const result: NormalizedMatchup[] = [];
 
   for (const [pairId, group] of byPair) {
+    const week = group[0]?.week ?? 0;
+    const season = group[0]?.season ?? null;
+    const leagueSeasonId = group[0]?.leagueSeasonId ?? "";
+
+    if (group.length === 1) {
+      const only = group[0]!;
+      result.push({
+        leagueSeasonId,
+        season,
+        week,
+        matchupPairId: pairId,
+        kind: "bye",
+        stage: classifyStage(week, [only], context),
+        completed: false,
+        countsAsGame: false,
+        home: only,
+        away: null,
+        outcomeForHome: "unavailable",
+        availability: available(),
+      });
+      continue;
+    }
+
     if (group.length !== 2) {
       result.push({
-        leagueSeasonId: group[0]?.leagueSeasonId ?? "",
-        season: group[0]?.season ?? null,
-        week: group[0]?.week ?? 0,
+        leagueSeasonId,
+        season,
+        week,
         matchupPairId: pairId,
+        kind: "malformed",
+        stage: classifyStage(week, group, context),
+        completed: false,
+        countsAsGame: false,
         home: group[0] ?? null,
         away: group[1] ?? null,
         outcomeForHome: "unavailable",
@@ -94,25 +163,42 @@ export function pairNormalizedMatchups(entries: MatchupEntry[]): NormalizedMatch
       continue;
     }
 
-    const [home, away] = group;
+    const [home, away] = group as [MatchupEntry, MatchupEntry];
+    const bothScored = home.points.kind === "value" && away.points.kind === "value";
+    const kind: MatchupPairKind = bothScored ? "two_team" : "incomplete";
+    const completed = bothScored;
+    const countsAsGame = completed;
+
     result.push({
       leagueSeasonId: home.leagueSeasonId,
       season: home.season,
       week: home.week,
       matchupPairId: pairId,
+      kind,
+      stage: classifyStage(home.week, [home, away], context),
+      completed,
+      countsAsGame,
       home,
       away,
-      outcomeForHome: outcomeFor(home, away),
-      availability: available(),
+      outcomeForHome: bothScored ? outcomeFor(home, away) : "unavailable",
+      availability: bothScored
+        ? available()
+        : partial(["missing_field"], "One or both sides missing scores"),
     });
   }
 
   for (const entry of unpaired) {
+    const kind: MatchupPairKind =
+      entry.availability.status === "unavailable" ? "malformed" : "unknown";
     result.push({
       leagueSeasonId: entry.leagueSeasonId,
       season: entry.season,
       week: entry.week,
       matchupPairId: null,
+      kind,
+      stage: classifyStage(entry.week, [entry], context),
+      completed: false,
+      countsAsGame: false,
       home: entry,
       away: null,
       outcomeForHome: "unavailable",
@@ -127,9 +213,47 @@ function outcomeFor(home: MatchupEntry, away: MatchupEntry): NormalizedMatchup["
   if (home.points.kind !== "value" || away.points.kind !== "value") {
     return "unavailable";
   }
+  // Full precision — no rounding before compare.
   if (home.points.value > away.points.value) return "win";
   if (home.points.value < away.points.value) return "loss";
   return "tie";
+}
+
+export function classifyStage(
+  week: number,
+  sides: MatchupEntry[],
+  context: PairMatchupsContext,
+): MatchupStage {
+  const playoffStart = readSettingsNumber(context.settings ?? null, "playoff_week_start");
+  if (playoffStart == null) return "unknown";
+  if (week < playoffStart) return "regular";
+
+  const rosterIds = new Set(
+    sides.map((side) => side.rosterSlotId).filter((id) => typeof id === "number" && id >= 0),
+  );
+
+  const inLosers = (context.losersBracket ?? []).some((game) =>
+    rosterParticipates(game, rosterIds),
+  );
+  if (inLosers) return "consolation";
+
+  const inWinners = (context.winnersBracket ?? []).some((game) =>
+    rosterParticipates(game, rosterIds),
+  );
+  if (inWinners) return "playoffs";
+
+  // Past playoff start without bracket confirmation — treat as playoffs.
+  return "playoffs";
+}
+
+function rosterParticipates(game: PlayoffBracketMatch, rosterIds: Set<number>): boolean {
+  const ids = [
+    game.team1RosterSlotId,
+    game.team2RosterSlotId,
+    game.winnerRosterSlotId,
+    game.loserRosterSlotId,
+  ];
+  return ids.some((id) => id != null && rosterIds.has(id));
 }
 
 export function normalizeBracketGames(
@@ -167,7 +291,6 @@ export function normalizeBracketGames(
   }));
 }
 
-/** Explicit empty points — never invent 0 for analytics. */
 export function unavailableMatchupPoints(message?: string) {
   return missingValue<number>("unavailable_source", message);
 }

@@ -154,12 +154,23 @@ describe("matchups", () => {
     expect(entries[0]?.points.kind).toBe("unavailable");
   });
 
-  it("pairs matchups and leaves unpaired as partial", () => {
+  it("uses explicit custom_points override including zero", () => {
+    const [entry] = normalizeMatchupEntries(
+      [{ roster_id: 1, matchup_id: 1, points: 99.5, custom_points: 0, starters: [], players: [] }],
+      { leagueSeasonId: "lg-1", week: 1, season: "2024" },
+    );
+    expect(entry.points).toEqual({ kind: "value", value: 0 });
+    expect(entry.customPoints).toBe(0);
+    expect(entry.sourcePoints).toBe(99.5);
+  });
+
+  it("pairs matchups and classifies bye/incomplete/malformed", () => {
     const entries = normalizeMatchupEntries(
       [
-        { roster_id: 1, matchup_id: 10, points: 110, starters: [], players: [] },
-        { roster_id: 2, matchup_id: 10, points: 100, starters: [], players: [] },
+        { roster_id: 1, matchup_id: 10, points: 110.25, starters: [], players: [] },
+        { roster_id: 2, matchup_id: 10, points: 100.1, starters: [], players: [] },
         { roster_id: 3, matchup_id: null, points: 90, starters: [], players: [] },
+        { roster_id: 4, matchup_id: 11, points: 80, starters: [], players: [] },
       ],
       {
         leagueSeasonId: "lg-1",
@@ -169,15 +180,25 @@ describe("matchups", () => {
           [1, mikeId],
           [2, tonyId],
           [3, "u-3"],
+          [4, "u-4"],
         ]),
       },
     );
-    const paired = pairNormalizedMatchups(entries);
+    const paired = pairNormalizedMatchups(entries, {
+      settings: { playoff_week_start: 15 },
+    });
     const complete = paired.find((m) => m.matchupPairId === 10);
+    expect(complete?.kind).toBe("two_team");
+    expect(complete?.countsAsGame).toBe(true);
     expect(complete?.outcomeForHome).toBe("win");
-    expect(complete?.availability.status).toBe("available");
+    expect(complete?.stage).toBe("regular");
+
+    const bye = paired.find((m) => m.matchupPairId === 11);
+    expect(bye?.kind).toBe("bye");
+    expect(bye?.countsAsGame).toBe(false);
 
     const incomplete = paired.find((m) => m.matchupPairId === null);
+    expect(incomplete?.kind).toBe("unknown");
     expect(incomplete?.availability.status).toBe("partial");
   });
 

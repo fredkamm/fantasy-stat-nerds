@@ -1,8 +1,11 @@
-import { available, missingValue, partial } from "../../shared/domain/availability";
+import { available, partial } from "../../shared/domain/availability";
+import type { ManagerCareerStats } from "../../shared/domain/stats";
+import { emptyRecord } from "../../shared/domain/stats";
+import type { ManagerId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
-import type { PlayerShare, UserPortfolio } from "../../shared/domain/stats";
-import type { ManagerId, PlayerId } from "../../shared/domain/ids";
 import type { Player } from "../../shared/domain/player";
+import type { PlayerId } from "../../shared/domain/ids";
+import type { PlayerShare, UserPortfolio } from "../../shared/domain/stats";
 
 /**
  * Lightweight portfolio foundation: count player appearances across provided
@@ -56,18 +59,22 @@ export function buildUserPortfolio(input: {
   };
 }
 
-/** Empty career stats shell — calculators fill MaybeValue fields later. */
-export function emptyManagerCareerStats(managerId: ManagerId) {
+/** Empty career stats shell — calculators fill fields later. */
+export function emptyManagerCareerStats(managerId: ManagerId): ManagerCareerStats {
   return {
     managerId,
-    regularSeason: {
-      wins: missingValue<number>("unavailable_source", "Not calculated yet"),
-      losses: missingValue<number>("unavailable_source", "Not calculated yet"),
-      ties: missingValue<number>("unavailable_source", "Not calculated yet"),
-    },
-    pointsFor: missingValue<number>("unavailable_source", "Not calculated yet"),
-    pointsAgainst: missingValue<number>("unavailable_source", "Not calculated yet"),
-    seasonsPlayed: missingValue<number>("unavailable_source", "Not calculated yet"),
+    games: 0,
+    wins: 0,
+    losses: 0,
+    ties: 0,
+    winningPercentage: null,
+    regularSeason: emptyRecord(),
+    playoff: emptyRecord(),
+    consolation: emptyRecord(),
+    pointsFor: 0,
+    pointsAgainst: 0,
+    pointsPerGame: null,
+    averageMargin: null,
     availability: partial(["unavailable_source"], "Calculation foundation only"),
   };
 }

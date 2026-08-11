@@ -9,7 +9,12 @@ export type MatchupEntry = {
   matchupPairId: number | null;
   managerId: ManagerId | null;
   franchiseId: FranchiseId | null;
+  /** Effective fantasy points after custom override rules. */
   points: MaybeValue<number>;
+  /** Raw Sleeper `points` when present (may differ from effective). */
+  sourcePoints: number | null;
+  /** Raw Sleeper `custom_points` when explicitly supplied (0 is valid). */
+  customPoints: number | null;
   starterIds: string[];
   playerIds: string[];
   availability: DataAvailability;
@@ -18,11 +23,26 @@ export type MatchupEntry = {
 
 export type MatchupOutcome = "win" | "loss" | "tie" | "unavailable";
 
+export type MatchupPairKind =
+  | "two_team"
+  | "bye"
+  | "incomplete"
+  | "malformed"
+  | "unknown";
+
+export type MatchupStage = "regular" | "playoffs" | "consolation" | "unknown";
+
 export type NormalizedMatchup = {
   leagueSeasonId: LeagueSeasonId;
   season: string | null;
   week: number;
   matchupPairId: number | null;
+  kind: MatchupPairKind;
+  stage: MatchupStage;
+  /** True when both sides have numeric effective scores (bye never completed as a game). */
+  completed: boolean;
+  /** Counts toward manager W/L/T and H2H only when true. */
+  countsAsGame: boolean;
   home: MatchupEntry | null;
   away: MatchupEntry | null;
   outcomeForHome: MatchupOutcome;
@@ -48,7 +68,6 @@ export type OwnershipTenure = {
   franchiseId: FranchiseId | null;
   leagueSeasonId: LeagueSeasonId;
   season: string | null;
-  /** Inclusive week bounds when known; otherwise unavailable. */
   startWeek: MaybeValue<number>;
   endWeek: MaybeValue<number>;
   availability: DataAvailability;

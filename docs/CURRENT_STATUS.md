@@ -4,28 +4,26 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 07 (complete) |
-| Last completed phase | Phase 07 — Manager, Franchise, Ownership, and League Membership Resolution |
-| Next phase | Phase 08 — Matchup Normalization and Statistical Engine |
-| Completed phases | Phase 00–07 |
+| Current phase | Phase 08 (complete) |
+| Last completed phase | Phase 08 — Matchup Normalization and Core Statistics Engine |
+| Next phase | Phase 09 — Cross-League User Portfolio |
+| Completed phases | Phase 00–08 |
 
 ## Repository state
 
-- Username discovery → leagues → history assembly → membership/franchise resolution
-- Members page shows current vs former managers and franchise continuity
-- No calculated H2H/records yet
+- Discovery → history → membership resolution → matchup normalize + stats engine
+- Analytics definitions documented
+- Product H2H/manager pages not fully bound to every calculator yet
 
 ## Current working features
 
-- Live Sleeper discovery
-- In-memory historical season chain
-- Runtime manager + franchise resolution (no DB)
-- Honest placeholders on analytics tabs still awaiting Phase 08+
+- Live Sleeper discovery + historical chain + membership
+- Pure matchup normalization and core stats calculators (manager, H2H, season, league, notable)
 
 ## Current known limitations
 
-- Matchup/stat engine not built (Phase 08)
-- Co-owner seasons displayed but win attribution engine not yet applied
+- UI pages still need fuller wiring to stats engine outputs
+- `/players/nfl` still expensive / unused in portfolio flow (Phase 09)
 
 ## Cloudflare infrastructure state
 
@@ -33,18 +31,17 @@ Worker + SPA; Sleeper only from Worker; no app database.
 
 ## Active risks
 
-- Roster-slot franchise continuity is heuristic (documented confidence)
-- Missing league-user rows for roster owners yield partial labels
+- Playoff vs consolation depends on bracket availability
+- Incomplete Sleeper scores exclude games (by design)
 
 ## Locked owner rules
 
-- Manager identity = `user_id` only; manager ≠ franchise
-- No React → Sleeper; no app DB
+- Manager identity = `user_id`; manager ≠ franchise; no app DB
 
 ## Unresolved decisions
 
-- None blocking Phase 08
+- None blocking Phase 09
 
 ## Exact first task for the next phase
 
-**Phase 08 first task:** Normalize matchup rows and build the tested statistical engine that all H2H, records, playoff, and manager pages will use.
+**Phase 09 first task:** Build the cross-league Sleeper user portfolio using current league rosters while reusing cached player metadata and avoiding unnecessary player endpoint calls.

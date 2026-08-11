@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import {
+  computeHeadToHead,
+  computeLeagueAggregateStats,
+  computeManagerCareerStats,
+  computeNotableMatchups,
+  currentStreak,
+  longestWinStreak,
+} from "./index";
+import {
+  effectiveMatchupScore,
+  normalizeMatchupEntries,
+  pairNormalizedMatchups,
+} from "../normalize/matchup";
+import type { SleeperMatchup } from "../sleeper/schemas/matchup";
+
+const mike = "mike";
+const tony = "tony";
+
+function dto(
+  rosterId: number,
+  matchupId: number | null,
+  points: number | null,
+  custom?: number | null,
+): SleeperMatchup {
+  return {
+    roster_id: rosterId,
+    matchup_id: matchupId,
+    points,
+    custom_points: custom === undefined ? null : custom,
+    starters: [],
+    players: [],
+  };
+}
+
+function weekGames(
+  week: number,
+  rows: SleeperMatchup[],
+  settings: Record<string, unknown> = { playoff_week_start: 15 },
+) {
+  const entries = normalizeMatchupEntries(rows, {
+    leagueSeasonId: "lg-1",
+    season: "2024",
+    week,
+    ownersByRoster: new Map([
+      [1, mike],
+      [2, tony],
+      [3, null],
+    ]),
+  });
+  return pairNormalizedMatchups(entries, { settings });
+}
+
+describe("effectiveMatchupScore", () => {
+  it("prefers custom override including valid zero", () => {
+    expect(effectiveMatchupScore(112.4, 0)).toEqual({ kind: "value", value: 0 });
+    expect(effectiveMatchupScore(112.4, null)).toEqual({ kind: "value", value: 112.4 });
+    expect(effectiveMatchupScore(null, null).kind).toBe("unavailable");
+  });
+});
+
+describe("hand-calculated manager / H2H engine", () => {
+  /**
+   * Week 1 regular: Mike 110.25 vs Tony 100.10 → Mike W
+   * Week 2 regular: Mike 95.5 vs Tony 95.5 → tie
+   * Week 3 regular: Mike custom 0 vs Tony 80 → Tony W (zero override counts)
+   * Week 4 bye for Mike (matchup 99 alone) — not a game
+   * Week 15 playoffs: Mike 120 vs Tony 119.99 → Mike W
+   * Incomplete week 5: Mike scored, Tony missing — not a game
+   */
+  const matchups = [
+    ...weekGames(1, [dto(1, 1, 110.25), dto(2, 1, 100.1)]),
+    ...weekGames(2, [dto(1, 2, 95.5), dto(2, 2, 95.5)]),
+    ...weekGames(3, [dto(1, 3, 99, 0), dto(2, 3, 80)]),
+    ...weekGames(4, [dto(1, 99, 50)]),
+    ...weekGames(5, [dto(1, 5, 88), dto(2, 5, null)]),
+    ...weekGames(15, [dto(1, 15, 120), dto(2, 15, 119.99)]),
+  ];
+
+  it("computes Mike career without bye/incomplete and separates playoffs", () => {
+    const mikeStats = computeManagerCareerStats(matchups, mike);
+    // Countable: W1 win, W2 tie, W3 loss, W15 win → 2-1-1
+    expect(mikeStats.games).toBe(4);
+    expect(mikeStats.wins).toBe(2);
+    expect(mikeStats.losses).toBe(1);
+    expect(mikeStats.ties).toBe(1);
+    expect(mikeStats.regularSeason).toEqual({ wins: 1, losses: 1, ties: 1 });
+    expect(mikeStats.playoff).toEqual({ wins: 1, losses: 0, ties: 0 });
+    // PF: 110.25 + 95.5 + 0 + 120 = 325.75
+    expect(mikeStats.pointsFor).toBeCloseTo(325.75, 10);
+    // PA: 100.1 + 95.5 + 80 + 119.99 = 395.59
+    expect(mikeStats.pointsAgainst).toBeCloseTo(395.59, 10);
+    expect(mikeStats.winningPercentage).toBeCloseTo((2 + 0.5) / 4, 10);
+    expect(mikeStats.pointsPerGame).toBeCloseTo(325.75 / 4, 10);
+    expect(mikeStats.averageMargin).toBeCloseTo((325.75 - 395.59) / 4, 10);
+  });
+
+  it("does not attribute missing-owner roster games to anyone", () => {
+    // Orphan roster 3 (no manager) 90 vs Tony 100 → Tony W; orphan side increments nobody
+    const orphanWeek = weekGames(6, [dto(3, 6, 90), dto(2, 6, 100)]);
+    const withOrphan = [...matchups, ...orphanWeek];
+    const tonyStats = computeManagerCareerStats(withOrphan, tony);
+    // Base Tony 1-2-1 + W6 win → 2-2-1
+    expect(tonyStats.wins).toBe(2);
+    expect(tonyStats.losses).toBe(2);
+    expect(tonyStats.ties).toBe(1);
+    const league = computeLeagueAggregateStats(withOrphan);
+    // Mike 2 + Tony 2 = 4; orphan win is not attributed
+    expect(league.careerWinsByManager[mike]).toBe(2);
+    expect(league.careerWinsByManager[tony]).toBe(2);
+    expect(Object.keys(league.careerWinsByManager)).toHaveLength(2);
+  });
+
+  it("keeps replacement owners separate (Mike vs Tony already distinct ids)", () => {
+    const mikeOnly = computeManagerCareerStats(matchups, mike);
+    const tonyOnly = computeManagerCareerStats(matchups, tony);
+    expect(mikeOnly.wins + tonyOnly.wins).toBe(3); // 2 + 1 from shared countable set
+    expect(mikeOnly.managerId).not.toBe(tonyOnly.managerId);
+  });
+
+  it("computes H2H with streaks and chronological meetings", () => {
+    const h2h = computeHeadToHead(matchups, mike, tony);
+    expect(h2h.games).toBe(4);
+    expect(h2h.winsForA).toBe(2);
+    expect(h2h.winsForB).toBe(1);
+    expect(h2h.ties).toBe(1);
+    expect(h2h.regularSeason).toEqual({ wins: 1, losses: 1, ties: 1 });
+    expect(h2h.playoff).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(h2h.pointDifferentialForA).toBeCloseTo(325.75 - 395.59, 10);
+    expect(h2h.currentStreakForA).toBe("W1");
+    expect(h2h.longestWinStreakForA).toBe(1);
+    expect(h2h.meetings.map((m) => m.week)).toEqual([1, 2, 3, 15]);
+  });
+
+  it("finds notable matchups from countable games", () => {
+    const notable = computeNotableMatchups(matchups);
+    expect(notable.closestGame?.week).toBe(2); // tie margin 0
+    expect(notable.largestMargin?.week).toBe(3); // |0-80|=80
+    expect(notable.highestCombinedScore?.week).toBe(15); // 239.99
+    expect(notable.highestLosingScore?.week).toBe(15); // 119.99
+    expect(notable.lowestWinningScore?.week).toBe(3); // 80
+  });
+
+  it("aggregates league career wins", () => {
+    const league = computeLeagueAggregateStats(matchups);
+    expect(league.careerWinsByManager[mike]).toBe(2);
+    expect(league.careerWinsByManager[tony]).toBe(1);
+    expect(league.highestSingleGameScore?.score).toBe(120);
+    expect(league.highestSingleGameScore?.managerId).toBe(mike);
+  });
+});
+
+describe("streak helpers", () => {
+  it("computes current and longest streaks", () => {
+    expect(currentStreak(["win", "loss", "win", "win"])).toBe("W2");
+    expect(longestWinStreak(["win", "win", "loss", "win"])).toBe(2);
+  });
+});
+
+describe("tie precision", () => {
+  it("does not round before determining ties", () => {
+    const games = weekGames(1, [dto(1, 1, 100.333333), dto(2, 1, 100.333333)]);
+    expect(games[0]?.outcomeForHome).toBe("tie");
+    const almost = weekGames(1, [dto(1, 1, 100.333334), dto(2, 1, 100.333333)]);
+    expect(almost[0]?.outcomeForHome).toBe("win");
+  });
+});

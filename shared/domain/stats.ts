@@ -1,8 +1,10 @@
 import type { DataAvailability, MaybeValue } from "./availability";
-import type { ManagerId, PlayerId } from "./ids";
+import { valueOf } from "./availability";
+import type { ManagerId } from "./ids";
+import type { MatchupStage, NormalizedMatchup } from "./matchup";
 
 export type PlayerShare = {
-  playerId: PlayerId;
+  playerId: string;
   shareCount: number;
   leagueSeasonIds: string[];
   positions: string[];
@@ -15,17 +17,41 @@ export type UserPortfolio = {
 };
 
 export type RecordLine = {
+  wins: number;
+  losses: number;
+  ties: number;
+};
+
+export type RecordLineMaybe = {
   wins: MaybeValue<number>;
   losses: MaybeValue<number>;
   ties: MaybeValue<number>;
 };
 
+export function emptyRecord(): RecordLine {
+  return { wins: 0, losses: 0, ties: 0 };
+}
+
+export function winningPercentage(record: RecordLine): number | null {
+  const games = record.wins + record.losses + record.ties;
+  if (games === 0) return null;
+  return (record.wins + 0.5 * record.ties) / games;
+}
+
 export type ManagerCareerStats = {
   managerId: ManagerId;
+  games: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  winningPercentage: number | null;
   regularSeason: RecordLine;
-  pointsFor: MaybeValue<number>;
-  pointsAgainst: MaybeValue<number>;
-  seasonsPlayed: MaybeValue<number>;
+  playoff: RecordLine;
+  consolation: RecordLine;
+  pointsFor: number;
+  pointsAgainst: number;
+  pointsPerGame: number | null;
+  averageMargin: number | null;
   availability: DataAvailability;
 };
 
@@ -36,11 +62,76 @@ export type PlayoffStats = {
   availability: DataAvailability;
 };
 
+export type RivalryMeeting = {
+  season: string | null;
+  week: number;
+  stage: MatchupStage;
+  leagueSeasonId: string;
+  managerAScore: number;
+  managerBScore: number;
+  outcomeForA: MatchupOutcomeForSide;
+};
+
+export type MatchupOutcomeForSide = "win" | "loss" | "tie";
+
 export type RivalryResult = {
   managerAId: ManagerId;
   managerBId: ManagerId;
-  career: RecordLine;
+  games: number;
+  winsForA: number;
+  winsForB: number;
+  ties: number;
+  regularSeason: RecordLine;
   playoff: RecordLine;
-  meetings: MaybeValue<number>;
+  pointsForA: number;
+  pointsForB: number;
+  pointDifferentialForA: number;
+  averageScoreForA: number | null;
+  averageScoreForB: number | null;
+  averageMarginForA: number | null;
+  currentStreakForA: string | null;
+  longestWinStreakForA: number;
+  longestWinStreakForB: number;
+  meetings: RivalryMeeting[];
   availability: DataAvailability;
 };
+
+export type ManagerSeasonStats = {
+  managerId: ManagerId;
+  season: string | null;
+  leagueSeasonId: string;
+  record: RecordLine;
+  playoffRecord: RecordLine;
+  pointsFor: number;
+  pointsAgainst: number;
+  playoffAppearance: boolean;
+  championship: boolean;
+  runnerUp: boolean;
+  finish: number | null;
+  availability: DataAvailability;
+};
+
+export type LeagueAggregateStats = {
+  championshipsByManager: Record<string, number>;
+  careerWinsByManager: Record<string, number>;
+  playoffWinsByManager: Record<string, number>;
+  playoffWinPercentageByManager: Record<string, number | null>;
+  highestSingleGameScore: { managerId: ManagerId | null; score: number; week: number; season: string | null } | null;
+  availability: DataAvailability;
+};
+
+export type NotableMatchups = {
+  closestGame: NormalizedMatchup | null;
+  largestMargin: NormalizedMatchup | null;
+  highestCombinedScore: NormalizedMatchup | null;
+  highestLosingScore: NormalizedMatchup | null;
+  lowestWinningScore: NormalizedMatchup | null;
+};
+
+export function recordToMaybe(record: RecordLine): RecordLineMaybe {
+  return {
+    wins: valueOf(record.wins),
+    losses: valueOf(record.losses),
+    ties: valueOf(record.ties),
+  };
+}
