@@ -1,16 +1,40 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+import type { DiscoveryLeagueCard, DiscoveryUser } from "../../../shared/api/discovery";
 import type { PortfolioResponse } from "../../../shared/api/portfolio";
-import { LeagueDiscoveryCard } from "../../components/discovery/LeagueDiscoveryCard";
+import { LeaguesPanel } from "../../components/discovery/LeaguesPanel";
 import { PortfolioPanel } from "../../components/portfolio/PortfolioPanel";
 import { MainContainer } from "../../components/layout/MainContainer";
-import { Badge } from "../../components/ui/Badge";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { PageHeader } from "../../components/ui/PageHeader";
-import { SectionHeader } from "../../components/ui/SectionHeader";
+import { Tabs } from "../../components/ui/Tabs";
+import { DiscoveryApiError, fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { PortfolioApiError, fetchUserPortfolio } from "../../lib/api/portfolio";
+
+type ProfileTab = "leagues" | "portfolio";
+
+type ProfileShell = {
+  user: DiscoveryUser;
+  nflSeason: string | null;
+  leagues: DiscoveryLeagueCard[];
+  notes: string[];
+};
+
+function parseProfileTab(raw: string | null): ProfileTab {
+  return raw === "portfolio" ? "portfolio" : "leagues";
+}
+
+function StatChip({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline gap-2 rounded-md border border-(--border) bg-(--surface-elevated) px-3 py-1.5">
+      <dt className="text-xs font-medium tracking-[0.12em] text-(--text-secondary) uppercase">
+        {label}
+      </dt>
+      <dd className="font-mono text-sm font-semibold text-(--text-primary)">{value}</dd>
+    </div>
+  );
+}
 
 function initialsFor(displayName: string | null, username: string | null): string {
   const source = displayName || username || "?";
@@ -19,6 +43,28 @@ function initialsFor(displayName: string | null, username: string | null): strin
     return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
   }
   return source.slice(0, 2).toUpperCase();
+}
+
+function mapLoadError(err: unknown): { title: string; message: string } {
+  if (err instanceof DiscoveryApiError || err instanceof PortfolioApiError) {
+    if (err.code === "not_found") {
+      return {
+        title: "User not found",
+        message: "That Sleeper user id did not resolve.",
+      };
+    }
+    if (err.code === "unavailable") {
+      return {
+        title: "Sleeper unavailable",
+        message: "Sleeper is temporarily unavailable. Try again shortly.",
+      };
+    }
+    return { title: "Lookup failed", message: err.message };
+  }
+  return {
+    title: "Lookup failed",
+    message: "Could not load this Sleeper profile.",
+  };
 }
 
 export function UserProfilePage() {
@@ -39,7 +85,13 @@ export function UserProfilePage() {
 }
 
 function UserProfileLoaded({ userId }: { userId: string }) {
-  const [data, setData] = useState<PortfolioResponse | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = parseProfileTab(searchParams.get("tab"));
+
+  const [shell, setShell] = useState<ProfileShell | null>(null);
+  const [portfolio, setPortfolio] = useState<PortfolioResponse | null>(null);
+  const [portfolioLoading, setPortfolioLoading] = useState(true);
+  const [portfolioError, setPortfolioError] = useState<string | null>(null);
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
@@ -50,34 +102,53 @@ function UserProfileLoaded({ userId }: { userId: string }) {
     async function load() {
       setLoading(true);
       setError(null);
+      setShell(null);
+      setPortfolio(null);
+      setPortfolioError(null);
+      setPortfolioLoading(true);
+
+      const discoveryPromise = fetchDiscoveryByUserId(userId);
+      const portfolioPromise = fetchUserPortfolio(userId);
+
       try {
-        const portfolio = await fetchUserPortfolio(userId);
-        if (!cancelled) setData(portfolio);
+        const discovery = await discoveryPromise;
+        if (cancelled) return;
+        setShell({
+          user: discovery.user,
+          nflSeason: discovery.nflSeason,
+          leagues: discovery.leagues,
+          notes: discovery.notes,
+        });
+        setLoading(false);
       } catch (err) {
         if (cancelled) return;
-        if (err instanceof PortfolioApiError) {
-          if (err.code === "not_found") {
-            setError({
-              title: "User not found",
-              message: "That Sleeper user id did not resolve.",
-            });
-          } else if (err.code === "unavailable") {
-            setError({
-              title: "Sleeper unavailable",
-              message: "Sleeper is temporarily unavailable. Try again shortly.",
-            });
-          } else {
-            setError({ title: "Lookup failed", message: err.message });
-          }
-        } else {
-          setError({
-            title: "Lookup failed",
-            message: "Could not load this Sleeper profile.",
-          });
-        }
-        setData(null);
+        // Discovery failed — still settle the parallel portfolio request so it
+        // does not surface as an unhandled rejection.
+        void portfolioPromise.catch(() => undefined);
+        setError(mapLoadError(err));
+        setShell(null);
+        setLoading(false);
+        setPortfolioLoading(false);
+        return;
+      }
+
+      try {
+        const nextPortfolio = await portfolioPromise;
+        if (cancelled) return;
+        setPortfolio(nextPortfolio);
+        setShell({
+          user: nextPortfolio.user,
+          nflSeason: nextPortfolio.nflSeason,
+          leagues: nextPortfolio.leagues,
+          notes: nextPortfolio.notes,
+        });
+        setPortfolioError(null);
+      } catch (err) {
+        if (cancelled) return;
+        const mapped = mapLoadError(err);
+        setPortfolioError(mapped.message);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setPortfolioLoading(false);
       }
     }
 
@@ -86,6 +157,22 @@ function UserProfileLoaded({ userId }: { userId: string }) {
       cancelled = true;
     };
   }, [userId, reloadKey]);
+
+  function setTab(id: string) {
+    const next = parseProfileTab(id);
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === "leagues") {
+          params.delete("tab");
+        } else {
+          params.set("tab", next);
+        }
+        return params;
+      },
+      { replace: true },
+    );
+  }
 
   if (loading) {
     return (
@@ -110,89 +197,103 @@ function UserProfileLoaded({ userId }: { userId: string }) {
     );
   }
 
-  if (!data) {
+  if (!shell) {
     return null;
   }
 
-  const title = data.user.displayName || data.user.username || data.user.managerId;
-  const handle = data.user.username ? `@${data.user.username}` : data.user.managerId;
-  const leagueCount = data.leagues.length;
+  const title = shell.user.displayName || shell.user.username || shell.user.managerId;
+  const handle = shell.user.username ? `@${shell.user.username}` : shell.user.managerId;
+  const leagueCount = shell.leagues.length;
+
+  const leaguesPanel = <LeaguesPanel leagues={shell.leagues} notes={shell.notes} />;
+
+  let portfolioPanel: ReactNode;
+  if (portfolioLoading) {
+    portfolioPanel = <LoadingState label="Loading portfolio" />;
+  } else if (portfolioError) {
+    portfolioPanel = (
+      <ErrorState
+        title="Portfolio unavailable"
+        message={portfolioError}
+        onRetry={() => setReloadKey((value) => value + 1)}
+      />
+    );
+  } else if (portfolio && portfolio.leagues.length > 0) {
+    portfolioPanel = (
+      <PortfolioPanel
+        leaguesDiscovered={portfolio.coverage.leaguesDiscovered}
+        uniquePlayers={portfolio.summary.uniquePlayers}
+        leaguesWithRoster={portfolio.summary.leaguesWithRoster}
+        coverageDisclosure={portfolio.coverage.disclosure}
+        shares={portfolio.shares}
+        leagueOptions={portfolio.leagues.map((league) => ({
+          value: league.leagueSeasonId,
+          label: league.name ?? league.leagueSeasonId,
+        }))}
+      />
+    );
+  } else {
+    portfolioPanel = (
+      <EmptyState
+        title="Portfolio unavailable"
+        description="Portfolio needs at least one current league."
+      />
+    );
+  }
 
   return (
     <MainContainer>
-      <PageHeader
-        eyebrow="Sleeper user"
-        title={title}
-        description={`${handle} · ${leagueCount} current NFL league${leagueCount === 1 ? "" : "s"} · season ${data.nflSeason ?? "unknown"}`}
-        actions={<Badge tone="accent">Live Sleeper</Badge>}
-      />
-
-      <div className="mb-8 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
-        {data.user.avatarUrl ? (
-          <img
-            src={data.user.avatarUrl}
-            alt=""
-            className="size-20 rounded-full object-cover"
-            width={80}
-            height={80}
-          />
-        ) : (
-          <div
-            className="font-display flex size-20 items-center justify-center rounded-full bg-(--accent-soft) text-2xl font-semibold text-(--accent)"
-            aria-hidden
-          >
-            {initialsFor(data.user.displayName, data.user.username)}
+      <section className="shadow-soft relative mb-6 overflow-hidden rounded-lg border border-(--border) bg-(--surface) p-5 sm:p-6">
+        <div
+          className="pointer-events-none absolute -top-28 -right-20 size-72 rounded-full bg-(--accent-soft) blur-3xl"
+          aria-hidden
+        />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+          <div className="w-fit shrink-0 rounded-full bg-(--accent-soft) p-1 ring-1 ring-(--accent)">
+            {shell.user.avatarUrl ? (
+              <img
+                src={shell.user.avatarUrl}
+                alt=""
+                className="size-20 rounded-full object-cover"
+                width={80}
+                height={80}
+              />
+            ) : (
+              <div
+                className="font-display flex size-20 items-center justify-center rounded-full text-2xl font-semibold text-(--accent)"
+                aria-hidden
+              >
+                {initialsFor(shell.user.displayName, shell.user.username)}
+              </div>
+            )}
           </div>
-        )}
-        <p className="text-(--text-secondary)">
-          No Fantasy Stat Nerds account — this is the live Sleeper identity and current-league
-          player portfolio for this user.
-        </p>
-      </div>
 
-      <SectionHeader
-        title="Current leagues"
-        description={
-          data.nflSeason
-            ? `${leagueCount} NFL league${leagueCount === 1 ? "" : "s"} for season ${data.nflSeason}.`
-            : "League season could not be determined from Sleeper."
-        }
-      />
-
-      {data.notes.length > 0 ? (
-        <ul className="mb-4 list-disc space-y-1 pl-5 text-sm text-(--text-secondary)">
-          {data.notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-      ) : null}
-
-      {data.leagues.length === 0 ? (
-        <EmptyState
-          title="No NFL leagues found"
-          description="This user has no leagues for the current Sleeper NFL season (and no prior-season fallback)."
-        />
-      ) : (
-        <div className="mb-10 grid gap-4 sm:grid-cols-2">
-          {data.leagues.map((league) => (
-            <LeagueDiscoveryCard key={league.leagueSeasonId} league={league} />
-          ))}
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="min-w-0 space-y-1">
+              <h1 className="font-display truncate text-3xl font-semibold tracking-tight text-(--text-primary) sm:text-4xl">
+                {title}
+              </h1>
+              <p className="truncate font-mono text-sm text-(--text-secondary)">{handle}</p>
+            </div>
+            <dl className="flex flex-wrap gap-2">
+              <StatChip
+                label={leagueCount === 1 ? "League" : "Leagues"}
+                value={String(leagueCount)}
+              />
+            </dl>
+          </div>
         </div>
-      )}
+      </section>
 
-      {data.leagues.length > 0 ? (
-        <PortfolioPanel
-          leaguesDiscovered={data.coverage.leaguesDiscovered}
-          uniquePlayers={data.summary.uniquePlayers}
-          leaguesWithRoster={data.summary.leaguesWithRoster}
-          coverageDisclosure={data.coverage.disclosure}
-          shares={data.shares}
-          leagueOptions={data.leagues.map((league) => ({
-            value: league.leagueSeasonId,
-            label: league.name ?? league.leagueSeasonId,
-          }))}
-        />
-      ) : null}
+      <Tabs
+        label="User profile sections"
+        value={activeTab}
+        onChange={setTab}
+        items={[
+          { id: "leagues", label: "Leagues", panel: leaguesPanel },
+          { id: "portfolio", label: "Portfolio", panel: portfolioPanel },
+        ]}
+      />
     </MainContainer>
   );
 }

@@ -9,7 +9,7 @@ import type { LeagueSeasonId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
 import type { Draft, DraftPick, TradedPick, Transaction } from "../../shared/domain/player";
-import { mapSleeperLeagueType, sleeperAvatarUrl } from "../../shared/sleeper/display";
+import { mapReceptionScoring, mapSleeperLeagueType, mapSuperflex, mapTePremium, sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { walkLeagueChain } from "../history/chain";
 import {
   DEFAULT_SEASON_CONCURRENCY,
@@ -94,6 +94,11 @@ function toLeagueCard(dto: SleeperLeague): DiscoveryLeagueCard {
     leagueType: mapSleeperLeagueType(league.settings),
     previousLeagueSeasonId: league.previousLeagueSeasonId,
     fromAdjacentSeason: false,
+    seasonsParticipated: null,
+    leagueAgeYears: null,
+    receptionScoring: mapReceptionScoring(league.scoringSettings),
+    isSuperflex: mapSuperflex(league.rosterPositions),
+    isTePremium: mapTePremium(league.scoringSettings),
   };
 }
 

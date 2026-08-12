@@ -25,6 +25,31 @@ export type DiscoveryLeagueCard = {
   previousLeagueSeasonId: string | null;
   /** True when the card came from previous_season adjacent lookup. */
   fromAdjacentSeason: boolean;
+  /**
+   * Seasons this manager owned a roster in the previous_league_id chain.
+   * Null when not computed for this response.
+   */
+  seasonsParticipated: number | null;
+  /**
+   * How many seasons exist in the previous_league_id chain (league age).
+   * Null when not computed for this response.
+   */
+  leagueAgeYears: number | null;
+  /**
+   * Reception scoring from scoring_settings.rec when it maps cleanly.
+   * Null when missing or a non-standard custom value.
+   */
+  receptionScoring: "PPR" | "Half PPR" | "Standard" | null;
+  /**
+   * True when roster_positions includes SUPER_FLEX.
+   * Null when roster positions are unavailable.
+   */
+  isSuperflex: boolean | null;
+  /**
+   * True when scoring_settings.bonus_rec_te is a positive TE premium.
+   * Null when scoring settings are unavailable.
+   */
+  isTePremium: boolean | null;
 };
 
 export type DiscoveryResponse = {

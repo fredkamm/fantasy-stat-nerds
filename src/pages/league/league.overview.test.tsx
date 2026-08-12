@@ -28,6 +28,11 @@ const summary: LeagueSummaryResponse = {
     leagueType: "Dynasty",
     previousLeagueSeasonId: null,
     fromAdjacentSeason: false,
+    seasonsParticipated: null,
+    leagueAgeYears: null,
+    receptionScoring: null,
+    isSuperflex: null,
+    isTePremium: null,
   },
   historyImport: {
     status: "assembled_on_request",

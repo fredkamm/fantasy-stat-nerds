@@ -15,7 +15,7 @@ const variantClass: Record<ButtonVariant, string> = {
   secondary:
     "border border-(--border) bg-(--surface) text-(--text-primary) hover:bg-(--surface-elevated)",
   ghost: "text-(--text-primary) hover:bg-(--surface-elevated)",
-  danger: "bg-(--danger) text-white hover:brightness-110",
+  danger: "bg-(--danger) text-(--accent-contrast) hover:brightness-110",
 };
 
 const sizeClass: Record<ButtonSize, string> = {

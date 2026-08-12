@@ -1,11 +1,14 @@
 import type { PublicApiError } from "../../shared/api/discovery";
 import { SleeperClient, toPublicSleeperError } from "../sleeper";
 import { buildCurrentPortfolio } from "../portfolio/service";
+import { withJsonCache } from "../http/cachedJson";
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, cacheable = false): Response {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      "Cache-Control": cacheable ? "public, max-age=90" : "no-store",
+    },
   });
 }
 
@@ -31,7 +34,10 @@ function sleeperErrorResponse(error: unknown): Response {
   return json(publicError, statusForPublicError(publicError.error));
 }
 
-export async function handleUserPortfolio(userIdRaw: string): Promise<Response> {
+export async function handleUserPortfolio(
+  request: Request,
+  userIdRaw: string,
+): Promise<Response> {
   const userId = userIdRaw.trim();
   if (!userId || !/^\d{5,}$/.test(userId)) {
     return json(
@@ -43,11 +49,13 @@ export async function handleUserPortfolio(userIdRaw: string): Promise<Response> 
     );
   }
 
-  try {
-    const client = new SleeperClient();
-    const result = await buildCurrentPortfolio(client, userId);
-    return json(result);
-  } catch (error) {
-    return sleeperErrorResponse(error);
-  }
+  return withJsonCache(request, async () => {
+    try {
+      const client = new SleeperClient();
+      const result = await buildCurrentPortfolio(client, userId);
+      return json(result, 200, true);
+    } catch (error) {
+      return sleeperErrorResponse(error);
+    }
+  });
 }

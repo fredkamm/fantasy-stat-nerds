@@ -61,7 +61,7 @@ export default {
       if (request.method !== "GET") {
         return new Response("Method Not Allowed", { status: 405 });
       }
-      return handleUserPortfolio(decodeURIComponent(userPortfolio[1] ?? ""));
+      return handleUserPortfolio(request, decodeURIComponent(userPortfolio[1] ?? ""));
     }
 
     const leagueHistory = url.pathname.match(/^\/api\/leagues\/([^/]+)\/history$/);

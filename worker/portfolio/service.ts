@@ -7,6 +7,7 @@ import { buildUserPortfolio } from "../normalize/portfolio";
 import { normalizeRosters } from "../normalize/roster";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
+import { enrichLeaguesWithParticipation } from "./participation";
 
 const ROSTER_CONCURRENCY = 3;
 
@@ -16,15 +17,21 @@ export async function buildCurrentPortfolio(
 ): Promise<PortfolioResponse> {
   const discovery = await discoverByUserId(client, userId);
   const managerId = discovery.user.managerId;
-  const leagues = discovery.leagues;
-  const leaguesDiscovered = leagues.length;
+  const leaguesDiscovered = discovery.leagues.length;
+  const notes = [...discovery.notes];
+
+  // Start the heavy catalog fetch immediately so it overlaps roster + chain work.
+  const catalogPromise = getCachedPlayerCatalog(client)
+    .then((playersById) => ({ ok: true as const, playersById }))
+    .catch(() => ({ ok: false as const }));
 
   const failedLeagueIds: string[] = [];
   const loadedRosters: SeasonRoster[] = [];
+  const tipRostersByLeagueId = new Map<string, SeasonRoster[]>();
   let leaguesWithRoster = 0;
 
   const rosterResults = await client.mapWithConcurrency(
-    leagues,
+    discovery.leagues,
     ROSTER_CONCURRENCY,
     async (league) => {
       try {
@@ -45,19 +52,29 @@ export async function buildCurrentPortfolio(
       failedLeagueIds.push(result.leagueSeasonId);
       continue;
     }
-    const owned = result.rosters.filter((roster) => roster.managerId === managerId);
+    tipRostersByLeagueId.set(result.leagueSeasonId, result.rosters);
+    const owned = result.rosters.filter(
+      (roster) =>
+        roster.managerId === managerId || roster.coOwnerIds.includes(managerId),
+    );
     if (owned.length > 0) leaguesWithRoster += 1;
     loadedRosters.push(...result.rosters);
   }
 
+  const leagues = await enrichLeaguesWithParticipation(
+    client,
+    managerId,
+    discovery.leagues,
+    tipRostersByLeagueId,
+  );
+
   const leaguesLoaded = leaguesDiscovered - failedLeagueIds.length;
 
   let playersById: ReadonlyMap<PlayerId, Player> = new Map();
-  const notes = [...discovery.notes];
-
-  try {
-    playersById = await getCachedPlayerCatalog(client);
-  } catch {
+  const catalog = await catalogPromise;
+  if (catalog.ok) {
+    playersById = catalog.playersById;
+  } else {
     notes.push("Player catalog unavailable; names and teams may be missing.");
   }
 

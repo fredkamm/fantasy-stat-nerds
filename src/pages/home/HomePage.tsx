@@ -58,35 +58,44 @@ export function HomePage() {
             Fantasy Stat Nerds
           </h1>
           <p className="max-w-xl text-lg text-(--text-secondary)">
-            Dig into league history Sleeper does not surface well—head-to-head, playoffs,
-            ownership, and manager records. Enter a username to begin.
+            League history Sleeper does not surface well—head-to-head, playoffs, drafts, and
+            manager records. Public data only; no login.
           </p>
         </div>
 
-        <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-3" noValidate>
-          <TextInput
-            label="Sleeper username"
-            name="username"
-            autoComplete="username"
-            placeholder="e.g. fredkamm"
-            value={username}
-            onChange={(event) => {
-              setUsername(event.target.value);
-              if (fieldError) setFieldError(undefined);
-            }}
-            error={fieldError}
-            hint="Public Sleeper data only. No login required."
+        <form
+          onSubmit={onSubmit}
+          className="flex max-w-md flex-col gap-3 sm:flex-row sm:items-start"
+          noValidate
+        >
+          <div className="min-w-0 flex-1">
+            <TextInput
+              label="Username"
+              name="username"
+              autoComplete="username"
+              placeholder="Sleeper username"
+              value={username}
+              onChange={(event) => {
+                setUsername(event.target.value);
+                if (fieldError) setFieldError(undefined);
+              }}
+              error={fieldError}
+              disabled={pending}
+            />
+          </div>
+          <Button
+            type="submit"
+            className="w-full shrink-0 sm:mt-[1.625rem] sm:w-auto"
             disabled={pending}
-          />
-          {formError ? (
-            <p className="text-sm text-(--danger)" role="alert">
-              {formError}
-            </p>
-          ) : null}
-          <Button type="submit" className="w-full sm:w-auto" disabled={pending}>
-            {pending ? "Looking up…" : "Look up user"}
+          >
+            {pending ? "Searching…" : "Find leagues"}
           </Button>
         </form>
+        {formError ? (
+          <p className="max-w-md text-sm text-(--danger)" role="alert">
+            {formError}
+          </p>
+        ) : null}
       </section>
     </MainContainer>
   );

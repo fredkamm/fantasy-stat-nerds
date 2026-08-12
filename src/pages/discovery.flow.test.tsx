@@ -22,8 +22,8 @@ describe("username discovery UI", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByRole("textbox", { name: "Sleeper username" }), "bad user!");
-    await user.click(screen.getByRole("button", { name: "Look up user" }));
+    await user.type(screen.getByRole("textbox", { name: "Username" }), "bad user!");
+    await user.click(screen.getByRole("button", { name: "Find leagues" }));
 
     expect(await screen.findByText(/letters, numbers/i)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -58,6 +58,11 @@ describe("username discovery UI", () => {
               leagueType: "Dynasty",
               previousLeagueSeasonId: null,
               fromAdjacentSeason: false,
+              seasonsParticipated: null,
+              leagueAgeYears: null,
+              receptionScoring: null,
+              isSuperflex: null,
+              isTePremium: null,
             },
           ],
           notes: [],
@@ -74,8 +79,8 @@ describe("username discovery UI", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByRole("textbox", { name: "Sleeper username" }), "fredkamm");
-    await user.click(screen.getByRole("button", { name: "Look up user" }));
+    await user.type(screen.getByRole("textbox", { name: "Username" }), "fredkamm");
+    await user.click(screen.getByRole("button", { name: "Find leagues" }));
 
     expect(await screen.findByText("User 12345")).toBeInTheDocument();
   });
@@ -97,15 +102,14 @@ describe("username discovery UI", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByRole("textbox", { name: "Sleeper username" }), "nobodyhere");
-    await user.click(screen.getByRole("button", { name: "Look up user" }));
+    await user.type(screen.getByRole("textbox", { name: "Username" }), "nobodyhere");
+    await user.click(screen.getByRole("button", { name: "Find leagues" }));
 
-    expect(
-      await screen.findByText(/No Sleeper user found/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/No Sleeper user found/i)).toBeInTheDocument();
   });
 
   it("loads user profile leagues by user id route", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -133,6 +137,11 @@ describe("username discovery UI", () => {
               leagueType: "Dynasty",
               previousLeagueSeasonId: null,
               fromAdjacentSeason: false,
+              seasonsParticipated: 2,
+              leagueAgeYears: 4,
+              receptionScoring: "PPR",
+              isSuperflex: true,
+              isTePremium: true,
             },
           ],
           notes: [],
@@ -153,7 +162,9 @@ describe("username discovery UI", () => {
               team: "MIN",
               shareCount: 1,
               portfolioPercentage: 1,
-              leagues: [{ leagueSeasonId: "999", name: "Dynasty League", season: "2026" }],
+              leagues: [
+                { leagueSeasonId: "999", name: "Dynasty League", season: "2026" },
+              ],
               metadataMissing: false,
             },
           ],
@@ -170,13 +181,149 @@ describe("username discovery UI", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Fred" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Leagues" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(screen.getByRole("heading", { name: "Dynasty League" })).toBeInTheDocument();
+    expect(screen.getByText("2nd year")).toBeInTheDocument();
+    expect(screen.getByText("4 seasons")).toBeInTheDocument();
+    expect(screen.getByText("PPR")).toBeInTheDocument();
+    expect(screen.getByText("SF")).toBeInTheDocument();
+    expect(screen.getByText("TEP")).toBeInTheDocument();
+    expect(screen.queryByText("2026")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open league" })).toHaveAttribute(
       "href",
       "/leagues/999",
     );
-    expect(screen.getByRole("heading", { name: "Current player portfolio" })).toBeInTheDocument();
+    expect(screen.getByText("In season")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "League type" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sort/ })).toBeInTheDocument();
+    expect(screen.queryByText(/no Fantasy Stat Nerds account/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("in_season")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Current player portfolio" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Portfolio" }));
+    expect(screen.getByRole("tab", { name: "Portfolio" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Current player portfolio" }),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("Justin Jefferson").length).toBeGreaterThan(0);
+  });
+
+  it("filters leagues by type on the profile page", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          user: {
+            managerId: "12345",
+            username: "fredkamm",
+            displayName: "Fred",
+            avatar: null,
+            avatarUrl: null,
+          },
+          nflSeason: "2026",
+          previousNflSeason: "2025",
+          leagues: [
+            {
+              leagueSeasonId: "200",
+              name: "Dynasty League",
+              season: "2026",
+              status: "in_season",
+              sport: "nfl",
+              totalRosters: 12,
+              avatar: null,
+              avatarUrl: null,
+              leagueType: "Dynasty",
+              previousLeagueSeasonId: "900",
+              fromAdjacentSeason: false,
+              seasonsParticipated: 3,
+              leagueAgeYears: 5,
+              receptionScoring: "PPR",
+              isSuperflex: true,
+              isTePremium: true,
+            },
+            {
+              leagueSeasonId: "400",
+              name: "Redraft League",
+              season: "2026",
+              status: "complete",
+              sport: "nfl",
+              totalRosters: 10,
+              avatar: null,
+              avatarUrl: null,
+              leagueType: "Redraft",
+              previousLeagueSeasonId: "100",
+              fromAdjacentSeason: false,
+              seasonsParticipated: 1,
+              leagueAgeYears: 1,
+              receptionScoring: "Standard",
+              isSuperflex: false,
+              isTePremium: false,
+            },
+          ],
+          notes: [],
+          scope: "current_rosters",
+          coverage: {
+            leaguesDiscovered: 2,
+            leaguesLoaded: 2,
+            leaguesFailed: 0,
+            failedLeagueIds: [],
+            disclosure: null,
+          },
+          summary: { uniquePlayers: 0, leaguesWithRoster: 0 },
+          shares: [],
+        }),
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/users/12345"]}>
+        <Routes>
+          <Route path="/users/:userId" element={<UserProfilePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Dynasty League" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Redraft League" })).toBeInTheDocument();
+
+    expect(screen.getByText(/^2 leagues$/)).toBeInTheDocument();
+
+    const redraftChip = screen.getByRole("button", { name: /^Redraft/ });
+    await user.click(redraftChip);
+    expect(redraftChip).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.queryByRole("heading", { name: "Dynasty League" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Redraft League" })).toBeInTheDocument();
+    expect(screen.getByText(/^1 of 2 leagues$/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^All/ }));
+    expect(screen.getByRole("button", { name: /Sort/ })).toHaveTextContent(
+      "Oldest first",
+    );
+    const oldestHeadings = screen.getAllByRole("heading", { level: 3 });
+    expect(oldestHeadings[0]).toHaveTextContent("Dynasty League");
+    expect(oldestHeadings[1]).toHaveTextContent("Redraft League");
+
+    await user.click(screen.getByRole("button", { name: /Sort/ }));
+    expect(screen.getByRole("button", { name: /Sort/ })).toHaveTextContent(
+      "Newest first",
+    );
+    const newestHeadings = screen.getAllByRole("heading", { level: 3 });
+    expect(newestHeadings[0]).toHaveTextContent("Redraft League");
+    expect(newestHeadings[1]).toHaveTextContent("Dynasty League");
   });
 
   it("shows empty leagues state", async () => {

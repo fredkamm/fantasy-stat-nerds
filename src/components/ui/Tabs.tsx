@@ -23,39 +23,41 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
 
   return (
     <div>
-      <div
-        role="tablist"
-        aria-label={label}
-        className="flex gap-1 overflow-x-auto border-b border-(--border) pb-px"
-      >
-        {items.map((item) => {
-          const selected = item.id === active.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              id={`tab-${item.id}`}
-              aria-controls={`panel-${item.id}`}
-              className={cn(
-                "min-h-touch shrink-0 rounded-t-md px-4 text-sm font-medium transition",
-                selected
-                  ? "border border-b-0 border-(--border) bg-(--surface) text-(--text-primary)"
-                  : "text-(--text-secondary) hover:text-(--text-primary)",
-              )}
-              onClick={() => onChange(item.id)}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+      <div className="max-w-full overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label={label}
+          className="inline-flex gap-1 rounded-lg border border-(--border) bg-(--surface) p-1"
+        >
+          {items.map((item) => {
+            const selected = item.id === active.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                id={`tab-${item.id}`}
+                aria-controls={`panel-${item.id}`}
+                className={cn(
+                  "min-h-touch shrink-0 rounded-md px-5 text-sm font-semibold tracking-wide transition",
+                  selected
+                    ? "shadow-glow bg-(--accent) text-(--accent-contrast)"
+                    : "text-(--text-secondary) hover:bg-(--surface-elevated) hover:text-(--text-primary)",
+                )}
+                onClick={() => onChange(item.id)}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div
         role="tabpanel"
         id={`panel-${active.id}`}
         aria-labelledby={`tab-${active.id}`}
-        className="pt-4"
+        className="pt-5"
       >
         {active.panel}
       </div>

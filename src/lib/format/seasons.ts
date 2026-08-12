@@ -34,3 +34,35 @@ export function formatSeasonSpan(seasons: string[]): string {
 
   return ranges.join(", ");
 }
+
+/** 1 → "1st", 2 → "2nd", 3 → "3rd", 11 → "11th", 21 → "21st", … */
+export function formatOrdinal(value: number): string {
+  const n = Math.trunc(value);
+  if (!Number.isFinite(n) || n < 1) return String(value);
+
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+/** Tenure chip copy: "1st year", "2nd year", … */
+export function formatSeasonTenure(seasonsParticipated: number): string {
+  return `${formatOrdinal(seasonsParticipated)} year`;
+}
+
+/** League age next to the title: "1 season", "5 seasons", … */
+export function formatLeagueAge(leagueAgeYears: number): string {
+  const n = Math.trunc(leagueAgeYears);
+  if (!Number.isFinite(n) || n < 1) return String(leagueAgeYears);
+  return n === 1 ? "1 season" : `${n} seasons`;
+}

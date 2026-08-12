@@ -4,7 +4,7 @@ import type {
   DiscoveryUser,
   LeagueSummaryResponse,
 } from "../../shared/api/discovery";
-import { mapSleeperLeagueType, sleeperAvatarUrl } from "../../shared/sleeper/display";
+import { mapReceptionScoring, mapSleeperLeagueType, mapSuperflex, mapTePremium, sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { normalizeLeague, normalizeSleeperUser } from "../normalize";
 import type { SleeperClient } from "../sleeper/client";
 import type { SleeperLeague } from "../sleeper/schemas/league";
@@ -38,6 +38,11 @@ function toLeagueCard(
     leagueType: mapSleeperLeagueType(league.settings),
     previousLeagueSeasonId: league.previousLeagueSeasonId,
     fromAdjacentSeason: options?.fromAdjacentSeason ?? false,
+    seasonsParticipated: null,
+    leagueAgeYears: null,
+    receptionScoring: mapReceptionScoring(league.scoringSettings),
+    isSuperflex: mapSuperflex(league.rosterPositions),
+    isTePremium: mapTePremium(league.scoringSettings),
   };
 }
 
