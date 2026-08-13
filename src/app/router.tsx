@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
 import { LeagueShell } from "../components/layout/LeagueShell";
 import { HomePage } from "../pages/home/HomePage";
@@ -14,7 +14,6 @@ import { PlayerProfilePage } from "../pages/league/PlayerProfilePage";
 import { PlayersIndexPage } from "../pages/league/PlayersIndexPage";
 import { DraftPage } from "../pages/league/DraftPage";
 import { TechnicalStatusPage } from "../pages/technical/TechnicalStatusPage";
-import { mockLeague, mockPlayer } from "../fixtures/mockData";
 
 export function AppRouter() {
   return (
@@ -39,15 +38,6 @@ export function AppRouter() {
             <Route path="draft" element={<DraftPage />} />
           </Route>
           <Route path="technical-status" element={<TechnicalStatusPage />} />
-          <Route
-            path="demo/player"
-            element={
-              <Navigate
-                to={`/leagues/${mockLeague.id}/players/${mockPlayer.id}`}
-                replace
-              />
-            }
-          />
         </Route>
       </Routes>
     </BrowserRouter>

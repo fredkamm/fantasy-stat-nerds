@@ -6,7 +6,6 @@ import { LoadingState } from "../ui/LoadingState";
 import { MainContainer } from "./MainContainer";
 import { LeagueHeader } from "./LeagueHeader";
 import { LeagueNav } from "./LeagueNav";
-import { MobileLeagueNav } from "./MobileLeagueNav";
 import { DiscoveryApiError, fetchLeagueSummary } from "../../lib/api/discovery";
 import { fetchLeagueOverview } from "../../lib/api/overview";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
@@ -105,13 +104,7 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
             name={data.league.name ?? "Unnamed league"}
             season={data.league.season ?? "—"}
             scoring={data.league.leagueType ?? "Format unknown"}
-            founded={
-              data.league.previousLeagueSeasonId
-                ? "Linked prior season"
-                : "Current season identity"
-            }
           />
-          <MobileLeagueNav leagueId={leagueId} />
           <LeagueNav leagueId={leagueId} />
           <Outlet />
         </MainContainer>

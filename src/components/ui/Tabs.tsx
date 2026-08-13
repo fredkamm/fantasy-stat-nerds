@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { cn } from "../../lib/cn";
+import {
+  segmentedTabListClassName,
+  segmentedTabTriggerClassName,
+} from "./segmentedTabs";
 
 type TabItem = {
   id: string;
@@ -27,7 +30,7 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
         <div
           role="tablist"
           aria-label={label}
-          className="inline-flex gap-1 rounded-lg border border-(--border) bg-(--surface) p-1"
+          className={segmentedTabListClassName}
         >
           {items.map((item) => {
             const selected = item.id === active.id;
@@ -39,12 +42,7 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
                 aria-selected={selected}
                 id={`tab-${item.id}`}
                 aria-controls={`panel-${item.id}`}
-                className={cn(
-                  "min-h-touch shrink-0 rounded-md px-5 text-sm font-semibold tracking-wide transition",
-                  selected
-                    ? "shadow-glow bg-(--accent) text-(--accent-contrast)"
-                    : "text-(--text-secondary) hover:bg-(--surface-elevated) hover:text-(--text-primary)",
-                )}
+                className={segmentedTabTriggerClassName(selected)}
                 onClick={() => onChange(item.id)}
               >
                 {item.label}

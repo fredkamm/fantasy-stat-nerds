@@ -6,14 +6,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { fetchSeasonsHub, SeasonsApiError } from "../../lib/api/seasons";
-
-function managerLabel(ref: {
-  displayName: string | null;
-  username: string | null;
-  managerId: string | null;
-}): string {
-  return ref.displayName || ref.username || ref.managerId || "Unknown";
-}
+import { managerLabel } from "../../lib/format/managerLabel";
 
 function formatPct(value: number | null): string {
   if (value == null) return "—";

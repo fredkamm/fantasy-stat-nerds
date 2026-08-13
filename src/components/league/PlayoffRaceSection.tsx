@@ -8,10 +8,10 @@ import type { SeasonManagerRef } from "../../../shared/api/seasons";
 import { Badge } from "../ui/Badge";
 import { EmptyState } from "../ui/EmptyState";
 import { SectionHeader } from "../ui/SectionHeader";
+import { managerLabel as formatManagerLabel } from "../../lib/format/managerLabel";
 
 function managerLabel(ref: SeasonManagerRef | null | undefined): string {
-  if (!ref) return "—";
-  return ref.displayName || ref.username || ref.managerId || "Unknown";
+  return formatManagerLabel(ref, "—");
 }
 
 function formatRecord(wins: number, losses: number, ties: number): string {

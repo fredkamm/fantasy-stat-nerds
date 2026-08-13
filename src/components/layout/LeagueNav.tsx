@@ -1,6 +1,8 @@
 import { NavLink } from "react-router";
-import { cn } from "../../lib/cn";
-import { useLeagueSummary } from "../../lib/league/useLeagueSummary";
+import {
+  segmentedTabListClassName,
+  segmentedTabTriggerClassName,
+} from "../ui/segmentedTabs";
 import { getLeagueNavLinks } from "./leagueNavLinks";
 
 type LeagueNavProps = {
@@ -8,26 +10,18 @@ type LeagueNavProps = {
 };
 
 export function LeagueNav({ leagueId }: LeagueNavProps) {
-  const { league } = useLeagueSummary();
   const base = `/leagues/${leagueId}`;
-  const links = getLeagueNavLinks(league.season);
+  const links = getLeagueNavLinks();
 
   return (
-    <nav aria-label="League sections" className="mb-6 hidden md:block">
-      <ul className="flex flex-wrap gap-1 border-b border-(--border)">
+    <nav aria-label="League sections" className="mb-6 max-w-full overflow-x-auto">
+      <ul className={segmentedTabListClassName}>
         {links.map((link) => (
-          <li key={link.to}>
+          <li key={link.to} className="shrink-0">
             <NavLink
               to={link.to === "." ? base : `${base}/${link.to}`}
               end={link.end}
-              className={({ isActive }) =>
-                cn(
-                  "min-h-touch inline-flex items-center px-3 text-sm font-medium",
-                  isActive
-                    ? "border-b-2 border-(--accent) text-(--text-primary)"
-                    : "text-(--text-secondary) hover:text-(--text-primary)",
-                )
-              }
+              className={({ isActive }) => segmentedTabTriggerClassName(isActive)}
             >
               {link.label}
             </NavLink>

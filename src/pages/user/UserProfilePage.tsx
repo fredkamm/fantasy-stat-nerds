@@ -226,10 +226,6 @@ function UserProfileLoaded({ userId }: { userId: string }) {
         leaguesWithRoster={portfolio.summary.leaguesWithRoster}
         coverageDisclosure={portfolio.coverage.disclosure}
         shares={portfolio.shares}
-        leagueOptions={portfolio.leagues.map((league) => ({
-          value: league.leagueSeasonId,
-          label: league.name ?? league.leagueSeasonId,
-        }))}
       />
     );
   } else {
@@ -273,7 +269,9 @@ function UserProfileLoaded({ userId }: { userId: string }) {
               <h1 className="font-display truncate text-3xl font-semibold tracking-tight text-(--text-primary) sm:text-4xl">
                 {title}
               </h1>
-              <p className="truncate font-mono text-sm text-(--text-secondary)">{handle}</p>
+              <p className="truncate font-mono text-sm text-(--text-secondary)">
+                {handle}
+              </p>
             </div>
             <dl className="flex flex-wrap gap-2">
               <StatChip

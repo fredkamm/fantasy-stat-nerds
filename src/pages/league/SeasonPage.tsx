@@ -18,10 +18,10 @@ import {
   PlayoffImplicationsApiError,
 } from "../../lib/api/playoffImplications";
 import { fetchSeasonDetail, SeasonsApiError } from "../../lib/api/seasons";
+import { managerLabel as formatManagerLabel } from "../../lib/format/managerLabel";
 
 function managerLabel(ref: SeasonManagerRef | null | undefined): string {
-  if (!ref) return "—";
-  return ref.displayName || ref.username || ref.managerId || "Unknown";
+  return formatManagerLabel(ref, "—");
 }
 
 function formatRecord(wins: number, losses: number, ties: number): string {

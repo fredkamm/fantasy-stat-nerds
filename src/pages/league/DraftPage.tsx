@@ -14,17 +14,7 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { DraftApiError, fetchDraftsHub } from "../../lib/api/draft";
-
-function managerLabel(ref: DraftManagerRef): string {
-  return (
-    ref.displayName ||
-    ref.username ||
-    ref.teamName ||
-    (ref.rosterSlotId != null ? `Roster ${ref.rosterSlotId}` : null) ||
-    ref.managerId ||
-    "Unknown"
-  );
-}
+import { managerLabel } from "../../lib/format/managerLabel";
 
 function ManagerLink({
   leagueId,

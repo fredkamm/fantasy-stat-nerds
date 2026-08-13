@@ -5,7 +5,7 @@ export type LeagueNavLink = {
 };
 
 /** League section nav — stable Sleeper league id in the parent route. */
-export function getLeagueNavLinks(_tipSeason: string | null): LeagueNavLink[] {
+export function getLeagueNavLinks(): LeagueNavLink[] {
   return [
     { to: ".", label: "Overview", end: true },
     { to: "members", label: "Leaguemates", end: false },

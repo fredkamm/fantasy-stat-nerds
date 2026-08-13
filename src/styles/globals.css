@@ -80,9 +80,12 @@ body {
   outline-offset: 2px;
 }
 
-a {
-  color: var(--accent);
-  text-decoration: none;
+/* Base layer so Tailwind text-* utilities on NavLinks / Links can override. */
+@layer base {
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
 }
 
 #root {

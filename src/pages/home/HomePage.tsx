@@ -85,7 +85,7 @@ export function HomePage() {
           </div>
           <Button
             type="submit"
-            className="w-full shrink-0 sm:mt-[1.625rem] sm:w-auto"
+            className="w-full shrink-0 sm:mt-6.5 sm:w-auto"
             disabled={pending}
           >
             {pending ? "Searching…" : "Find leagues"}

@@ -170,10 +170,11 @@ describe("league overview / members UI", () => {
 
     expect(await screen.findByText("Latest completed champion")).toBeInTheDocument();
     expect(screen.getByText(/Mike · 2024/)).toBeInTheDocument();
-    expect(screen.getByText("Historical matchups")).toBeInTheDocument();
-    expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText(/Mike vs Tony/)).toBeInTheDocument();
     expect(screen.queryByText(/Analytics still pending/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Seasons tracked")).not.toBeInTheDocument();
+    expect(screen.queryByText("Playoff seasons")).not.toBeInTheDocument();
+    expect(screen.queryByText(/unique requests/i)).not.toBeInTheDocument();
   });
 
   it("separates current leaguemates from alumni", async () => {

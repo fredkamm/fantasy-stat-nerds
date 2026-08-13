@@ -5,20 +5,10 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
-import { StatCard } from "../../components/ui/StatCard";
-import { useLeagueSummary } from "../../lib/league/useLeagueSummary";
+import { managerLabel } from "../../lib/format/managerLabel";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
-function managerLabel(
-  displayName: string | null,
-  username: string | null,
-  managerId: string | null,
-): string {
-  return displayName || (username ? `@${username}` : null) || managerId || "Unknown";
-}
-
 export function LeagueOverviewPage() {
-  const { league } = useLeagueSummary();
   const { leagueId = "" } = useParams();
   const { overview, error, loading, reload } = useLeagueOverview();
 
@@ -26,31 +16,8 @@ export function LeagueOverviewPage() {
     <div className="space-y-8">
       <SectionHeader
         title="League overview"
-        description="Historical summary from live Sleeper data for this request — not a live Sleeper dashboard clone."
+        description="Historical summary for this league — champions, career leaders, and rivalries."
       />
-
-      <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <dt className="text-(--text-secondary)">Season</dt>
-          <dd className="font-medium text-(--text-primary)">{league.season ?? "Unavailable"}</dd>
-        </div>
-        <div>
-          <dt className="text-(--text-secondary)">Status</dt>
-          <dd className="font-medium text-(--text-primary)">{league.status ?? "Unavailable"}</dd>
-        </div>
-        <div>
-          <dt className="text-(--text-secondary)">Teams</dt>
-          <dd className="font-medium text-(--text-primary)">
-            {league.totalRosters ?? "Unavailable"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-(--text-secondary)">Format</dt>
-          <dd className="font-medium text-(--text-primary)">
-            {league.leagueType ?? "Unavailable"}
-          </dd>
-        </div>
-      </dl>
 
       {loading ? <LoadingState label="Assembling league overview" /> : null}
 
@@ -76,32 +43,11 @@ function OverviewBody({
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Seasons tracked" value={String(overview.seasonsTracked)} />
-        <StatCard
-          label="Current members"
-          value={String(overview.membershipCounts.current)}
-          detail={`${overview.membershipCounts.former} alumni`}
-        />
-        <StatCard
-          label="Historical matchups"
-          value={String(overview.totalHistoricalMatchups)}
-          detail={
-            overview.analyticsAvailable ? "Countable completed games" : "No scored games yet"
-          }
-        />
-        <StatCard
-          label="Playoff seasons"
-          value={String(overview.playoffHistory.seasonsWithPlayoffs)}
-          detail={`${overview.playoffHistory.totalPlayoffGames} bracket games`}
-        />
-      </div>
-
       <section className="space-y-2">
         <h3 className="font-semibold text-(--text-primary)">Latest completed champion</h3>
         {champion?.managerId ? (
           <p className="text-(--text-secondary)">
-            {managerLabel(champion.displayName, champion.username, champion.managerId)}
+            {managerLabel(champion)}
             {champion.season ? ` · ${champion.season}` : ""}
           </p>
         ) : (
@@ -119,17 +65,7 @@ function OverviewBody({
         </ul>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        {overview.partialData ? (
-          <Badge tone="warning">Partial history</Badge>
-        ) : (
-          <Badge tone="success">Complete chain</Badge>
-        )}
-        <Badge>
-          {overview.requestSummary.uniqueKeys} unique requests ·{" "}
-          {overview.requestSummary.dedupedHits} deduped
-        </Badge>
-      </div>
+      {overview.partialData ? <Badge tone="warning">Partial history</Badge> : null}
 
       <LeaderboardPreview
         title="Championships"
@@ -165,8 +101,15 @@ function OverviewBody({
                 className="rounded-md border border-(--border) bg-(--surface) p-4 text-sm"
               >
                 <p className="font-medium text-(--text-primary)">
-                  {managerLabel(rivalry.displayNameA, null, rivalry.managerAId)} vs{" "}
-                  {managerLabel(rivalry.displayNameB, null, rivalry.managerBId)}
+                  {managerLabel({
+                    displayName: rivalry.displayNameA,
+                    managerId: rivalry.managerAId,
+                  })}{" "}
+                  vs{" "}
+                  {managerLabel({
+                    displayName: rivalry.displayNameB,
+                    managerId: rivalry.managerBId,
+                  })}
                 </p>
                 <p className="text-(--text-secondary)">
                   {rivalry.games} games · {rivalry.winsForA}-{rivalry.winsForB}
@@ -268,8 +211,7 @@ function LeaderboardPreview({
             .map((entry, index) => (
               <li key={entry.managerId} className="flex justify-between gap-3">
                 <span>
-                  {index + 1}.{" "}
-                  {managerLabel(entry.displayName, entry.username, entry.managerId)}
+                  {index + 1}. {managerLabel(entry)}
                 </span>
                 <span className="font-medium">{entry.value}</span>
               </li>

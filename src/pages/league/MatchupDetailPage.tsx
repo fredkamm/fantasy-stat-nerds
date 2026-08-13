@@ -7,14 +7,16 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { StatCard } from "../../components/ui/StatCard";
 import { fetchMatchupDetail, SeasonsApiError } from "../../lib/api/seasons";
+import { managerLabel as formatManagerLabel } from "../../lib/format/managerLabel";
 
-function managerLabel(ref: {
-  displayName: string | null;
-  username: string | null;
-  managerId: string | null;
-} | null): string {
-  if (!ref) return "—";
-  return ref.displayName || ref.username || ref.managerId || "Unknown";
+function managerLabel(
+  ref: {
+    displayName: string | null;
+    username: string | null;
+    managerId: string | null;
+  } | null,
+): string {
+  return formatManagerLabel(ref, "—");
 }
 
 export function MatchupDetailPage() {
