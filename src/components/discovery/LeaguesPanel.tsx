@@ -2,7 +2,7 @@ import { ArrowDownUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { DiscoveryLeagueCard } from "../../../shared/api/discovery";
 import { Button } from "../ui/Button";
-import { ChipToggleGroup } from "../ui/ChipToggleGroup";
+import { ChipToggleGroup, type ChipOption } from "../ui/ChipToggleGroup";
 import { EmptyState } from "../ui/EmptyState";
 import { FilterBar } from "../ui/FilterBar";
 import { LeagueDiscoveryCard } from "./LeagueDiscoveryCard";
@@ -68,7 +68,7 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
   const [typeFilter, setTypeFilter] = useState<LeagueTypeFilter>("all");
   const [sort, setSort] = useState<LeagueSort>("oldest");
 
-  const typeOptions = useMemo(() => {
+  const typeOptions = useMemo((): ChipOption<LeagueTypeFilter>[] => {
     const counts = new Map<"Dynasty" | "Keeper" | "Redraft" | "other", number>();
     for (const league of leagues) {
       const key = league.leagueType ?? "other";

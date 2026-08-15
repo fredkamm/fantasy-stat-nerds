@@ -49,7 +49,6 @@ const overviewPayload = {
   seasonsTracked: 1,
   currentSeasonStatus: "complete",
   membershipCounts: { current: 1, former: 1 },
-  totalHistoricalMatchups: 4,
   playoffHistory: { seasonsWithPlayoffs: 1, totalPlayoffGames: 2 },
   latestChampion: {
     season: "2024",

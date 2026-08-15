@@ -113,7 +113,6 @@ describe("buildLeagueOverview", () => {
     expect(result.seasonsTracked).toBe(1);
     expect(result.membershipCounts.current).toBe(2);
     expect(result.membershipCounts.former).toBe(0);
-    expect(result.totalHistoricalMatchups).toBe(1);
     expect(result.analyticsAvailable).toBe(true);
     expect(result.latestChampion?.managerId).toBe("mike");
     expect(result.latestRunnerUp?.managerId).toBe("tony");

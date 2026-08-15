@@ -89,7 +89,6 @@ export type LeagueOverviewResponse = {
     current: number;
     former: number;
   };
-  totalHistoricalMatchups: number;
   playoffHistory: {
     seasonsWithPlayoffs: number;
     totalPlayoffGames: number;

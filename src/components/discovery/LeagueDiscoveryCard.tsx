@@ -2,28 +2,19 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { DiscoveryLeagueCard } from "../../../shared/api/discovery";
 import { formatLeagueStatus } from "../../../shared/sleeper/display";
+import { leagueTypeTone } from "../../lib/format/leagueType";
 import { formatLeagueAge, formatSeasonTenure } from "../../lib/format/seasons";
-import { Badge } from "../ui/Badge";
+import { Badge, type BadgeTone } from "../ui/Badge";
 import { Card } from "../ui/Card";
 
 type LeagueDiscoveryCardProps = {
   league: DiscoveryLeagueCard;
 };
 
-type BadgeTone = "neutral" | "accent" | "success" | "warning" | "info";
-
 function statusTone(status: string | null): BadgeTone {
   if (status === "in_season") return "success";
   if (status === "drafting" || status === "pre_draft") return "accent";
   return "neutral";
-}
-
-function leagueTypeTone(
-  leagueType: NonNullable<DiscoveryLeagueCard["leagueType"]>,
-): BadgeTone {
-  if (leagueType === "Dynasty") return "accent";
-  if (leagueType === "Keeper") return "warning";
-  return "info";
 }
 
 function MetaChip({ children }: { children: ReactNode }) {

@@ -44,11 +44,6 @@ export function ManagerRivalsCard({
     groups.worstRecord && groups.worstRecord.managerBId !== best?.managerBId
       ? groups.worstRecord
       : null;
-  const gamesNote =
-    view === "playoffOpponents"
-      ? "*Playoff games only."
-      : "*Regular-season games, not including playoffs.";
-
   return (
     <CollapsibleCard
       id="rivals"
@@ -84,7 +79,7 @@ export function ManagerRivalsCard({
         <ChipToggleGroup
           label="Rival lists"
           value={view}
-          onChange={(value) => setView(value as RivalView)}
+          onChange={setView}
           options={[
             { value: "mostPlayed", label: VIEW_LABEL.mostPlayed, count: groups.mostPlayed.length },
             {
@@ -105,24 +100,19 @@ export function ManagerRivalsCard({
               playoff={view === "playoffOpponents"}
             />
             {rest.length > 0 ? (
-              <div>
-                <ul className="divide-y divide-(--border)">
-                  {rest.map((item) => (
-                    <li key={`${item.managerBId}-${view}`}>
-                      <SeriesRow
-                        leagueId={leagueId}
-                        managerId={managerId}
-                        item={item}
-                        playoff={view === "playoffOpponents"}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <p className="pt-2 text-xs text-(--text-secondary)">{gamesNote}</p>
-              </div>
-            ) : (
-              <p className="text-xs text-(--text-secondary)">{gamesNote}</p>
-            )}
+              <ul className="divide-y divide-(--border)">
+                {rest.map((item) => (
+                  <li key={`${item.managerBId}-${view}`}>
+                    <SeriesRow
+                      leagueId={leagueId}
+                      managerId={managerId}
+                      item={item}
+                      playoff={view === "playoffOpponents"}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </>
         ) : (
           <EmptyState

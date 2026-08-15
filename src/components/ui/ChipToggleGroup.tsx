@@ -1,6 +1,6 @@
 import { cn } from "../../lib/cn";
 
-type ChipOption<T extends string> = {
+export type ChipOption<T extends string> = {
   value: T;
   label: string;
   count?: number;
@@ -10,8 +10,8 @@ type ChipToggleGroupProps<T extends string> = {
   /** Accessible name for the group. */
   label: string;
   value: T;
-  onChange: (value: T) => void;
-  options: ChipOption<T>[];
+  onChange: (value: NoInfer<T>) => void;
+  options: ChipOption<NoInfer<T>>[];
 };
 
 export function ChipToggleGroup<T extends string>({

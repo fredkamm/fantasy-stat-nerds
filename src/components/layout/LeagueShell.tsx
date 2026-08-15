@@ -103,7 +103,7 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
           <LeagueHeader
             name={data.league.name ?? "Unnamed league"}
             season={data.league.season ?? "—"}
-            scoring={data.league.leagueType ?? "Format unknown"}
+            leagueType={data.league.leagueType}
           />
           <LeagueNav leagueId={leagueId} />
           <Outlet />

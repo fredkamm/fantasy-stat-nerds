@@ -169,7 +169,6 @@ export async function buildLeagueOverview(
       current: managers.filter((m) => m.membershipStatus === "current").length,
       former: managers.filter((m) => m.membershipStatus === "former").length,
     },
-    totalHistoricalMatchups: countableGames,
     playoffHistory: {
       seasonsWithPlayoffs: ctx.seasonsWithPlayoffs,
       totalPlayoffGames: ctx.totalPlayoffGames,

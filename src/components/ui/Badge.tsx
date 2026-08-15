@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
-type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger" | "info";
+export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger" | "info";
 
 type BadgeProps = {
   children: ReactNode;

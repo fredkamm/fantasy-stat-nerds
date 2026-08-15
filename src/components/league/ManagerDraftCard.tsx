@@ -18,17 +18,12 @@ import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { CollapsibleCard } from "../ui/CollapsibleCard";
 import { EmptyState } from "../ui/EmptyState";
 
-type DraftView = "firstRound" | "mostRostered";
+const DRAFT_VIEWS = {
+  firstRound: { label: "1st round", subtitle: "First-round picks by draft" },
+  mostRostered: { label: "Most rostered", subtitle: "Season roster snapshots" },
+} as const;
 
-const VIEW_LABEL: Record<DraftView, string> = {
-  firstRound: "1st round",
-  mostRostered: "Most rostered",
-};
-
-const VIEW_SUBTITLE: Record<DraftView, string> = {
-  firstRound: "First-round picks by draft",
-  mostRostered: "Season roster snapshots",
-};
+type DraftView = keyof typeof DRAFT_VIEWS;
 
 export function ManagerDraftCard({
   leagueId,
@@ -54,22 +49,22 @@ export function ManagerDraftCard({
       open={open}
       onToggle={onToggle}
       preview={collapsedPreview(firstRoundDrafts[0], mostRosteredPlayers[0])}
-      subtitle={VIEW_SUBTITLE[view]}
+      subtitle={DRAFT_VIEWS[view].subtitle}
     >
       <div className="space-y-4 pt-4">
         <ChipToggleGroup
           label="Draft views"
           value={view}
-          onChange={(value) => setView(value as DraftView)}
+          onChange={setView}
           options={[
             {
               value: "firstRound",
-              label: VIEW_LABEL.firstRound,
+              label: DRAFT_VIEWS.firstRound.label,
               count: firstRoundDrafts.length,
             },
             {
               value: "mostRostered",
-              label: VIEW_LABEL.mostRostered,
+              label: DRAFT_VIEWS.mostRostered.label,
               count: mostRosteredPlayers.length,
             },
           ]}
@@ -144,27 +139,15 @@ function DraftYearRow({
         <ul className={slotListClass(4)}>
           {draft.picks.map((pick, index) => (
             <li key={pickKey(pick, index)}>
-              <PickSlot pick={pick} />
+              <StatSlot
+                lead={formatFirstRoundPick(pick)}
+                name={playerDisplayName(pick.fullName, pick.playerId)}
+                meta={playerMetaLabel(pick)}
+              />
             </li>
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-function PickSlot({ pick }: { pick: ManagerFirstRoundPick }) {
-  return (
-    <div className="flex w-40 shrink-0 items-baseline gap-2 sm:w-auto sm:min-w-0">
-      <p className="w-10 shrink-0 font-mono text-sm font-semibold tabular-nums text-(--accent)">
-        {formatFirstRoundPick(pick)}
-      </p>
-      <div className="min-w-0">
-        <p className="truncate font-medium text-(--text-primary)">
-          {playerDisplayName(pick.fullName, pick.playerId)}
-        </p>
-        <p className="truncate text-xs text-(--text-secondary)">{playerMetaLabel(pick)}</p>
-      </div>
     </div>
   );
 }
@@ -183,32 +166,26 @@ function MostRosteredPanel({ players }: { players: MostRosteredPlayer[] }) {
     <ul className={slotListClass(5)}>
       {players.map((player, index) => (
         <li key={player.playerId}>
-          <RosteredSlot player={player} rank={index + 1} />
+          <StatSlot
+            lead={`#${index + 1}`}
+            name={playerDisplayName(player.fullName, player.playerId)}
+            meta={`${playerMetaLabel(player)} · ${countLabel(player.seasonCount, "season")}`}
+          />
         </li>
       ))}
     </ul>
   );
 }
 
-function RosteredSlot({
-  player,
-  rank,
-}: {
-  player: MostRosteredPlayer;
-  rank: number;
-}) {
+function StatSlot({ lead, name, meta }: { lead: string; name: string; meta: string }) {
   return (
     <div className="flex w-40 shrink-0 items-baseline gap-2 sm:w-auto sm:min-w-0">
       <p className="w-10 shrink-0 font-mono text-sm font-semibold tabular-nums text-(--accent)">
-        #{rank}
+        {lead}
       </p>
       <div className="min-w-0">
-        <p className="truncate font-medium text-(--text-primary)">
-          {playerDisplayName(player.fullName, player.playerId)}
-        </p>
-        <p className="truncate text-xs text-(--text-secondary)">
-          {playerMetaLabel(player)} · {countLabel(player.seasonCount, "season")}
-        </p>
+        <p className="truncate font-medium text-(--text-primary)">{name}</p>
+        <p className="truncate text-xs text-(--text-secondary)">{meta}</p>
       </div>
     </div>
   );
