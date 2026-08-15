@@ -116,8 +116,23 @@ describe("buildLeagueOverview", () => {
     expect(result.totalHistoricalMatchups).toBe(1);
     expect(result.analyticsAvailable).toBe(true);
     expect(result.latestChampion?.managerId).toBe("mike");
+    expect(result.latestRunnerUp?.managerId).toBe("tony");
+    expect(result.leaderboards.championships[0]?.managerId).toBe("mike");
+    expect(result.leaderboards.championships[0]?.championships).toBe(1);
+    expect(result.leaderboards.championships[0]?.seasons).toEqual(["2024"]);
+    expect(result.leaderboards.runnerUps[0]?.managerId).toBe("tony");
+    expect(result.leaderboards.runnerUps[0]?.value).toBe(1);
+    expect(result.leaderboards.runnerUps[0]?.championships).toBe(0);
+    expect(result.leaderboards.runnerUps[0]?.seasons).toEqual(["2024"]);
     expect(result.leaderboards.careerWins[0]?.managerId).toBe("mike");
     expect(result.leaderboards.careerWins[0]?.value).toBe(1);
+    expect(result.leaderboards.careerWins[0]?.seasons).toBe(1);
+    expect(result.leaderboards.playoffWins[0]?.playoffAppearances).toBe(1);
+    expect(result.leagueMedianEnabled).toBe(false);
+    expect(result.leaderboards.medianWins).toEqual([]);
+    expect(result.leaderboards.playoffLosses.map((row) => row.managerId).sort()).toEqual(
+      ["mike", "tony"].sort(),
+    );
 
     const mike = result.managers.find((m) => m.managerId === "mike");
     expect(mike?.membershipStatus).toBe("current");
@@ -266,5 +281,63 @@ describe("buildLeagueOverview", () => {
     expect(result.managers.find((m) => m.managerId === "sam")?.membershipStatus).toBe(
       "current",
     );
+    expect(result.leaderboards.careerWins.map((row) => row.managerId).sort()).toEqual(
+      ["mike", "sam"].sort(),
+    );
+    expect(result.leaderboards.playoffWins.map((row) => row.managerId).sort()).toEqual(
+      ["mike", "sam"].sort(),
+    );
+    expect(result.leaderboards.careerWins.some((row) => row.managerId === "tony")).toBe(
+      false,
+    );
+  });
+
+  it("counts regular-season median wins only in seasons with league average match", async () => {
+    const client = createClient({
+      getLeague: vi.fn().mockImplementation(async (id: string) => {
+        if (id === "200") {
+          return leagueDto({
+            league_id: "200",
+            season: "2025",
+            previous_league_id: "100",
+            settings: {
+              start_week: 1,
+              playoff_week_start: 2,
+              type: 2,
+              league_average_match: 1,
+            },
+          });
+        }
+        return leagueDto({
+          league_id: "100",
+          season: "2024",
+          settings: {
+            start_week: 1,
+            playoff_week_start: 2,
+            type: 2,
+            league_average_match: 1,
+          },
+        });
+      }),
+      getLeagueMatchups: vi.fn().mockImplementation(async (id: string, week: number) => {
+        if (id === "200" || week !== 1) return [];
+        return [
+          { roster_id: 1, matchup_id: 1, points: 120, custom_points: null, starters: [], players: [] },
+          { roster_id: 2, matchup_id: 1, points: 100, custom_points: null, starters: [], players: [] },
+        ];
+      }),
+    });
+
+    const result = await buildLeagueOverview(client, "200");
+    const mikeMedian = result.leaderboards.medianWins.find((row) => row.managerId === "mike");
+    const tonyMedian = result.leaderboards.medianWins.find((row) => row.managerId === "tony");
+    const mikeH2h = result.leaderboards.careerWins.find((row) => row.managerId === "mike");
+
+    expect(result.leagueMedianEnabled).toBe(true);
+    expect(mikeH2h?.seasons).toBe(2);
+    expect(mikeMedian?.value).toBe(1);
+    expect(mikeMedian?.seasons).toBe(1);
+    expect(tonyMedian?.value).toBe(0);
+    expect(tonyMedian?.seasons).toBe(1);
   });
 });

@@ -26,6 +26,20 @@ export type LeaderboardEntry = {
   value: number;
 };
 
+/** Current-member wins row with tenure / playoff-appearance context. */
+export type WinsLeaderboardEntry = LeaderboardEntry & {
+  seasons: number;
+  playoffAppearances: number;
+};
+
+/** Ranked championship / runner-up row — includes both finish counts and years. */
+export type FinishLeaderboardEntry = LeaderboardEntry & {
+  championships: number;
+  runnerUpFinishes: number;
+  /** Season years for this board (titles on championships, runner-up years on runner-ups). */
+  seasons: string[];
+};
+
 export type RivalryPreview = {
   managerAId: string;
   managerBId: string;
@@ -76,11 +90,17 @@ export type LeagueOverviewResponse = {
     totalPlayoffGames: number;
   };
   latestChampion: ChampionPreview | null;
+  latestRunnerUp: ChampionPreview | null;
   leaderboards: {
-    championships: LeaderboardEntry[];
-    careerWins: LeaderboardEntry[];
-    playoffWins: LeaderboardEntry[];
+    championships: FinishLeaderboardEntry[];
+    runnerUps: FinishLeaderboardEntry[];
+    careerWins: WinsLeaderboardEntry[];
+    medianWins: WinsLeaderboardEntry[];
+    playoffWins: WinsLeaderboardEntry[];
+    playoffLosses: WinsLeaderboardEntry[];
   };
+  /** True when any connected season has Sleeper league_average_match enabled. */
+  leagueMedianEnabled: boolean;
   topRivalries: RivalryPreview[];
   seasonTimeline: AssembledSeasonSummary[];
   managers: DirectoryManagerCard[];

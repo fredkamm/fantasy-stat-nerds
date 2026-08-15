@@ -1,9 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { LeagueOverviewPage } from "./LeagueOverviewPage";
 import { LeagueMembersPage } from "./LeagueMembersPage";
+import { LeagueSeasonsPage } from "./LeagueSeasonsPage";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
 import { LeagueOverviewProvider } from "../../lib/league/LeagueOverviewProvider";
 import { clearLeagueOverviewCache } from "../../lib/api/overview";
@@ -54,17 +56,69 @@ const overviewPayload = {
     displayName: "Mike",
     username: "mike",
   },
+  latestRunnerUp: {
+    season: "2024",
+    leagueSeasonId: "100",
+    managerId: "tony",
+    displayName: "Tony",
+    username: "tony",
+  },
   leaderboards: {
     championships: [
-      { managerId: "mike", displayName: "Mike", username: "mike", value: 1 },
+      {
+        managerId: "mike",
+        displayName: "Mike",
+        username: "mike",
+        value: 1,
+        championships: 1,
+        runnerUpFinishes: 0,
+        seasons: ["2024"],
+      },
+    ],
+    runnerUps: [
+      {
+        managerId: "tony",
+        displayName: "Tony",
+        username: "tony",
+        value: 1,
+        championships: 0,
+        runnerUpFinishes: 1,
+        seasons: ["2024"],
+      },
     ],
     careerWins: [
-      { managerId: "mike", displayName: "Mike", username: "mike", value: 3 },
+      {
+        managerId: "mike",
+        displayName: "Mike",
+        username: "mike",
+        value: 3,
+        seasons: 1,
+        playoffAppearances: 1,
+      },
     ],
     playoffWins: [
-      { managerId: "mike", displayName: "Mike", username: "mike", value: 2 },
+      {
+        managerId: "mike",
+        displayName: "Mike",
+        username: "mike",
+        value: 2,
+        seasons: 1,
+        playoffAppearances: 1,
+      },
+    ],
+    medianWins: [],
+    playoffLosses: [
+      {
+        managerId: "mike",
+        displayName: "Mike",
+        username: "mike",
+        value: 0,
+        seasons: 1,
+        playoffAppearances: 1,
+      },
     ],
   },
+  leagueMedianEnabled: false,
   topRivalries: [
     {
       managerAId: "mike",
@@ -150,6 +204,10 @@ function renderWithSummary(ui: ReactNode, path: string) {
             path="/leagues/:leagueId/members"
             element={<LeagueOverviewProvider leagueId="100">{ui}</LeagueOverviewProvider>}
           />
+          <Route
+            path="/leagues/:leagueId/seasons"
+            element={<LeagueOverviewProvider leagueId="100">{ui}</LeagueOverviewProvider>}
+          />
         </Routes>
       </LeagueSummaryProvider>
     </MemoryRouter>,
@@ -168,13 +226,41 @@ describe("league overview / members UI", () => {
 
     renderWithSummary(<LeagueOverviewPage />, "/leagues/100");
 
-    expect(await screen.findByText("Latest completed champion")).toBeInTheDocument();
-    expect(screen.getByText(/Mike · 2024/)).toBeInTheDocument();
-    expect(screen.getByText(/Mike vs Tony/)).toBeInTheDocument();
+    expect(await screen.findByText("Champion")).toBeInTheDocument();
+    expect(screen.getAllByText("Second place").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Mike").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("2024").length).toBeGreaterThan(0);
+    expect(screen.getByText(/1 second · 0 titles/)).toBeInTheDocument();
+    expect(screen.queryByText("0 runner-ups")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 titles")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Leaguemates" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Analytics still pending/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Seasons tracked")).not.toBeInTheDocument();
     expect(screen.queryByText("Playoff seasons")).not.toBeInTheDocument();
     expect(screen.queryByText(/unique requests/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Wins")).toBeInTheDocument();
+    expect(screen.getByText("H2H wins")).toBeInTheDocument();
+    expect(screen.getByText("Median wins")).toBeInTheDocument();
+    expect(screen.getByText("No league median")).toBeInTheDocument();
+    expect(
+      screen.getByText("This league never played an extra game against the weekly median."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Playoffs")).toBeInTheDocument();
+    expect(screen.getByText("Playoff wins")).toBeInTheDocument();
+    expect(screen.getByText("Playoff losses")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Seasons" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Rivalries" }));
+    expect(
+      screen.getByText((_, node) => {
+        if (!(node instanceof HTMLElement)) return false;
+        const text = (node.textContent ?? "").replace(/\s+/g, " ");
+        if (!text.includes("Mike vs Tony")) return false;
+        return Array.from(node.children).every(
+          (child) => !(child.textContent ?? "").includes("Mike vs Tony"),
+        );
+      }),
+    ).toBeInTheDocument();
   });
 
   it("separates current leaguemates from alumni", async () => {
@@ -192,5 +278,24 @@ describe("league overview / members UI", () => {
     expect(screen.getByText(/Former leaguemates \/ alumni \(1\)/)).toBeInTheDocument();
     expect(screen.getByText(/Mike FC/)).toBeInTheDocument();
     expect(screen.getByText("3-1")).toBeInTheDocument();
+  });
+
+  it("renders the season timeline on the seasons page", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => overviewPayload,
+      }),
+    );
+
+    renderWithSummary(<LeagueSeasonsPage />, "/leagues/100/seasons");
+
+    expect(await screen.findByRole("heading", { name: "Seasons" })).toBeInTheDocument();
+    expect(screen.getByText("Test League")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open season/ })).toHaveAttribute(
+      "href",
+      "/leagues/100/seasons/2024",
+    );
   });
 });

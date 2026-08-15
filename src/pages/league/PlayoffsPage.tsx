@@ -13,7 +13,7 @@ function formatPct(value: number | null): string {
   return `${Math.round(value * 1000) / 10}%`;
 }
 
-export function SeasonsHubPage() {
+export function PlayoffsPage() {
   const { leagueId = "" } = useParams();
   const [data, setData] = useState<SeasonsHubResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +30,9 @@ export function SeasonsHubPage() {
       } catch (err) {
         if (!cancelled) {
           setData(null);
-          setError(err instanceof SeasonsApiError ? err.message : "Could not load seasons.");
+          setError(
+            err instanceof SeasonsApiError ? err.message : "Could not load playoff history.",
+          );
         }
       } finally {
         if (!cancelled) setLoading(false);

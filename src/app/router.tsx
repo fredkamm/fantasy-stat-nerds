@@ -7,7 +7,8 @@ import { LeagueOverviewPage } from "../pages/league/LeagueOverviewPage";
 import { LeagueMembersPage } from "../pages/league/LeagueMembersPage";
 import { ManagerProfilePage } from "../pages/league/ManagerProfilePage";
 import { HeadToHeadPage } from "../pages/league/HeadToHeadPage";
-import { SeasonsHubPage } from "../pages/league/SeasonsHubPage";
+import { LeagueSeasonsPage } from "../pages/league/LeagueSeasonsPage";
+import { PlayoffsPage } from "../pages/league/PlayoffsPage";
 import { SeasonPage } from "../pages/league/SeasonPage";
 import { MatchupDetailPage } from "../pages/league/MatchupDetailPage";
 import { PlayerProfilePage } from "../pages/league/PlayerProfilePage";
@@ -27,7 +28,8 @@ export function AppRouter() {
             <Route path="members" element={<LeagueMembersPage />} />
             <Route path="managers/:managerId" element={<ManagerProfilePage />} />
             <Route path="h2h" element={<HeadToHeadPage />} />
-            <Route path="seasons" element={<SeasonsHubPage />} />
+            <Route path="playoffs" element={<PlayoffsPage />} />
+            <Route path="seasons" element={<LeagueSeasonsPage />} />
             <Route path="seasons/:season" element={<SeasonPage />} />
             <Route
               path="seasons/:season/matchups/:week/:matchupPairId"

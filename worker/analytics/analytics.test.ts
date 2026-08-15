@@ -307,5 +307,9 @@ describe("championship placement", () => {
     const league = computeLeagueAggregateStats(seasonMatchups, { winnersBracketBySeason });
     expect(league.championshipsByManager[mike]).toBe(1);
     expect(league.championshipsByManager[tony] ?? 0).toBe(0);
+    expect(league.runnerUpsByManager[tony]).toBe(1);
+    expect(league.runnerUpsByManager[mike] ?? 0).toBe(0);
+    expect(league.championshipSeasonsByManager[mike]).toEqual(["2024"]);
+    expect(league.runnerUpSeasonsByManager[tony]).toEqual(["2024"]);
   });
 });

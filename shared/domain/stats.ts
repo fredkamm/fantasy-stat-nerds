@@ -117,8 +117,12 @@ export type ManagerSeasonStats = {
 
 export type LeagueAggregateStats = {
   championshipsByManager: Record<string, number>;
+  runnerUpsByManager: Record<string, number>;
+  championshipSeasonsByManager: Record<string, string[]>;
+  runnerUpSeasonsByManager: Record<string, string[]>;
   careerWinsByManager: Record<string, number>;
   playoffWinsByManager: Record<string, number>;
+  playoffLossesByManager: Record<string, number>;
   playoffWinPercentageByManager: Record<string, number | null>;
   highestSingleGameScore: { managerId: ManagerId | null; score: number; week: number; season: string | null } | null;
   availability: DataAvailability;

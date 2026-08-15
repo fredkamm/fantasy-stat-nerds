@@ -16,22 +16,31 @@ export function computeLeagueAggregateStats(
   }
 
   const championshipsByManager: Record<string, number> = {};
+  const runnerUpsByManager: Record<string, number> = {};
+  const championshipSeasonsByManager: Record<string, string[]> = {};
+  const runnerUpSeasonsByManager: Record<string, string[]> = {};
   const careerWinsByManager: Record<string, number> = {};
   const playoffWinsByManager: Record<string, number> = {};
+  const playoffLossesByManager: Record<string, number> = {};
   const playoffWinPercentageByManager: Record<string, number | null> = {};
 
   for (const managerId of managerIds) {
     const career = computeManagerCareerStats(matchups, managerId);
     careerWinsByManager[managerId] = career.wins;
     playoffWinsByManager[managerId] = career.playoff.wins;
+    playoffLossesByManager[managerId] = career.playoff.losses;
     playoffWinPercentageByManager[managerId] = winningPercentage(career.playoff);
     championshipsByManager[managerId] = 0;
+    runnerUpsByManager[managerId] = 0;
+    championshipSeasonsByManager[managerId] = [];
+    runnerUpSeasonsByManager[managerId] = [];
   }
 
-  // Championship counts by season tip brackets when provided.
+  // Championship / runner-up counts by season tip brackets when provided.
   if (options?.winnersBracketBySeason) {
     for (const [leagueSeasonId, bracket] of options.winnersBracketBySeason) {
       const seasonMatchups = matchups.filter((m) => m.leagueSeasonId === leagueSeasonId);
+      const seasonYear = seasonMatchups[0]?.season ?? null;
       for (const managerId of managerIds) {
         const seasonStats = computeManagerSeasonStats(seasonMatchups, managerId, {
           winnersBracket: bracket,
@@ -39,6 +48,15 @@ export function computeLeagueAggregateStats(
         if (seasonStats.championship) {
           championshipsByManager[managerId] =
             (championshipsByManager[managerId] ?? 0) + 1;
+          if (seasonYear) {
+            (championshipSeasonsByManager[managerId] ??= []).push(seasonYear);
+          }
+        }
+        if (seasonStats.runnerUp) {
+          runnerUpsByManager[managerId] = (runnerUpsByManager[managerId] ?? 0) + 1;
+          if (seasonYear) {
+            (runnerUpSeasonsByManager[managerId] ??= []).push(seasonYear);
+          }
         }
       }
     }
@@ -61,8 +79,12 @@ export function computeLeagueAggregateStats(
 
   return {
     championshipsByManager,
+    runnerUpsByManager,
+    championshipSeasonsByManager,
+    runnerUpSeasonsByManager,
     careerWinsByManager,
     playoffWinsByManager,
+    playoffLossesByManager,
     playoffWinPercentageByManager,
     highestSingleGameScore,
     availability: available(),

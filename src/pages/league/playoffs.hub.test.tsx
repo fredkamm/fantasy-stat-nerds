@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { SeasonsHubPage } from "./SeasonsHubPage";
+import { PlayoffsPage } from "./PlayoffsPage";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
 import type { LeagueSummaryResponse } from "../../../shared/api/discovery";
 
@@ -69,16 +69,16 @@ const hubPayload = {
 function Wrapper({ children }: { children: ReactNode }) {
   return (
     <LeagueSummaryProvider value={summary}>
-      <MemoryRouter initialEntries={["/leagues/100/seasons"]}>
+      <MemoryRouter initialEntries={["/leagues/100/playoffs"]}>
         <Routes>
-          <Route path="/leagues/:leagueId/seasons" element={children} />
+          <Route path="/leagues/:leagueId/playoffs" element={children} />
         </Routes>
       </MemoryRouter>
     </LeagueSummaryProvider>
   );
 }
 
-describe("SeasonsHubPage", () => {
+describe("PlayoffsPage", () => {
   it("renders playoff history leaderboard", async () => {
     vi.stubGlobal(
       "fetch",
@@ -90,7 +90,7 @@ describe("SeasonsHubPage", () => {
 
     render(
       <Wrapper>
-        <SeasonsHubPage />
+        <PlayoffsPage />
       </Wrapper>,
     );
 

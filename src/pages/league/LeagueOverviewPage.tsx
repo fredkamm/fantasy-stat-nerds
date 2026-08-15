@@ -1,12 +1,19 @@
-import { Link, useParams } from "react-router";
+import { Navigate, useParams, useSearchParams } from "react-router";
 import type { LeagueOverviewResponse } from "../../../shared/api/overview";
+import { OverviewHistory } from "../../components/league/OverviewHistory";
+import { OverviewRivalries } from "../../components/league/OverviewRivalries";
 import { Badge } from "../../components/ui/Badge";
-import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { SectionHeader } from "../../components/ui/SectionHeader";
-import { managerLabel } from "../../lib/format/managerLabel";
+import { Tabs } from "../../components/ui/Tabs";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
+
+type OverviewTab = "history" | "rivalries";
+
+function parseOverviewTab(raw: string | null): OverviewTab {
+  if (raw === "rivalries") return raw;
+  return "history";
+}
 
 export function LeagueOverviewPage() {
   const { leagueId = "" } = useParams();
@@ -14,15 +21,10 @@ export function LeagueOverviewPage() {
 
   return (
     <div className="space-y-8">
-      <SectionHeader
-        title="League overview"
-        description="Historical summary for this league — champions, career leaders, and rivalries."
-      />
-
-      {loading ? <LoadingState label="Assembling league overview" /> : null}
+      {loading ? <LoadingState label="Loading overview" /> : null}
 
       {error ? (
-        <ErrorState title="Overview failed" message={error} onRetry={reload} />
+        <ErrorState title="Couldn't load overview" message={error} onRetry={reload} />
       ) : null}
 
       {!loading && !error && overview ? (
@@ -39,26 +41,29 @@ function OverviewBody({
   overview: LeagueOverviewResponse;
   leagueId: string;
 }) {
-  const champion = overview.latestChampion;
+  const [searchParams, setSearchParams] = useSearchParams();
+  if (searchParams.get("tab") === "seasons") {
+    return <Navigate to={`/leagues/${leagueId}/seasons`} replace />;
+  }
+  const activeTab = parseOverviewTab(searchParams.get("tab"));
+
+  function setTab(id: string) {
+    const next = parseOverviewTab(id);
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next === "history") params.delete("tab");
+        else params.set("tab", next);
+        return params;
+      },
+      { replace: true },
+    );
+  }
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-2">
-        <h3 className="font-semibold text-(--text-primary)">Latest completed champion</h3>
-        {champion?.managerId ? (
-          <p className="text-(--text-secondary)">
-            {managerLabel(champion)}
-            {champion.season ? ` · ${champion.season}` : ""}
-          </p>
-        ) : (
-          <p className="text-sm text-(--text-secondary)">
-            No championship could be determined from winners-bracket data yet.
-          </p>
-        )}
-      </section>
-
+    <div className="space-y-6">
       {overview.warnings.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-(--warning)">
+        <ul className="space-y-1 rounded-md border border-l-2 border-(--border) border-l-(--warning) bg-(--surface) px-4 py-3 text-sm text-(--warning)">
           {overview.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
@@ -67,157 +72,23 @@ function OverviewBody({
 
       {overview.partialData ? <Badge tone="warning">Partial history</Badge> : null}
 
-      <LeaderboardPreview
-        title="Championships"
-        entries={overview.leaderboards.championships}
-        empty="No titles determined yet."
+      <Tabs
+        label="League overview sections"
+        value={activeTab}
+        onChange={setTab}
+        items={[
+          {
+            id: "history",
+            label: "History",
+            panel: <OverviewHistory overview={overview} leagueId={leagueId} />,
+          },
+          {
+            id: "rivalries",
+            label: "Rivalries",
+            panel: <OverviewRivalries overview={overview} leagueId={leagueId} />,
+          },
+        ]}
       />
-      <LeaderboardPreview
-        title="Career wins"
-        entries={overview.leaderboards.careerWins}
-        empty="No career wins calculated yet."
-      />
-      <LeaderboardPreview
-        title="Playoff wins"
-        entries={overview.leaderboards.playoffWins}
-        empty="No playoff wins calculated yet."
-      />
-
-      <section className="space-y-3">
-        <SectionHeader
-          title="Top rivalries"
-          description="Qualified head-to-head pairs with the most meetings."
-        />
-        {overview.topRivalries.length === 0 ? (
-          <EmptyState
-            title="No rivalries yet"
-            description="Need at least two completed meetings between the same managers."
-          />
-        ) : (
-          <ul className="space-y-3">
-            {overview.topRivalries.map((rivalry) => (
-              <li
-                key={`${rivalry.managerAId}-${rivalry.managerBId}`}
-                className="rounded-md border border-(--border) bg-(--surface) p-4 text-sm"
-              >
-                <p className="font-medium text-(--text-primary)">
-                  {managerLabel({
-                    displayName: rivalry.displayNameA,
-                    managerId: rivalry.managerAId,
-                  })}{" "}
-                  vs{" "}
-                  {managerLabel({
-                    displayName: rivalry.displayNameB,
-                    managerId: rivalry.managerBId,
-                  })}
-                </p>
-                <p className="text-(--text-secondary)">
-                  {rivalry.games} games · {rivalry.winsForA}-{rivalry.winsForB}
-                  {rivalry.ties > 0 ? `-${rivalry.ties}` : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link
-          to={`/leagues/${leagueId}/h2h`}
-          className="min-h-touch inline-flex items-center font-medium"
-        >
-          Open H2H / Rivalries
-        </Link>
-      </section>
-
-      <section className="space-y-3">
-        <SectionHeader
-          title="Season timeline"
-          description="Connected seasons via previous_league_id (newest first)."
-        />
-        <ol className="space-y-3">
-          {overview.seasonTimeline.map((season) => (
-            <li
-              key={season.leagueSeasonId}
-              className="rounded-md border border-(--border) bg-(--surface) p-4"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="font-medium text-(--text-primary)">
-                    {season.name ?? "Unnamed league"}
-                  </p>
-                  <p className="text-sm text-(--text-secondary)">
-                    {season.season ?? "Unknown season"} · {season.totalRosters ?? "?"} teams ·{" "}
-                    {season.status ?? "status unknown"}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {season.role === "requested" ? (
-                    <Badge tone="accent">Selected</Badge>
-                  ) : (
-                    <Badge>Historical</Badge>
-                  )}
-                  {season.isCurrentSeason ? (
-                    <Badge tone="success">Current NFL season</Badge>
-                  ) : null}
-                </div>
-              </div>
-              <p className="mt-2 text-sm text-(--text-secondary)">
-                {season.memberCount != null ? `${season.memberCount} members` : "members n/a"}
-                {season.matchupWeekCount != null
-                  ? ` · ${season.matchupWeekCount} matchup weeks`
-                  : ""}
-                {season.winnersBracketGames != null
-                  ? ` · ${season.winnersBracketGames} winners-bracket games`
-                  : ""}
-              </p>
-              {season.season ? (
-                <Link
-                  to={`/leagues/${leagueId}/seasons/${season.season}`}
-                  className="mt-2 min-h-touch inline-flex items-center text-sm font-medium"
-                >
-                  Season detail
-                </Link>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <p className="text-sm text-(--text-secondary)">
-        <Link to={`/leagues/${leagueId}/members`} className="font-medium">
-          Browse current leaguemates and alumni
-        </Link>
-      </p>
     </div>
-  );
-}
-
-function LeaderboardPreview({
-  title,
-  entries,
-  empty,
-}: {
-  title: string;
-  entries: LeagueOverviewResponse["leaderboards"]["championships"];
-  empty: string;
-}) {
-  return (
-    <section className="space-y-2">
-      <h3 className="font-semibold text-(--text-primary)">{title}</h3>
-      {entries.length === 0 || entries.every((e) => e.value === 0) ? (
-        <p className="text-sm text-(--text-secondary)">{empty}</p>
-      ) : (
-        <ol className="space-y-1 text-sm">
-          {entries
-            .filter((entry) => entry.value > 0)
-            .map((entry, index) => (
-              <li key={entry.managerId} className="flex justify-between gap-3">
-                <span>
-                  {index + 1}. {managerLabel(entry)}
-                </span>
-                <span className="font-medium">{entry.value}</span>
-              </li>
-            ))}
-        </ol>
-      )}
-    </section>
   );
 }

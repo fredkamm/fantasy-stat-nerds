@@ -63,6 +63,8 @@ export type LeagueAnalyticsContext = {
   losersBracketBySeason: Map<string, PlayoffBracketMatch[]>;
   /** Sleeper settings.playoff_teams when present. */
   playoffTeamsBySeason: Map<string, number | null>;
+  /** Sleeper settings.league_average_match === 1 when present. */
+  leagueAverageMatchBySeason: Map<string, boolean>;
   /** Tip-season rosters for current-member roster display. */
   tipRosters: SeasonRoster[];
   /** All season roster snapshots (Tier B ownership evidence). */
@@ -145,6 +147,7 @@ export async function assembleLeagueAnalyticsContext(
   const winnersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
   const losersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
   const playoffTeamsBySeason = new Map<string, number | null>();
+  const leagueAverageMatchBySeason = new Map<string, boolean>();
   const rostersBySeason = new Map<string, SeasonRoster[]>();
   const drafts: Draft[] = [];
   const draftPicks: DraftPick[] = [];
@@ -272,6 +275,10 @@ export async function assembleLeagueAnalyticsContext(
       league.leagueSeasonId,
       readSettingsNumber(league.settings, "playoff_teams"),
     );
+    leagueAverageMatchBySeason.set(
+      league.leagueSeasonId,
+      readSettingsNumber(league.settings, "league_average_match") === 1,
+    );
   }
 
   const membership =
@@ -299,6 +306,7 @@ export async function assembleLeagueAnalyticsContext(
     winnersBracketBySeason,
     losersBracketBySeason,
     playoffTeamsBySeason,
+    leagueAverageMatchBySeason,
     tipRosters,
     rostersBySeason,
     drafts,
