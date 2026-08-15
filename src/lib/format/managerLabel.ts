@@ -10,7 +10,7 @@ export function managerLabel(
       }
     | null
     | undefined,
-  emptyLabel = "Unknown",
+  emptyLabel = "—",
 ): string {
   if (!ref) return emptyLabel;
   return (
@@ -21,4 +21,17 @@ export function managerLabel(
     ref.managerId ||
     emptyLabel
   );
+}
+
+/** Two-letter avatar fallback from a display name or username. */
+export function initials(
+  name: string | null | undefined,
+  username?: string | null,
+): string {
+  const source = name || username || "?";
+  const parts = source.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
 }

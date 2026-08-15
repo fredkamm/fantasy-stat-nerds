@@ -11,30 +11,13 @@ import {
   fetchManagerProfile,
   ManagerProfileApiError,
 } from "../../lib/api/managerProfile";
+import { initials } from "../../lib/format/managerLabel";
+import { formatPct, formatRecord } from "../../lib/format/record";
 import { formatSeasonSpan } from "../../lib/format/seasons";
-
-function formatRecord(record: { wins: number; losses: number; ties: number }): string {
-  if (record.ties > 0) return `${record.wins}-${record.losses}-${record.ties}`;
-  return `${record.wins}-${record.losses}`;
-}
-
-function formatPct(value: number | null): string {
-  if (value == null) return "—";
-  return `${Math.round(value * 1000) / 10}%`;
-}
-
-function initials(name: string | null, username: string | null): string {
-  const source = name || username || "?";
-  const parts = source.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
-}
 
 function finishLabel(row: ManagerProfileResponse["seasonHistory"][number]): string {
   if (row.championship) return "Champion";
-  if (row.runnerUp) return "Runner-up";
+  if (row.runnerUp) return "Second place";
   if (row.playoffAppearance) return "Playoffs";
   return "—";
 }
@@ -221,10 +204,7 @@ function ManagerProfileLoaded({
       </section>
 
       <section className="space-y-3">
-        <SectionHeader
-          title="Career in this league"
-          description="Attributed by Sleeper user id only — replacement owners are not mixed."
-        />
+        <SectionHeader title="Career in this league" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label="Record"
@@ -255,16 +235,13 @@ function ManagerProfileLoaded({
           />
         </div>
         <p className="text-sm text-(--text-secondary)">
-          Titles: {data.career.championships} · Runner-up: {data.career.runnerUpFinishes} ·
+          Titles: {data.career.championships} · Second place: {data.career.runnerUpFinishes} ·
           Seasons: {data.career.seasons}
         </p>
       </section>
 
       <section className="space-y-3">
-        <SectionHeader
-          title="Year-by-year"
-          description="Finish is only Champion / Runner-up when bracket data supports it — no invented placements."
-        />
+        <SectionHeader title="Year-by-year" />
         {data.seasonHistory.length === 0 ? (
           <EmptyState
             title="No season history"

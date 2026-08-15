@@ -15,3 +15,18 @@ export function getLeagueNavLinks(): LeagueNavLink[] {
     { to: "seasons", label: "Seasons", end: false },
   ];
 }
+
+export function leagueNavHref(base: string, link: LeagueNavLink): string {
+  return link.to === "." ? base : `${base}/${link.to}`;
+}
+
+export function isLeagueNavPathActive(
+  pathname: string,
+  href: string,
+  end: boolean,
+): boolean {
+  const path = pathname.replace(/\/$/, "") || "/";
+  const target = href.replace(/\/$/, "") || "/";
+  if (end) return path === target;
+  return path === target || path.startsWith(`${target}/`);
+}

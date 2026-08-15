@@ -4,20 +4,11 @@ import type {
   PlayoffImplicationsResponse,
   PlayoffQualificationStatus,
 } from "../../../shared/api/playoffImplications";
-import type { SeasonManagerRef } from "../../../shared/api/seasons";
 import { Badge } from "../ui/Badge";
 import { EmptyState } from "../ui/EmptyState";
 import { SectionHeader } from "../ui/SectionHeader";
-import { managerLabel as formatManagerLabel } from "../../lib/format/managerLabel";
-
-function managerLabel(ref: SeasonManagerRef | null | undefined): string {
-  return formatManagerLabel(ref, "—");
-}
-
-function formatRecord(wins: number, losses: number, ties: number): string {
-  if (ties > 0) return `${wins}-${losses}-${ties}`;
-  return `${wins}-${losses}`;
-}
+import { managerLabel } from "../../lib/format/managerLabel";
+import { formatRecord } from "../../lib/format/record";
 
 function statusLabel(status: PlayoffQualificationStatus): string {
   switch (status) {

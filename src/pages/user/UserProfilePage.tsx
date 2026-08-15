@@ -11,6 +11,7 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { Tabs } from "../../components/ui/Tabs";
 import { DiscoveryApiError, fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { PortfolioApiError, fetchUserPortfolio } from "../../lib/api/portfolio";
+import { initials } from "../../lib/format/managerLabel";
 
 type ProfileTab = "leagues" | "portfolio";
 
@@ -34,15 +35,6 @@ function StatChip({ label, value }: { label: string; value: string }) {
       <dd className="font-mono text-sm font-semibold text-(--text-primary)">{value}</dd>
     </div>
   );
-}
-
-function initialsFor(displayName: string | null, username: string | null): string {
-  const source = displayName || username || "?";
-  const parts = source.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
 }
 
 function mapLoadError(err: unknown): { title: string; message: string } {
@@ -259,7 +251,7 @@ function UserProfileLoaded({ userId }: { userId: string }) {
                 className="font-display flex size-20 items-center justify-center rounded-full text-2xl font-semibold text-(--accent)"
                 aria-hidden
               >
-                {initialsFor(shell.user.displayName, shell.user.username)}
+                {initials(shell.user.displayName, shell.user.username)}
               </div>
             )}
           </div>

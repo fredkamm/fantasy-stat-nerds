@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
+import userEvent from "@testing-library/user-event";
 import { LeagueOverviewPage } from "./LeagueOverviewPage";
 import { LeagueMembersPage } from "./LeagueMembersPage";
 import { LeagueSeasonsPage } from "./LeagueSeasonsPage";
@@ -239,28 +239,83 @@ describe("league overview / members UI", () => {
     expect(screen.queryByText("Playoff seasons")).not.toBeInTheDocument();
     expect(screen.queryByText(/unique requests/i)).not.toBeInTheDocument();
     expect(screen.getByText("Wins")).toBeInTheDocument();
-    expect(screen.getByText("H2H wins")).toBeInTheDocument();
-    expect(screen.getByText("Median wins")).toBeInTheDocument();
-    expect(screen.getByText("No league median")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /H2H wins/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Median wins/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("No league median")).not.toBeInTheDocument();
     expect(
-      screen.getByText("This league never played an extra game against the weekly median."),
-    ).toBeInTheDocument();
+      screen.queryByText("This league never played an extra game against the weekly median."),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Playoffs")).toBeInTheDocument();
-    expect(screen.getByText("Playoff wins")).toBeInTheDocument();
-    expect(screen.getByText("Playoff losses")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Playoff wins/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Playoff losses/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Championships/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     expect(screen.queryByRole("tab", { name: "Seasons" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Rivalries" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "History" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Mike vs Tony")).not.toBeInTheDocument();
+  });
 
-    await userEvent.click(screen.getByRole("tab", { name: "Rivalries" }));
-    expect(
-      screen.getByText((_, node) => {
-        if (!(node instanceof HTMLElement)) return false;
-        const text = (node.textContent ?? "").replace(/\s+/g, " ");
-        if (!text.includes("Mike vs Tony")) return false;
-        return Array.from(node.children).every(
-          (child) => !(child.textContent ?? "").includes("Mike vs Tony"),
-        );
+  it("opens one overview board at a time", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => overviewPayload,
       }),
-    ).toBeInTheDocument();
+    );
+
+    renderWithSummary(<LeagueOverviewPage />, "/leagues/100");
+
+    expect(await screen.findByRole("button", { name: /Championships/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+
+    await user.click(screen.getByRole("button", { name: /H2H wins/ }));
+
+    expect(screen.getByRole("button", { name: /Championships/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: /H2H wins/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
+  it("shows median wins only when the league has used a median", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...overviewPayload,
+          leagueMedianEnabled: true,
+          leaderboards: {
+            ...overviewPayload.leaderboards,
+            medianWins: [
+              {
+                managerId: "mike",
+                displayName: "Mike",
+                username: "mike",
+                value: 4,
+                seasons: 1,
+                playoffAppearances: 1,
+              },
+            ],
+          },
+        }),
+      }),
+    );
+
+    renderWithSummary(<LeagueOverviewPage />, "/leagues/100");
+
+    expect(await screen.findByRole("button", { name: /Median wins/ })).toBeInTheDocument();
+    expect(screen.getByText(/Mike · 4/)).toBeInTheDocument();
   });
 
   it("separates current leaguemates from alumni", async () => {

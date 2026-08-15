@@ -3,6 +3,7 @@ import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { PortfolioShare } from "../../../shared/api/portfolio";
 import { cn } from "../../lib/cn";
+import { formatPct } from "../../lib/format/record";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -44,11 +45,6 @@ type PortfolioPanelProps = {
   coverageDisclosure: string | null;
   shares: PortfolioShare[];
 };
-
-function formatPct(value: number | null): string {
-  if (value == null) return "—";
-  return `${Math.round(value * 1000) / 10}%`;
-}
 
 function playerLabel(share: PortfolioShare): string {
   return share.fullName ?? `Player ${share.playerId}`;

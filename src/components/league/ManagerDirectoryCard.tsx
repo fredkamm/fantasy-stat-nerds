@@ -1,22 +1,10 @@
 import { Link } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
+import { initials } from "../../lib/format/managerLabel";
+import { formatRecord } from "../../lib/format/record";
 import { formatSeasonSpan } from "../../lib/format/seasons";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
-
-function formatRecord(record: { wins: number; losses: number; ties: number }): string {
-  if (record.ties > 0) return `${record.wins}-${record.losses}-${record.ties}`;
-  return `${record.wins}-${record.losses}`;
-}
-
-function initials(name: string | null, username: string | null): string {
-  const source = name || username || "?";
-  const parts = source.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
-}
 
 type ManagerDirectoryCardProps = {
   manager: DirectoryManagerCard;

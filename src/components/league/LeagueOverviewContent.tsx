@@ -1,0 +1,200 @@
+import { useState } from "react";
+import { Flag, Medal, Scale, Swords, TrendingDown, Trophy } from "lucide-react";
+import type { FinishLeaderboardEntry, LeagueOverviewResponse } from "../../../shared/api/overview";
+import { formatSeasonSpan } from "../../lib/format/seasons";
+import { SectionHeader } from "../ui/SectionHeader";
+import { FinishHighlight } from "./FinishHighlight";
+import { LeaderboardCard } from "./LeaderboardCard";
+
+type BoardId =
+  | "championships"
+  | "runnerUps"
+  | "careerWins"
+  | "medianWins"
+  | "playoffWins"
+  | "playoffLosses";
+
+export function LeagueOverviewContent({
+  overview,
+  leagueId,
+}: {
+  overview: LeagueOverviewResponse;
+  leagueId: string;
+}) {
+  const [openBoard, setOpenBoard] = useState<BoardId | null>("championships");
+  const champion = overview.latestChampion;
+  const runnerUp = overview.latestRunnerUp;
+  const championTitles = champion?.managerId
+    ? titlesFor(overview, champion.managerId)
+    : 0;
+  const runnerUpTitles = runnerUp?.managerId
+    ? titlesFor(overview, runnerUp.managerId)
+    : 0;
+  const runnerUpFinishes = runnerUp?.managerId
+    ? runnerUpFinishesFor(overview, runnerUp.managerId)
+    : 0;
+
+  function toggle(id: BoardId) {
+    setOpenBoard((current) => (current === id ? null : id));
+  }
+
+  function board(id: BoardId) {
+    return {
+      id,
+      open: openBoard === id,
+      onToggle: () => toggle(id),
+      leagueId,
+    };
+  }
+
+  return (
+    <div className="space-y-10">
+      <section>
+        <SectionHeader title="Last championship" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FinishHighlight
+            label="Champion"
+            icon={Trophy}
+            iconTone="warning"
+            finish={champion}
+            leagueId={leagueId}
+            empty="No champ on record yet."
+            detail={champion ? countLabel(championTitles, "title") : undefined}
+          />
+          <FinishHighlight
+            label="Second place"
+            icon={Medal}
+            iconTone="neutral"
+            finish={runnerUp}
+            leagueId={leagueId}
+            empty="No second-place finish on record yet."
+            detail={
+              runnerUp
+                ? `${runnerUpFinishes} second · ${countLabel(runnerUpTitles, "title")}`
+                : undefined
+            }
+          />
+        </div>
+      </section>
+
+      <section>
+        <SectionHeader title="All-time" />
+        <div className="flex flex-col gap-2">
+          <LeaderboardCard
+            {...board("championships")}
+            title="Championships"
+            icon={Trophy}
+            iconTone="warning"
+            rows={finishRows(overview.leaderboards.championships)}
+            empty="No titles yet."
+            valueClass="text-(--warning)"
+            valueNoun="title"
+          />
+          <LeaderboardCard
+            {...board("runnerUps")}
+            title="Second place"
+            icon={Medal}
+            iconTone="neutral"
+            rows={finishRows(overview.leaderboards.runnerUps)}
+            empty="No second-place finishes yet."
+            valueClass="text-(--info)"
+            valueNoun="2nd place"
+            valueNounPlural="2nd place"
+          />
+        </div>
+      </section>
+
+      <section>
+        <SectionHeader title="Wins" />
+        <div className="flex flex-col gap-2">
+          <LeaderboardCard
+            {...board("careerWins")}
+            title="H2H wins"
+            icon={Swords}
+            iconTone="accent"
+            rows={overview.leaderboards.careerWins.map((entry) => ({
+              ...entry,
+              detail: countLabel(entry.seasons, "season"),
+            }))}
+            empty="No wins yet."
+            valueClass="text-(--accent)"
+          />
+          {overview.leagueMedianEnabled ? (
+            <LeaderboardCard
+              {...board("medianWins")}
+              title="Median wins"
+              icon={Scale}
+              iconTone="accent"
+              rows={overview.leaderboards.medianWins.map((entry) => ({
+                ...entry,
+                detail: countLabel(entry.seasons, "median season"),
+              }))}
+              empty="No median wins yet."
+              valueClass="text-(--accent)"
+            />
+          ) : null}
+        </div>
+      </section>
+
+      <section>
+        <SectionHeader title="Playoffs" />
+        <div className="flex flex-col gap-2">
+          <LeaderboardCard
+            {...board("playoffWins")}
+            title="Playoff wins"
+            icon={Flag}
+            iconTone="success"
+            rows={overview.leaderboards.playoffWins.map((entry) => ({
+              ...entry,
+              detail: countLabel(entry.playoffAppearances, "appearance"),
+            }))}
+            empty="No playoff wins yet."
+            valueClass="text-(--success)"
+          />
+          <LeaderboardCard
+            {...board("playoffLosses")}
+            title="Playoff losses"
+            icon={TrendingDown}
+            iconTone="danger"
+            rows={overview.leaderboards.playoffLosses.map((entry) => ({
+              ...entry,
+              detail: countLabel(entry.playoffAppearances, "appearance"),
+            }))}
+            empty="No playoff losses yet."
+            valueClass="text-(--danger)"
+          />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function countLabel(n: number, singular: string, plural = `${singular}s`): string {
+  return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
+}
+
+function finishRows(entries: FinishLeaderboardEntry[]) {
+  return entries
+    .filter((entry) => entry.value > 0)
+    .map((entry) => ({
+      ...entry,
+      detail: formatSeasonSpan(entry.seasons) || undefined,
+    }));
+}
+
+function titlesFor(overview: LeagueOverviewResponse, managerId: string): number {
+  return (
+    overview.leaderboards.championships.find((entry) => entry.managerId === managerId)
+      ?.championships ?? 0
+  );
+}
+
+function runnerUpFinishesFor(
+  overview: LeagueOverviewResponse,
+  managerId: string,
+): number {
+  return (
+    overview.leaderboards.runnerUps.find((entry) => entry.managerId === managerId)
+      ?.runnerUpFinishes ?? 0
+  );
+}

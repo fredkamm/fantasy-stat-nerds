@@ -7,11 +7,7 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { fetchSeasonsHub, SeasonsApiError } from "../../lib/api/seasons";
 import { managerLabel } from "../../lib/format/managerLabel";
-
-function formatPct(value: number | null): string {
-  if (value == null) return "—";
-  return `${Math.round(value * 1000) / 10}%`;
-}
+import { formatPct, formatRecord } from "../../lib/format/record";
 
 export function PlayoffsPage() {
   const { leagueId = "" } = useParams();
@@ -52,7 +48,7 @@ export function PlayoffsPage() {
     <div className="space-y-10">
       <SectionHeader
         title="Playoff history"
-        description={`League-wide playoff records across connected seasons. Winning percentage highlighted when sample ≥ ${data.playoffSampleMinimum} playoff games.`}
+        description={`Win% highlighted at ${data.playoffSampleMinimum}+ playoff games.`}
       />
 
       {data.playoffLeaderboard.length === 0 ? (
@@ -71,7 +67,7 @@ export function PlayoffsPage() {
                 <th className="px-3 py-2">W-L-T</th>
                 <th className="px-3 py-2">Win%</th>
                 <th className="px-3 py-2">Titles</th>
-                <th className="px-3 py-2">Runner-up</th>
+                <th className="px-3 py-2">Second</th>
               </tr>
             </thead>
             <tbody>
@@ -99,8 +95,7 @@ export function PlayoffsPage() {
                   </td>
                   <td className="px-3 py-2">{row.playoffGames}</td>
                   <td className="px-3 py-2">
-                    {row.playoffWins}-{row.playoffLosses}
-                    {row.playoffTies > 0 ? `-${row.playoffTies}` : ""}
+                    {formatRecord(row.playoffWins, row.playoffLosses, row.playoffTies)}
                   </td>
                   <td className="px-3 py-2">
                     {row.sampleMet ? formatPct(row.playoffWinningPercentage) : "—"}

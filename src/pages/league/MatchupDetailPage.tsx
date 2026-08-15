@@ -7,17 +7,8 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
 import { StatCard } from "../../components/ui/StatCard";
 import { fetchMatchupDetail, SeasonsApiError } from "../../lib/api/seasons";
-import { managerLabel as formatManagerLabel } from "../../lib/format/managerLabel";
-
-function managerLabel(
-  ref: {
-    displayName: string | null;
-    username: string | null;
-    managerId: string | null;
-  } | null,
-): string {
-  return formatManagerLabel(ref, "—");
-}
+import { managerLabel } from "../../lib/format/managerLabel";
+import { formatRecord } from "../../lib/format/record";
 
 export function MatchupDetailPage() {
   const {
@@ -134,9 +125,13 @@ export function MatchupDetailPage() {
         <section className="space-y-2 rounded-md border border-(--border) bg-(--surface) p-4 text-sm">
           <h3 className="font-semibold">H2H series context</h3>
           <p className="text-(--text-secondary)">
-            {data.h2hSeries.winsForA}-{data.h2hSeries.winsForB}
-            {data.h2hSeries.ties > 0 ? `-${data.h2hSeries.ties}` : ""} all-time ·{" "}
-            {data.h2hSeries.games} meetings · {data.h2hSeries.playoffGames} playoff
+            {formatRecord(
+              data.h2hSeries.winsForA,
+              data.h2hSeries.winsForB,
+              data.h2hSeries.ties,
+            )}{" "}
+            all-time · {data.h2hSeries.games} meetings · {data.h2hSeries.playoffGames}{" "}
+            playoff
           </p>
           {data.h2hSeries.seriesPath ? (
             <Link className="font-medium text-(--accent)" to={data.h2hSeries.seriesPath}>

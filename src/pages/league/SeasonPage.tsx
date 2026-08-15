@@ -4,7 +4,6 @@ import type { PlayoffImplicationsResponse } from "../../../shared/api/playoffImp
 import type {
   SeasonBracketGameDto,
   SeasonDetailResponse,
-  SeasonManagerRef,
 } from "../../../shared/api/seasons";
 import { PlayoffRaceSection } from "../../components/league/PlayoffRaceSection";
 import { Badge } from "../../components/ui/Badge";
@@ -18,16 +17,8 @@ import {
   PlayoffImplicationsApiError,
 } from "../../lib/api/playoffImplications";
 import { fetchSeasonDetail, SeasonsApiError } from "../../lib/api/seasons";
-import { managerLabel as formatManagerLabel } from "../../lib/format/managerLabel";
-
-function managerLabel(ref: SeasonManagerRef | null | undefined): string {
-  return formatManagerLabel(ref, "—");
-}
-
-function formatRecord(wins: number, losses: number, ties: number): string {
-  if (ties > 0) return `${wins}-${losses}-${ties}`;
-  return `${wins}-${losses}`;
-}
+import { managerLabel } from "../../lib/format/managerLabel";
+import { formatRecord } from "../../lib/format/record";
 
 function BracketGameRow({ game }: { game: SeasonBracketGameDto }) {
   return (
@@ -146,7 +137,11 @@ export function SeasonPage() {
         <StatCard
           label="Champion"
           value={managerLabel(data.champion)}
-          detail={data.runnerUp ? `Runner-up ${managerLabel(data.runnerUp)}` : "Runner-up —"}
+          detail={
+            data.runnerUp
+              ? `Second place ${managerLabel(data.runnerUp)}`
+              : "Second place —"
+          }
         />
         <StatCard
           label="League size"
@@ -223,7 +218,7 @@ export function SeasonPage() {
                     {row.championship
                       ? "Champion"
                       : row.runnerUp
-                        ? "Runner-up"
+                        ? "Second place"
                         : row.playoffAppearance
                           ? "Playoffs"
                           : "—"}
@@ -251,10 +246,7 @@ export function SeasonPage() {
       </section>
 
       <section className="space-y-4">
-        <SectionHeader
-          title="Playoff bracket"
-          description="Round-based view from Sleeper bracket data. Unusual formats stay as listed rounds — no invented tree."
-        />
+        <SectionHeader title="Playoff bracket" />
         {!data.bracket.available ? (
           <EmptyState
             title="Bracket unavailable"
@@ -334,7 +326,7 @@ export function SeasonPage() {
       <section className="space-y-3">
         <h3 className="font-display text-lg font-semibold">Major season records</h3>
         {data.notables.length === 0 ? (
-          <p className="text-sm text-(--text-secondary)">No countable notable games.</p>
+          <p className="text-sm text-(--text-secondary)">No notable games.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {data.notables.map((item) => (
