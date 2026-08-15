@@ -11,6 +11,7 @@ import type { RecordPreview, RivalryPreview } from "./overview";
 export type ManagerProfileCareer = {
   seasons: number;
   games: number;
+  /** Regular-season H2H — same numbers as members / overview H2H. */
   wins: number;
   losses: number;
   ties: number;
@@ -19,8 +20,10 @@ export type ManagerProfileCareer = {
   playoff: RecordPreview;
   playoffWinningPercentage: number | null;
   playoffAppearances: number;
-  /** Seasons participated minus playoff appearances. */
+  /** Primary seasons with a playoff field where this manager was not on the championship path. */
   missedPlayoffs: number;
+  /** Extra weekly games vs league median; null when this league never used median. */
+  medianRecord: RecordPreview | null;
   championships: number;
   runnerUpFinishes: number;
   pointsFor: number;

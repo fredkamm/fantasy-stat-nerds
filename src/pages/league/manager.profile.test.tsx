@@ -72,6 +72,7 @@ const profilePayload = {
     playoffWinningPercentage: null,
     playoffAppearances: 1,
     missedPlayoffs: 0,
+    medianRecord: null,
     championships: 1,
     runnerUpFinishes: 0,
     pointsFor: 120,

@@ -12,6 +12,7 @@ import { Tabs } from "../../components/ui/Tabs";
 import { DiscoveryApiError, fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { PortfolioApiError, fetchUserPortfolio } from "../../lib/api/portfolio";
 import { initials } from "../../lib/format/managerLabel";
+import { rememberFocusUserId } from "../../lib/discovery/focusUser";
 
 type ProfileTab = "leagues" | "portfolio";
 
@@ -87,6 +88,10 @@ function UserProfileLoaded({ userId }: { userId: string }) {
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    rememberFocusUserId(userId);
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;

@@ -10,13 +10,15 @@ import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain
 import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import {
   computeAllHeadToHeads,
-  computeLeagueAggregateStats,
-  computeManagerCareerStats,
+  computeLeagueManagerSheets,
   computeManagerSeasonStats,
-  computeMedianWins,
+  leagueMedianEnabled as medianFlagOn,
 } from "../analytics";
+import { includeInMemberDirectory } from "../../shared/domain/membership";
+import { emptyRecord } from "../../shared/domain/stats";
 import type { SleeperClient } from "../sleeper/client";
 import { assembleLeagueAnalyticsContext } from "./assembleContext";
+import { leagueSheetInputFrom } from "./sheetInput";
 
 /**
  * Assemble league overview + member directory with career analytics.
@@ -29,11 +31,10 @@ export async function buildLeagueOverview(
   const ctx = await assembleLeagueAnalyticsContext(client, requestedLeagueId, options);
   const { membership, allMatchups, winnersBracketBySeason, league: leagueCard } = ctx;
 
-  const aggregates = computeLeagueAggregateStats(allMatchups, {
-    winnersBracketBySeason,
-  });
+  const sheets = computeLeagueManagerSheets(leagueSheetInputFrom(ctx));
   const countableGames = allMatchups.filter((m) => m.countsAsGame).length;
   const analyticsAvailable = countableGames > 0;
+  const leagueMedianEnabled = medianFlagOn(ctx.leagueAverageMatchBySeason);
 
   const labelFor = (managerId: string) => {
     const manager = membership?.managers.find((m) => m.managerId === managerId);
@@ -44,8 +45,17 @@ export async function buildLeagueOverview(
   };
 
   const currentManagerIds = membership?.currentManagerIds ?? [];
-  const tenureByManager: Record<string, { seasons: number; playoffAppearances: number }> =
-    {};
+
+  const championshipsByManager: Record<string, number> = {};
+  const runnerUpsByManager: Record<string, number> = {};
+  const championshipSeasonsByManager: Record<string, string[]> = {};
+  const runnerUpSeasonsByManager: Record<string, string[]> = {};
+  for (const [managerId, sheet] of sheets) {
+    championshipsByManager[managerId] = sheet.championships;
+    runnerUpsByManager[managerId] = sheet.runnerUpFinishes;
+    championshipSeasonsByManager[managerId] = sheet.championshipSeasons;
+    runnerUpSeasonsByManager[managerId] = sheet.runnerUpSeasons;
+  }
 
   const finishBoard = (
     map: Record<string, number>,
@@ -57,8 +67,8 @@ export async function buildLeagueOverview(
       .map(([managerId, value]) => ({
         managerId,
         value,
-        championships: aggregates.championshipsByManager[managerId] ?? 0,
-        runnerUpFinishes: aggregates.runnerUpsByManager[managerId] ?? 0,
+        championships: championshipsByManager[managerId] ?? 0,
+        runnerUpFinishes: runnerUpsByManager[managerId] ?? 0,
         seasons: [...(seasonsByManager[managerId] ?? [])].sort((a, b) =>
           b.localeCompare(a),
         ),
@@ -95,39 +105,19 @@ export async function buildLeagueOverview(
     "runnerUp",
   );
 
-  const managers: DirectoryManagerCard[] = (membership?.managers ?? []).map((manager) => {
-    const career = computeManagerCareerStats(allMatchups, manager.managerId);
+  const managers: DirectoryManagerCard[] = (membership?.managers ?? [])
+    .filter((manager) =>
+      includeInMemberDirectory({
+        membershipStatus: manager.membershipStatus,
+        primarySeasons: manager.primarySeasons,
+      }),
+    )
+    .map((manager) => {
+    const sheet = sheets.get(manager.managerId);
     const tipSnapshot =
       manager.seasons.find((s) => s.leagueSeasonId === requestedLeagueId) ??
       manager.seasons[manager.seasons.length - 1] ??
       null;
-
-    let seasonsParticipated = 0;
-    let playoffAppearances = 0;
-    for (const seasonSummary of ctx.seasons) {
-      const seasonMatchups = allMatchups.filter(
-        (m) => m.leagueSeasonId === seasonSummary.leagueSeasonId,
-      );
-      const participated = seasonMatchups.some(
-        (m) =>
-          m.home?.managerId === manager.managerId ||
-          m.away?.managerId === manager.managerId,
-      );
-      const snapshot = manager.seasons.find(
-        (s) => s.leagueSeasonId === seasonSummary.leagueSeasonId,
-      );
-      if (!participated && !snapshot) continue;
-      seasonsParticipated += 1;
-      const stats = computeManagerSeasonStats(seasonMatchups, manager.managerId, {
-        winnersBracket: winnersBracketBySeason.get(seasonSummary.leagueSeasonId),
-      });
-      if (stats.playoffAppearance) playoffAppearances += 1;
-    }
-
-    tenureByManager[manager.managerId] = {
-      seasons: seasonsParticipated,
-      playoffAppearances,
-    };
 
     return {
       managerId: manager.managerId,
@@ -137,49 +127,41 @@ export async function buildLeagueOverview(
       teamName: tipSnapshot?.teamName ?? null,
       membershipStatus: manager.membershipStatus,
       seasons: manager.primarySeasons,
-      careerRecord: {
-        wins: career.wins,
-        losses: career.losses,
-        ties: career.ties,
-      },
-      playoffRecord: {
-        wins: career.playoff.wins,
-        losses: career.playoff.losses,
-        ties: career.playoff.ties,
-      },
-      missedPlayoffs: Math.max(0, seasonsParticipated - playoffAppearances),
-      championships: aggregates.championshipsByManager[manager.managerId] ?? 0,
+      careerRecord: sheet?.h2h ?? emptyRecord(),
+      medianRecord: sheet?.median ?? null,
+      playoffRecord: sheet?.playoff ?? emptyRecord(),
+      missedPlayoffs: sheet?.missedPlayoffs ?? 0,
+      championships: sheet?.championships ?? 0,
       coOwnerSeasons: manager.coOwnerSeasons,
     };
   });
 
   const currentWinsBoard = (
-    map: Record<string, number>,
-    seasonsFor: (managerId: string) => number = (managerId) =>
-      tenureByManager[managerId]?.seasons ?? 0,
+    valueFor: (managerId: string) => number,
+    recordFor: (managerId: string) => { wins: number; losses: number; ties: number },
+    seasonsFor: (managerId: string) => number,
   ): WinsLeaderboardEntry[] =>
     currentManagerIds
-      .map((managerId) => ({
-        managerId,
-        value: map[managerId] ?? 0,
-        seasons: seasonsFor(managerId),
-        playoffAppearances: tenureByManager[managerId]?.playoffAppearances ?? 0,
-        ...labelFor(managerId),
-      }))
+      .map((managerId) => {
+        const sheet = sheets.get(managerId);
+        return {
+          managerId,
+          value: valueFor(managerId),
+          record: recordFor(managerId),
+          seasons: seasonsFor(managerId),
+          playoffAppearances: sheet?.playoffAppearances ?? 0,
+          ...labelFor(managerId),
+        };
+      })
       .sort((a, b) => b.value - a.value || a.managerId.localeCompare(b.managerId));
-
-  const leagueMedianEnabled = [...ctx.leagueAverageMatchBySeason.values()].some(Boolean);
-  const medianRecord = leagueMedianEnabled
-    ? computeMedianWins(allMatchups, ctx.leagueAverageMatchBySeason)
-    : { wins: {}, seasons: {} };
 
   return {
     league: leagueCard,
     seasonsTracked: ctx.seasons.length,
     currentSeasonStatus: leagueCard.status,
     membershipCounts: {
-      current: membership?.currentManagerIds.length ?? 0,
-      former: membership?.formerManagerIds.length ?? 0,
+      current: managers.filter((m) => m.membershipStatus === "current").length,
+      former: managers.filter((m) => m.membershipStatus === "former").length,
     },
     totalHistoricalMatchups: countableGames,
     playoffHistory: {
@@ -189,23 +171,30 @@ export async function buildLeagueOverview(
     latestChampion,
     latestRunnerUp,
     leaderboards: {
-      championships: finishBoard(
-        aggregates.championshipsByManager,
-        aggregates.championshipSeasonsByManager,
+      championships: finishBoard(championshipsByManager, championshipSeasonsByManager),
+      runnerUps: finishBoard(runnerUpsByManager, runnerUpSeasonsByManager),
+      careerWins: currentWinsBoard(
+        (id) => sheets.get(id)?.h2h.wins ?? 0,
+        (id) => sheets.get(id)?.h2h ?? emptyRecord(),
+        (id) => sheets.get(id)?.seasonsParticipated ?? 0,
       ),
-      runnerUps: finishBoard(
-        aggregates.runnerUpsByManager,
-        aggregates.runnerUpSeasonsByManager,
-      ),
-      careerWins: currentWinsBoard(aggregates.careerWinsByManager),
       medianWins: leagueMedianEnabled
         ? currentWinsBoard(
-            medianRecord.wins,
-            (managerId) => medianRecord.seasons[managerId] ?? 0,
+            (id) => sheets.get(id)?.median?.wins ?? 0,
+            (id) => sheets.get(id)?.median ?? emptyRecord(),
+            (id) => sheets.get(id)?.medianSeasons ?? 0,
           )
         : [],
-      playoffWins: currentWinsBoard(aggregates.playoffWinsByManager),
-      playoffLosses: currentWinsBoard(aggregates.playoffLossesByManager),
+      playoffWins: currentWinsBoard(
+        (id) => sheets.get(id)?.playoff.wins ?? 0,
+        (id) => sheets.get(id)?.playoff ?? emptyRecord(),
+        (id) => sheets.get(id)?.seasonsParticipated ?? 0,
+      ),
+      playoffLosses: currentWinsBoard(
+        (id) => sheets.get(id)?.playoff.losses ?? 0,
+        (id) => sheets.get(id)?.playoff ?? emptyRecord(),
+        (id) => sheets.get(id)?.seasonsParticipated ?? 0,
+      ),
     },
     leagueMedianEnabled,
     topRivalries: rivalries,

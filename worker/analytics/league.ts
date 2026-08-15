@@ -2,18 +2,44 @@ import { available } from "../../shared/domain/availability";
 import type { LeagueAggregateStats } from "../../shared/domain/stats";
 import { winningPercentage } from "../../shared/domain/stats";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
-import { computeManagerCareerStats } from "./manager";
-import { computeManagerSeasonStats } from "./season";
 import { iterCountableSides } from "./sides";
+import {
+  computeLeagueManagerSheets,
+  type LeagueSheetManager,
+  type LeagueSheetSeason,
+} from "./statSheet";
 
 export function computeLeagueAggregateStats(
   matchups: NormalizedMatchup[],
-  options?: { winnersBracketBySeason?: Map<string, PlayoffBracketMatch[]> },
+  options?: {
+    winnersBracketBySeason?: Map<string, PlayoffBracketMatch[]>;
+    leagueAverageMatchBySeason?: ReadonlyMap<string, boolean>;
+    leagueSeasons?: LeagueSheetSeason[];
+    managers?: LeagueSheetManager[];
+  },
 ): LeagueAggregateStats {
   const managerIds = new Set<string>();
   for (const side of iterCountableSides(matchups)) {
     if (side.entry.managerId) managerIds.add(side.entry.managerId);
   }
+  for (const manager of options?.managers ?? []) {
+    managerIds.add(manager.managerId);
+  }
+
+  const seasons =
+    options?.leagueSeasons ??
+    uniqueSeasons(matchups, options?.winnersBracketBySeason);
+  const managers: LeagueSheetManager[] =
+    options?.managers ??
+    [...managerIds].map((managerId) => ({ managerId, snapshots: [] }));
+
+  const sheets = computeLeagueManagerSheets({
+    matchups,
+    leagueSeasons: seasons,
+    winnersBracketBySeason: options?.winnersBracketBySeason ?? new Map(),
+    leagueAverageMatchBySeason: options?.leagueAverageMatchBySeason ?? new Map(),
+    managers,
+  });
 
   const championshipsByManager: Record<string, number> = {};
   const runnerUpsByManager: Record<string, number> = {};
@@ -25,49 +51,22 @@ export function computeLeagueAggregateStats(
   const playoffWinPercentageByManager: Record<string, number | null> = {};
 
   for (const managerId of managerIds) {
-    const career = computeManagerCareerStats(matchups, managerId);
-    careerWinsByManager[managerId] = career.wins;
-    playoffWinsByManager[managerId] = career.playoff.wins;
-    playoffLossesByManager[managerId] = career.playoff.losses;
-    playoffWinPercentageByManager[managerId] = winningPercentage(career.playoff);
-    championshipsByManager[managerId] = 0;
-    runnerUpsByManager[managerId] = 0;
-    championshipSeasonsByManager[managerId] = [];
-    runnerUpSeasonsByManager[managerId] = [];
-  }
-
-  // Championship / runner-up counts by season tip brackets when provided.
-  if (options?.winnersBracketBySeason) {
-    for (const [leagueSeasonId, bracket] of options.winnersBracketBySeason) {
-      const seasonMatchups = matchups.filter((m) => m.leagueSeasonId === leagueSeasonId);
-      const seasonYear = seasonMatchups[0]?.season ?? null;
-      for (const managerId of managerIds) {
-        const seasonStats = computeManagerSeasonStats(seasonMatchups, managerId, {
-          winnersBracket: bracket,
-        });
-        if (seasonStats.championship) {
-          championshipsByManager[managerId] =
-            (championshipsByManager[managerId] ?? 0) + 1;
-          if (seasonYear) {
-            (championshipSeasonsByManager[managerId] ??= []).push(seasonYear);
-          }
-        }
-        if (seasonStats.runnerUp) {
-          runnerUpsByManager[managerId] = (runnerUpsByManager[managerId] ?? 0) + 1;
-          if (seasonYear) {
-            (runnerUpSeasonsByManager[managerId] ??= []).push(seasonYear);
-          }
-        }
-      }
-    }
+    const sheet = sheets.get(managerId);
+    championshipsByManager[managerId] = sheet?.championships ?? 0;
+    runnerUpsByManager[managerId] = sheet?.runnerUpFinishes ?? 0;
+    championshipSeasonsByManager[managerId] = sheet?.championshipSeasons ?? [];
+    runnerUpSeasonsByManager[managerId] = sheet?.runnerUpSeasons ?? [];
+    careerWinsByManager[managerId] = sheet?.h2h.wins ?? 0;
+    playoffWinsByManager[managerId] = sheet?.playoff.wins ?? 0;
+    playoffLossesByManager[managerId] = sheet?.playoff.losses ?? 0;
+    playoffWinPercentageByManager[managerId] = sheet
+      ? winningPercentage(sheet.playoff)
+      : null;
   }
 
   let highestSingleGameScore: LeagueAggregateStats["highestSingleGameScore"] = null;
   for (const side of iterCountableSides(matchups)) {
-    if (
-      !highestSingleGameScore ||
-      side.score > highestSingleGameScore.score
-    ) {
+    if (!highestSingleGameScore || side.score > highestSingleGameScore.score) {
       highestSingleGameScore = {
         managerId: side.entry.managerId,
         score: side.score,
@@ -89,4 +88,27 @@ export function computeLeagueAggregateStats(
     highestSingleGameScore,
     availability: available(),
   };
+}
+
+function uniqueSeasons(
+  matchups: NormalizedMatchup[],
+  winnersBracketBySeason?: Map<string, PlayoffBracketMatch[]>,
+): LeagueSheetSeason[] {
+  const seasons = new Map<string, LeagueSheetSeason>();
+  for (const matchup of matchups) {
+    if (!seasons.has(matchup.leagueSeasonId)) {
+      seasons.set(matchup.leagueSeasonId, {
+        leagueSeasonId: matchup.leagueSeasonId,
+        season: matchup.season,
+      });
+    }
+  }
+  if (winnersBracketBySeason) {
+    for (const leagueSeasonId of winnersBracketBySeason.keys()) {
+      if (!seasons.has(leagueSeasonId)) {
+        seasons.set(leagueSeasonId, { leagueSeasonId, season: null });
+      }
+    }
+  }
+  return [...seasons.values()];
 }

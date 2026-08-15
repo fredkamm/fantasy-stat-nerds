@@ -14,13 +14,13 @@ import { winningPercentage } from "../../shared/domain/stats";
 import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import {
   computeAllHeadToHeads,
-  computeLeagueAggregateStats,
-  computeManagerCareerStats,
+  computeLeagueManagerSheets,
   computeManagerSeasonStats,
 } from "../analytics";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
 import { assembleLeagueAnalyticsContext } from "./assembleContext";
+import { leagueSheetInputFrom } from "./sheetInput";
 
 export class ManagerNotInLeagueError extends Error {
   constructor(managerId: string, leagueId: string) {
@@ -46,14 +46,13 @@ export async function buildManagerProfile(
     throw new ManagerNotInLeagueError(managerId, leagueId);
   }
 
-  const career = computeManagerCareerStats(ctx.allMatchups, managerId);
-  const aggregates = computeLeagueAggregateStats(ctx.allMatchups, {
-    winnersBracketBySeason: ctx.winnersBracketBySeason,
-  });
+  const sheets = computeLeagueManagerSheets(leagueSheetInputFrom(ctx));
+  const sheet = sheets.get(managerId);
+  if (!sheet) {
+    throw new ManagerNotInLeagueError(managerId, leagueId);
+  }
 
   const seasonHistory: ManagerSeasonRow[] = [];
-  let playoffAppearances = 0;
-  let runnerUpFinishes = 0;
 
   for (const seasonSummary of ctx.seasons) {
     const seasonMatchups = ctx.allMatchups.filter(
@@ -69,9 +68,8 @@ export async function buildManagerProfile(
 
     const stats = computeManagerSeasonStats(seasonMatchups, managerId, {
       winnersBracket: ctx.winnersBracketBySeason.get(seasonSummary.leagueSeasonId),
+      rosterSlotId: snapshot?.rosterSlotId,
     });
-    if (stats.playoffAppearance) playoffAppearances += 1;
-    if (stats.runnerUp) runnerUpFinishes += 1;
 
     seasonHistory.push({
       season: seasonSummary.season,
@@ -118,7 +116,7 @@ export async function buildManagerProfile(
     return other?.currentDisplayName ?? null;
   });
 
-  const championships = aggregates.championshipsByManager[managerId] ?? 0;
+  const championships = sheet.championships;
   const mostRosteredPlayers = buildMostRosteredPlayers(
     managerId,
     ctx.rostersBySeason,
@@ -142,20 +140,21 @@ export async function buildManagerProfile(
     nameHistory: manager.seasons,
     career: {
       seasons: manager.primarySeasons.length,
-      games: career.games,
-      wins: career.wins,
-      losses: career.losses,
-      ties: career.ties,
-      winningPercentage: career.winningPercentage,
-      regularSeason: career.regularSeason,
-      playoff: career.playoff,
-      playoffWinningPercentage: winningPercentage(career.playoff),
-      playoffAppearances,
-      missedPlayoffs: Math.max(0, seasonHistory.length - playoffAppearances),
+      games: sheet.h2h.wins + sheet.h2h.losses + sheet.h2h.ties,
+      wins: sheet.h2h.wins,
+      losses: sheet.h2h.losses,
+      ties: sheet.h2h.ties,
+      winningPercentage: winningPercentage(sheet.h2h),
+      regularSeason: sheet.h2h,
+      playoff: sheet.playoff,
+      playoffWinningPercentage: winningPercentage(sheet.playoff),
+      playoffAppearances: sheet.playoffAppearances,
+      missedPlayoffs: sheet.missedPlayoffs,
+      medianRecord: sheet.median,
       championships,
-      runnerUpFinishes,
-      pointsFor: career.pointsFor,
-      pointsPerGame: career.pointsPerGame,
+      runnerUpFinishes: sheet.runnerUpFinishes,
+      pointsFor: sheet.career.pointsFor,
+      pointsPerGame: sheet.career.pointsPerGame,
     },
     seasonHistory,
     currentRoster,

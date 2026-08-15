@@ -20,7 +20,7 @@ import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain
 import { winningPercentage } from "../../shared/domain/stats";
 import {
   computeHeadToHead,
-  computeManagerCareerStats,
+  computeLeagueManagerSheets,
   computeManagerSeasonStats,
   computeNotableMatchups,
   findChampionshipGame,
@@ -30,6 +30,7 @@ import {
   assembleLeagueAnalyticsContext,
   type LeagueAnalyticsContext,
 } from "./assembleContext";
+import { leagueSheetInputFrom } from "./sheetInput";
 
 /** Minimum countable playoff-stage games for sample disclosure. */
 export const PLAYOFF_SAMPLE_MINIMUM = 3;
@@ -237,46 +238,18 @@ function buildPlayoffLeaderboard(
   ctx: LeagueAnalyticsContext,
   labelFor: LabelFn,
 ): PlayoffLeaderboardRow[] {
-  const managers = ctx.membership?.managers ?? [];
+  const sheets = computeLeagueManagerSheets(leagueSheetInputFrom(ctx));
   const rows: PlayoffLeaderboardRow[] = [];
 
-  for (const manager of managers) {
-    const career = computeManagerCareerStats(ctx.allMatchups, manager.managerId);
-    let seasonsParticipated = 0;
-    let playoffAppearances = 0;
-    let championships = 0;
-    let runnerUpFinishes = 0;
-
-    for (const season of ctx.seasons) {
-      const seasonMatchups = ctx.allMatchups.filter(
-        (m) => m.leagueSeasonId === season.leagueSeasonId,
-      );
-      const participated = seasonMatchups.some(
-        (m) =>
-          m.home?.managerId === manager.managerId ||
-          m.away?.managerId === manager.managerId,
-      );
-      const snapshot = manager.seasons.find(
-        (s) => s.leagueSeasonId === season.leagueSeasonId,
-      );
-      if (!participated && !snapshot) continue;
-      seasonsParticipated += 1;
-
-      const stats = computeManagerSeasonStats(seasonMatchups, manager.managerId, {
-        winnersBracket: ctx.winnersBracketBySeason.get(season.leagueSeasonId),
-      });
-      if (stats.playoffAppearance) playoffAppearances += 1;
-      if (stats.championship) championships += 1;
-      if (stats.runnerUp) runnerUpFinishes += 1;
-    }
-
-    const playoffGames =
-      career.playoff.wins + career.playoff.losses + career.playoff.ties;
+  for (const manager of ctx.membership?.managers ?? []) {
+    const sheet = sheets.get(manager.managerId);
+    if (!sheet) continue;
+    const playoffGames = sheet.playoff.wins + sheet.playoff.losses + sheet.playoff.ties;
     if (
-      playoffAppearances === 0 &&
+      sheet.playoffAppearances === 0 &&
       playoffGames === 0 &&
-      championships === 0 &&
-      runnerUpFinishes === 0
+      sheet.championships === 0 &&
+      sheet.runnerUpFinishes === 0
     ) {
       continue;
     }
@@ -285,16 +258,18 @@ function buildPlayoffLeaderboard(
       manager: managerRef(manager.managerId, labelFor, {
         teamName: null,
       }),
-      playoffAppearances,
+      playoffAppearances: sheet.playoffAppearances,
       playoffAppearancePercentage:
-        seasonsParticipated > 0 ? playoffAppearances / seasonsParticipated : null,
+        sheet.seasonsParticipated > 0
+          ? sheet.playoffAppearances / sheet.seasonsParticipated
+          : null,
       playoffGames,
-      playoffWins: career.playoff.wins,
-      playoffLosses: career.playoff.losses,
-      playoffTies: career.playoff.ties,
-      playoffWinningPercentage: winningPercentage(career.playoff),
-      championships,
-      runnerUpFinishes,
+      playoffWins: sheet.playoff.wins,
+      playoffLosses: sheet.playoff.losses,
+      playoffTies: sheet.playoff.ties,
+      playoffWinningPercentage: winningPercentage(sheet.playoff),
+      championships: sheet.championships,
+      runnerUpFinishes: sheet.runnerUpFinishes,
       sampleMet: playoffGames >= PLAYOFF_SAMPLE_MINIMUM,
     });
   }

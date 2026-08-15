@@ -207,18 +207,16 @@ function ManagerProfileLoaded({
         <SectionHeader title="Career in this league" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
-            label="Record"
-            value={formatRecord({
-              wins: data.career.wins,
-              losses: data.career.losses,
-              ties: data.career.ties,
-            })}
-            detail={`${data.career.games} games · ${formatPct(data.career.winningPercentage)}`}
-          />
-          <StatCard
-            label="Regular season"
+            label="H2H"
             value={formatRecord(data.career.regularSeason)}
+            detail={`${data.career.regularSeason.wins + data.career.regularSeason.losses + data.career.regularSeason.ties} games · ${formatPct(data.career.winningPercentage)}`}
           />
+          {data.career.medianRecord ? (
+            <StatCard
+              label="Median"
+              value={formatRecord(data.career.medianRecord)}
+            />
+          ) : null}
           <StatCard
             label="Playoffs"
             value={formatRecord(data.career.playoff)}

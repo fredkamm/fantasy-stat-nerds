@@ -126,6 +126,11 @@ describe("buildLeagueOverview", () => {
     expect(result.leaderboards.runnerUps[0]?.seasons).toEqual(["2024"]);
     expect(result.leaderboards.careerWins[0]?.managerId).toBe("mike");
     expect(result.leaderboards.careerWins[0]?.value).toBe(1);
+    expect(result.leaderboards.careerWins[0]?.record).toEqual({
+      wins: 1,
+      losses: 0,
+      ties: 0,
+    });
     expect(result.leaderboards.careerWins[0]?.seasons).toBe(1);
     expect(result.leaderboards.playoffWins[0]?.playoffAppearances).toBe(1);
     expect(result.leagueMedianEnabled).toBe(false);
@@ -137,7 +142,10 @@ describe("buildLeagueOverview", () => {
     const mike = result.managers.find((m) => m.managerId === "mike");
     expect(mike?.membershipStatus).toBe("current");
     expect(mike?.careerRecord).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(mike?.medianRecord).toBeNull();
     expect(mike?.championships).toBe(1);
+    expect(mike?.missedPlayoffs).toBe(0);
+    expect(result.managers.find((m) => m.managerId === "tony")?.missedPlayoffs).toBe(0);
     expect(mike?.avatarUrl).toContain("av1");
     expect(mike?.teamName).toBe("Mike FC");
   });
@@ -336,8 +344,19 @@ describe("buildLeagueOverview", () => {
     expect(result.leagueMedianEnabled).toBe(true);
     expect(mikeH2h?.seasons).toBe(2);
     expect(mikeMedian?.value).toBe(1);
+    expect(mikeMedian?.record).toEqual({ wins: 1, losses: 0, ties: 0 });
     expect(mikeMedian?.seasons).toBe(1);
     expect(tonyMedian?.value).toBe(0);
     expect(tonyMedian?.seasons).toBe(1);
+    expect(result.managers.find((m) => m.managerId === "mike")?.medianRecord).toEqual({
+      wins: 1,
+      losses: 0,
+      ties: 0,
+    });
+    expect(result.managers.find((m) => m.managerId === "tony")?.medianRecord).toEqual({
+      wins: 0,
+      losses: 1,
+      ties: 0,
+    });
   });
 });

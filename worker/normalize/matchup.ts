@@ -13,6 +13,7 @@ import type {
 } from "../sleeper/schemas/matchup";
 import { asStringArray } from "./helpers";
 import { readSettingsNumber } from "../history/bounds";
+import { sleeperPoints } from "./points";
 import { bracketMatchKey, championshipPathMatchKeys } from "./bracketPath";
 
 export type RosterOwnerLookup = ReadonlyMap<RosterSlotId, ManagerId | null>;
@@ -228,9 +229,10 @@ function outcomeFor(home: MatchupEntry, away: MatchupEntry): NormalizedMatchup["
   if (home.points.kind !== "value" || away.points.kind !== "value") {
     return "unavailable";
   }
-  // Full precision — no rounding before compare.
-  if (home.points.value > away.points.value) return "win";
-  if (home.points.value < away.points.value) return "loss";
+  const homeScore = sleeperPoints(home.points.value);
+  const awayScore = sleeperPoints(away.points.value);
+  if (homeScore > awayScore) return "win";
+  if (homeScore < awayScore) return "loss";
   return "tie";
 }
 

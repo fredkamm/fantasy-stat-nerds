@@ -74,3 +74,14 @@ export type LeagueMembershipResolution = {
   vacantRosters: VacantRoster[];
   warnings: string[];
 };
+
+/** Alumni who were only co-owners never owned a team — omit them from the directory. */
+export function includeInMemberDirectory(manager: {
+  membershipStatus: MembershipStatus;
+  primarySeasons: readonly string[];
+}): boolean {
+  if (manager.membershipStatus === "former") {
+    return manager.primarySeasons.length > 0;
+  }
+  return true;
+}

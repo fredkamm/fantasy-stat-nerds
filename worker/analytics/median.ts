@@ -1,7 +1,10 @@
 import type { NormalizedMatchup } from "../../shared/domain/matchup";
+import { sleeperPoints } from "../normalize/points";
 
 export type MedianRecord = {
   wins: Record<string, number>;
+  losses: Record<string, number>;
+  ties: Record<string, number>;
   /** Seasons with at least one regular-season week scored against the median. */
   seasons: Record<string, number>;
 };
@@ -20,7 +23,8 @@ export function medianOf(values: number[]): number | null {
 }
 
 /**
- * Extra regular-season wins vs the weekly league median.
+ * Extra regular-season result vs the weekly league median.
+ * Every scored roster counts in the field (byes and unpaired sides included).
  * Seasons without `league_average_match` contribute nothing.
  */
 export function computeMedianWins(
@@ -28,39 +32,62 @@ export function computeMedianWins(
   leagueAverageMatchBySeason: ReadonlyMap<string, boolean>,
 ): MedianRecord {
   const wins: Record<string, number> = {};
+  const losses: Record<string, number> = {};
+  const ties: Record<string, number> = {};
   const seasonIds = new Map<string, Set<string>>();
-  const weeks = new Map<string, { leagueSeasonId: string; scores: Map<string, number> }>();
+  const weeks = new Map<
+    string,
+    {
+      leagueSeasonId: string;
+      skip: boolean;
+      scores: Map<number, { points: number; managerId: string | null }>;
+    }
+  >();
 
   for (const matchup of matchups) {
     if (!leagueAverageMatchBySeason.get(matchup.leagueSeasonId)) continue;
-    if (matchup.stage !== "regular" || !matchup.countsAsGame) continue;
-    if (!matchup.home || !matchup.away) continue;
-    if (matchup.home.points.kind !== "value" || matchup.away.points.kind !== "value") continue;
 
     const key = `${matchup.leagueSeasonId}|${matchup.week}`;
     const week = weeks.get(key) ?? {
       leagueSeasonId: matchup.leagueSeasonId,
-      scores: new Map<string, number>(),
+      skip: false,
+      scores: new Map(),
     };
-    if (matchup.home.managerId) {
-      week.scores.set(matchup.home.managerId, matchup.home.points.value);
+
+    if (matchup.stage === "playoffs" || matchup.stage === "consolation") {
+      week.skip = true;
+      weeks.set(key, week);
+      continue;
     }
-    if (matchup.away.managerId) {
-      week.scores.set(matchup.away.managerId, matchup.away.points.value);
+    if (matchup.stage !== "regular") {
+      weeks.set(key, week);
+      continue;
     }
+
+    addMedianSide(week.scores, matchup.home);
+    addMedianSide(week.scores, matchup.away);
     weeks.set(key, week);
   }
 
   for (const week of weeks.values()) {
-    const median = medianOf([...week.scores.values()]);
+    if (week.skip || week.scores.size === 0) continue;
+    const median = medianOf([...week.scores.values()].map((row) => row.points));
     if (median == null) continue;
-    for (const [managerId, score] of week.scores) {
-      if (score > median) {
-        wins[managerId] = (wins[managerId] ?? 0) + 1;
+    const medianScore = sleeperPoints(median);
+
+    for (const row of week.scores.values()) {
+      if (!row.managerId) continue;
+      const score = sleeperPoints(row.points);
+      if (score > medianScore) {
+        wins[row.managerId] = (wins[row.managerId] ?? 0) + 1;
+      } else if (score < medianScore) {
+        losses[row.managerId] = (losses[row.managerId] ?? 0) + 1;
+      } else {
+        ties[row.managerId] = (ties[row.managerId] ?? 0) + 1;
       }
-      const seasons = seasonIds.get(managerId) ?? new Set<string>();
+      const seasons = seasonIds.get(row.managerId) ?? new Set<string>();
       seasons.add(week.leagueSeasonId);
-      seasonIds.set(managerId, seasons);
+      seasonIds.set(row.managerId, seasons);
     }
   }
 
@@ -69,5 +96,16 @@ export function computeMedianWins(
     seasons[managerId] = ids.size;
   }
 
-  return { wins, seasons };
+  return { wins, losses, ties, seasons };
+}
+
+function addMedianSide(
+  scores: Map<number, { points: number; managerId: string | null }>,
+  side: NormalizedMatchup["home"],
+): void {
+  if (!side || side.points.kind !== "value") return;
+  scores.set(side.rosterSlotId, {
+    points: side.points.value,
+    managerId: side.managerId,
+  });
 }

@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Flag, Medal, Scale, Swords, TrendingDown, Trophy } from "lucide-react";
-import type { FinishLeaderboardEntry, LeagueOverviewResponse } from "../../../shared/api/overview";
+import type {
+  FinishLeaderboardEntry,
+  LeagueOverviewResponse,
+  WinsLeaderboardEntry,
+} from "../../../shared/api/overview";
+import { formatRecord } from "../../lib/format/record";
 import { formatSeasonSpan } from "../../lib/format/seasons";
 import { SectionHeader } from "../ui/SectionHeader";
 import { FinishHighlight } from "./FinishHighlight";
@@ -112,10 +117,9 @@ export function LeagueOverviewContent({
             title="H2H wins"
             icon={Swords}
             iconTone="accent"
-            rows={overview.leaderboards.careerWins.map((entry) => ({
-              ...entry,
-              detail: countLabel(entry.seasons, "season"),
-            }))}
+            rows={winsRows(overview.leaderboards.careerWins, (entry) =>
+              countLabel(entry.seasons, "season"),
+            )}
             empty="No wins yet."
             valueClass="text-(--accent)"
           />
@@ -125,10 +129,9 @@ export function LeagueOverviewContent({
               title="Median wins"
               icon={Scale}
               iconTone="accent"
-              rows={overview.leaderboards.medianWins.map((entry) => ({
-                ...entry,
-                detail: countLabel(entry.seasons, "median season"),
-              }))}
+              rows={winsRows(overview.leaderboards.medianWins, (entry) =>
+                countLabel(entry.seasons, "median season"),
+              )}
               empty="No median wins yet."
               valueClass="text-(--accent)"
             />
@@ -144,10 +147,9 @@ export function LeagueOverviewContent({
             title="Playoff wins"
             icon={Flag}
             iconTone="success"
-            rows={overview.leaderboards.playoffWins.map((entry) => ({
-              ...entry,
-              detail: countLabel(entry.playoffAppearances, "appearance"),
-            }))}
+            rows={winsRows(overview.leaderboards.playoffWins, (entry) =>
+              countLabel(entry.playoffAppearances, "appearance"),
+            )}
             empty="No playoff wins yet."
             valueClass="text-(--success)"
           />
@@ -156,10 +158,9 @@ export function LeagueOverviewContent({
             title="Playoff losses"
             icon={TrendingDown}
             iconTone="danger"
-            rows={overview.leaderboards.playoffLosses.map((entry) => ({
-              ...entry,
-              detail: countLabel(entry.playoffAppearances, "appearance"),
-            }))}
+            rows={winsRows(overview.leaderboards.playoffLosses, (entry) =>
+              countLabel(entry.playoffAppearances, "appearance"),
+            )}
             empty="No playoff losses yet."
             valueClass="text-(--danger)"
           />
@@ -171,6 +172,17 @@ export function LeagueOverviewContent({
 
 function countLabel(n: number, singular: string, plural = `${singular}s`): string {
   return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
+}
+
+function winsRows(
+  entries: WinsLeaderboardEntry[],
+  detail: (entry: WinsLeaderboardEntry) => string,
+) {
+  return entries.map((entry) => ({
+    ...entry,
+    display: formatRecord(entry.record),
+    detail: detail(entry),
+  }));
 }
 
 function finishRows(entries: FinishLeaderboardEntry[]) {

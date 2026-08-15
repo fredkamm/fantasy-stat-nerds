@@ -156,6 +156,8 @@ describe("buildManagerProfile", () => {
     expect(result.membershipStatus).toBe("current");
     expect(result.championships).toBe(1);
     expect(result.career.wins).toBe(1);
+    expect(result.career.regularSeason).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(result.career.medianRecord).toBeNull();
     expect(result.career.championships).toBe(1);
     expect(result.career.runnerUpFinishes).toBe(0);
     expect(result.seasonHistory[0]?.championship).toBe(true);

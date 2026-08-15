@@ -120,6 +120,7 @@ export type LeagueAggregateStats = {
   runnerUpsByManager: Record<string, number>;
   championshipSeasonsByManager: Record<string, string[]>;
   runnerUpSeasonsByManager: Record<string, string[]>;
+  /** Regular-season H2H wins — same source as overview / members / profile. */
   careerWinsByManager: Record<string, number>;
   playoffWinsByManager: Record<string, number>;
   playoffLossesByManager: Record<string, number>;

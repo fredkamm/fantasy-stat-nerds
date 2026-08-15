@@ -30,6 +30,8 @@ export type LeaderboardEntry = {
 export type WinsLeaderboardEntry = LeaderboardEntry & {
   seasons: number;
   playoffAppearances: number;
+  /** Full W-L-T for this board (H2H, median, or playoff). */
+  record: RecordPreview;
 };
 
 /** Ranked championship / runner-up row — includes both finish counts and years. */
@@ -67,7 +69,10 @@ export type DirectoryManagerCard = {
   teamName: string | null;
   membershipStatus: "current" | "former" | "unresolved";
   seasons: string[];
+  /** Regular-season head-to-head vs other managers (not vs league median, not playoffs). */
   careerRecord: RecordPreview;
+  /** Extra weekly games vs league median; null when this league never used median. */
+  medianRecord: RecordPreview | null;
   /** Winners-bracket / playoff-stage games only — excludes losers/consolation. */
   playoffRecord: RecordPreview;
   /** Seasons with participation but no playoff appearance. */
@@ -94,6 +99,7 @@ export type LeagueOverviewResponse = {
   leaderboards: {
     championships: FinishLeaderboardEntry[];
     runnerUps: FinishLeaderboardEntry[];
+    /** Regular-season head-to-head vs other managers (same numbers as member cards). */
     careerWins: WinsLeaderboardEntry[];
     medianWins: WinsLeaderboardEntry[];
     playoffWins: WinsLeaderboardEntry[];

@@ -9,12 +9,14 @@ import { LeagueSeasonsPage } from "./LeagueSeasonsPage";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
 import { LeagueOverviewProvider } from "../../lib/league/LeagueOverviewProvider";
 import { clearLeagueOverviewCache } from "../../lib/api/overview";
+import { rememberFocusUserId } from "../../lib/discovery/focusUser";
 import type { LeagueSummaryResponse } from "../../../shared/api/discovery";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   clearLeagueOverviewCache();
+  sessionStorage.clear();
 });
 
 const summary: LeagueSummaryResponse = {
@@ -94,6 +96,7 @@ const overviewPayload = {
         value: 3,
         seasons: 1,
         playoffAppearances: 1,
+        record: { wins: 3, losses: 0, ties: 0 },
       },
     ],
     playoffWins: [
@@ -104,6 +107,7 @@ const overviewPayload = {
         value: 2,
         seasons: 1,
         playoffAppearances: 1,
+        record: { wins: 2, losses: 0, ties: 0 },
       },
     ],
     medianWins: [],
@@ -115,6 +119,7 @@ const overviewPayload = {
         value: 0,
         seasons: 1,
         playoffAppearances: 1,
+        record: { wins: 2, losses: 0, ties: 0 },
       },
     ],
   },
@@ -162,6 +167,7 @@ const overviewPayload = {
       membershipStatus: "current",
       seasons: ["2024"],
       careerRecord: { wins: 3, losses: 1, ties: 0 },
+      medianRecord: null,
       playoffRecord: { wins: 2, losses: 0, ties: 0 },
       missedPlayoffs: 0,
       championships: 1,
@@ -176,6 +182,7 @@ const overviewPayload = {
       membershipStatus: "former",
       seasons: ["2023"],
       careerRecord: { wins: 1, losses: 3, ties: 0 },
+      medianRecord: null,
       playoffRecord: { wins: 0, losses: 1, ties: 0 },
       missedPlayoffs: 1,
       championships: 0,
@@ -305,6 +312,7 @@ describe("league overview / members UI", () => {
                 value: 4,
                 seasons: 1,
                 playoffAppearances: 1,
+                record: { wins: 4, losses: 2, ties: 0 },
               },
             ],
           },
@@ -315,7 +323,7 @@ describe("league overview / members UI", () => {
     renderWithSummary(<LeagueOverviewPage />, "/leagues/100");
 
     expect(await screen.findByRole("button", { name: /Median wins/ })).toBeInTheDocument();
-    expect(screen.getByText(/Mike · 4/)).toBeInTheDocument();
+    expect(screen.getByText(/Mike · 4-2/)).toBeInTheDocument();
   });
 
   it("separates current leaguemates from alumni", async () => {
@@ -329,10 +337,106 @@ describe("league overview / members UI", () => {
 
     renderWithSummary(<LeagueMembersPage />, "/leagues/100/members");
 
-    expect(await screen.findByText(/Current leaguemates \(1\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Former leaguemates \/ alumni \(1\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Current \(1\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Alumni \(1\)/)).toBeInTheDocument();
     expect(screen.getByText(/Mike FC/)).toBeInTheDocument();
+    expect(screen.getAllByText("H2H")).toHaveLength(2);
     expect(screen.getByText("3-1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Mike profile" })).toBeInTheDocument();
+    expect(screen.queryByText("Career")).not.toBeInTheDocument();
+    expect(screen.queryByText("Median")).not.toBeInTheDocument();
+  });
+
+  it("hides alumni who were only co-owners", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...overviewPayload,
+          managers: [
+            ...overviewPayload.managers,
+            {
+              managerId: "pat",
+              displayName: "Pat",
+              username: "pat",
+              avatarUrl: null,
+              teamName: null,
+              membershipStatus: "former",
+              seasons: [],
+              careerRecord: { wins: 0, losses: 0, ties: 0 },
+              medianRecord: null,
+              playoffRecord: { wins: 0, losses: 0, ties: 0 },
+              missedPlayoffs: 0,
+              championships: 0,
+              coOwnerSeasons: ["2023"],
+            },
+          ],
+        }),
+      }),
+    );
+
+    renderWithSummary(<LeagueMembersPage />, "/leagues/100/members");
+
+    expect(await screen.findByText(/Alumni \(1\)/)).toBeInTheDocument();
+    expect(screen.queryByText("Pat")).not.toBeInTheDocument();
+    expect(screen.getByText("Tony")).toBeInTheDocument();
+  });
+
+  it("lists the searched user first among current leaguemates", async () => {
+    rememberFocusUserId("sam");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...overviewPayload,
+          managers: [
+            overviewPayload.managers[0],
+            {
+              ...overviewPayload.managers[0],
+              managerId: "sam",
+              displayName: "Sam",
+              username: "sam",
+              teamName: "Sam FC",
+            },
+            overviewPayload.managers[1],
+          ],
+        }),
+      }),
+    );
+
+    renderWithSummary(<LeagueMembersPage />, "/leagues/100/members");
+
+    expect(await screen.findByText(/Current \(2\)/)).toBeInTheDocument();
+    const profiles = screen.getAllByRole("link", { name: /Open .+ profile/ });
+    expect(profiles[0]).toHaveAttribute("aria-label", "Open Sam profile");
+    expect(profiles[1]).toHaveAttribute("aria-label", "Open Mike profile");
+  });
+
+  it("shows median record on member cards only when the league used median", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...overviewPayload,
+          leagueMedianEnabled: true,
+          managers: overviewPayload.managers.map((manager) =>
+            manager.managerId === "mike"
+              ? { ...manager, medianRecord: { wins: 4, losses: 2, ties: 0 } }
+              : { ...manager, medianRecord: { wins: 0, losses: 1, ties: 0 } },
+          ),
+        }),
+      }),
+    );
+
+    renderWithSummary(<LeagueMembersPage />, "/leagues/100/members");
+
+    expect(await screen.findByText(/Current \(1\)/)).toBeInTheDocument();
+    expect(screen.getAllByText("H2H")).toHaveLength(2);
+    expect(screen.getAllByText("Median")).toHaveLength(2);
+    expect(screen.getByText("4-2")).toBeInTheDocument();
   });
 
   it("renders the season timeline on the seasons page", async () => {

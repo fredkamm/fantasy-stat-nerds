@@ -132,8 +132,8 @@ describe("hand-calculated manager / H2H engine", () => {
     expect(tonyStats.losses).toBe(2);
     expect(tonyStats.ties).toBe(1);
     const league = computeLeagueAggregateStats(withOrphan);
-    // Mike 2 + Tony 2 = 4; orphan win is not attributed
-    expect(league.careerWinsByManager[mike]).toBe(2);
+    // Mike 1 H2H + Tony 2 H2H = 3; orphan win is not attributed
+    expect(league.careerWinsByManager[mike]).toBe(1);
     expect(league.careerWinsByManager[tony]).toBe(2);
     expect(Object.keys(league.careerWinsByManager)).toHaveLength(2);
   });
@@ -168,9 +168,9 @@ describe("hand-calculated manager / H2H engine", () => {
     expect(notable.lowestWinningScore?.week).toBe(3); // 80
   });
 
-  it("aggregates league career wins", () => {
+  it("aggregates league H2H wins (regular season only)", () => {
     const league = computeLeagueAggregateStats(matchups);
-    expect(league.careerWinsByManager[mike]).toBe(2);
+    expect(league.careerWinsByManager[mike]).toBe(1);
     expect(league.careerWinsByManager[tony]).toBe(1);
     expect(league.highestSingleGameScore?.score).toBe(120);
     expect(league.highestSingleGameScore?.managerId).toBe(mike);
@@ -185,10 +185,12 @@ describe("streak helpers", () => {
 });
 
 describe("tie precision", () => {
-  it("does not round before determining ties", () => {
+  it("treats scores as a tie when they match at two decimal places", () => {
     const games = weekGames(1, [dto(1, 1, 100.333333), dto(2, 1, 100.333333)]);
     expect(games[0]?.outcomeForHome).toBe("tie");
-    const almost = weekGames(1, [dto(1, 1, 100.333334), dto(2, 1, 100.333333)]);
+    const sleeperTie = weekGames(1, [dto(1, 1, 112.464), dto(2, 1, 112.455)]);
+    expect(sleeperTie[0]?.outcomeForHome).toBe("tie");
+    const almost = weekGames(1, [dto(1, 1, 100.336), dto(2, 1, 100.334)]);
     expect(almost[0]?.outcomeForHome).toBe("win");
   });
 });

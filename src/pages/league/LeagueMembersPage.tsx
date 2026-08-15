@@ -4,42 +4,49 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
+import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
+import { includeInMemberDirectory } from "../../../shared/domain/membership";
 
 export function LeagueMembersPage() {
   const { leagueId = "" } = useParams();
   const { overview, error, loading, reload } = useLeagueOverview();
+  const focusUserId = readFocusUserId();
 
   if (loading) {
-    return <LoadingState label="Resolving leaguemates" />;
+    return <LoadingState label="Loading members" />;
   }
 
   if (error) {
     return (
-      <ErrorState title="Leaguemates failed" message={error} onRetry={reload} />
+      <ErrorState title="Couldn’t load members" message={error} onRetry={reload} />
     );
   }
 
   if (!overview) {
-    return (
-      <EmptyState
-        title="Membership unavailable"
-        description="League member data could not be assembled for this overview request."
-      />
-    );
+    return <EmptyState title="No members" />;
   }
 
   const managers = overview.managers;
   const warnings = overview.warnings;
-  const current = managers.filter((m) => m.membershipStatus === "current");
-  const former = managers.filter((m) => m.membershipStatus === "former");
+  const listed = managers.filter((m) =>
+    includeInMemberDirectory({
+      membershipStatus: m.membershipStatus,
+      primarySeasons: m.seasons,
+    }),
+  );
+  const current = pinFocusManager(
+    listed.filter((m) => m.membershipStatus === "current"),
+    focusUserId,
+  );
+  const former = pinFocusManager(
+    listed.filter((m) => m.membershipStatus === "former"),
+    focusUserId,
+  );
 
   return (
     <div className="space-y-8">
-      <SectionHeader
-        title="Leaguemates"
-        description="Current membership uses the latest connected season. Alumni are former owners — never mixed into current."
-      />
+      <SectionHeader title="Leaguemates" />
 
       {warnings.length > 0 ? (
         <ul className="list-disc space-y-1 pl-5 text-sm text-(--warning)">
@@ -49,39 +56,37 @@ export function LeagueMembersPage() {
         </ul>
       ) : null}
 
-      <section className="space-y-3">
-        <h3 className="font-semibold text-(--text-primary)">
-          Current leaguemates ({current.length})
-        </h3>
-        {current.length === 0 ? (
-          <p className="text-sm text-(--text-secondary)">No current primary/co-owners resolved.</p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {current.map((manager) => (
-              <li key={manager.managerId}>
-                <ManagerDirectoryCard manager={manager} leagueId={leagueId} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <h3 className="font-semibold text-(--text-primary)">
-          Former leaguemates / alumni ({former.length})
-        </h3>
-        {former.length === 0 ? (
-          <p className="text-sm text-(--text-secondary)">No alumni in the assembled history.</p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {former.map((manager) => (
-              <li key={manager.managerId}>
-                <ManagerDirectoryCard manager={manager} leagueId={leagueId} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <MemberSection title={`Current (${current.length})`} managers={current} leagueId={leagueId} empty="No current members." />
+      <MemberSection title={`Alumni (${former.length})`} managers={former} leagueId={leagueId} empty="No alumni." />
     </div>
+  );
+}
+
+function MemberSection({
+  title,
+  managers,
+  leagueId,
+  empty,
+}: {
+  title: string;
+  managers: DirectoryManagerCard[];
+  leagueId: string;
+  empty: string;
+}) {
+  return (
+    <section className="space-y-3">
+      <h3 className="font-semibold text-(--text-primary)">{title}</h3>
+      {managers.length === 0 ? (
+        <p className="text-sm text-(--text-secondary)">{empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {managers.map((manager) => (
+            <li key={manager.managerId}>
+              <ManagerDirectoryCard manager={manager} leagueId={leagueId} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

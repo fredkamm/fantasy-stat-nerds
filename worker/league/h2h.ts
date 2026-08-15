@@ -11,8 +11,7 @@ import type {
 import {
   computeAllHeadToHeads,
   computeHeadToHead,
-  computeLeagueAggregateStats,
-  computeManagerCareerStats,
+  computeLeagueManagerSheets,
 } from "../analytics";
 import {
   enrichRivalrySeries,
@@ -22,6 +21,8 @@ import {
 } from "../analytics/rivalry";
 import type { SleeperClient } from "../sleeper/client";
 import { assembleLeagueAnalyticsContext } from "./assembleContext";
+import { leagueSheetInputFrom } from "./sheetInput";
+import { winningPercentage } from "../../shared/domain/stats";
 
 export class H2hManagerMissingError extends Error {
   constructor(message: string) {
@@ -262,26 +263,26 @@ export async function buildH2hCompare(
 
   const ctx = await assembleLeagueAnalyticsContext(client, leagueId);
   const managers = ctx.membership?.managers ?? [];
-  const aggregates = computeLeagueAggregateStats(ctx.allMatchups, {
-    winnersBracketBySeason: ctx.winnersBracketBySeason,
-  });
+  const sheets = computeLeagueManagerSheets(leagueSheetInputFrom(ctx));
 
   const stats = unique.map((managerId) => {
     const manager = managers.find((m) => m.managerId === managerId);
     if (!manager) {
       throw new H2hManagerMissingError(`Manager ${managerId} not found in this league history.`);
     }
-    const career = computeManagerCareerStats(ctx.allMatchups, managerId);
+    const sheet = sheets.get(managerId);
+    const h2h = sheet?.h2h ?? { wins: 0, losses: 0, ties: 0 };
+    const games = h2h.wins + h2h.losses + h2h.ties;
     return {
       manager: toOption(manager),
-      games: career.games,
-      wins: career.wins,
-      losses: career.losses,
-      ties: career.ties,
-      winningPercentage: career.winningPercentage,
-      pointsFor: career.pointsFor,
-      pointsPerGame: career.pointsPerGame,
-      championships: aggregates.championshipsByManager[managerId] ?? 0,
+      games,
+      wins: h2h.wins,
+      losses: h2h.losses,
+      ties: h2h.ties,
+      winningPercentage: sheet ? winningPercentage(h2h) : null,
+      pointsFor: sheet?.career.pointsFor ?? 0,
+      pointsPerGame: sheet?.career.pointsPerGame ?? null,
+      championships: sheet?.championships ?? 0,
     };
   });
 

@@ -8,6 +8,7 @@ export function LeaderboardRow({
   displayName,
   username,
   value,
+  display,
   valueClass,
   valueLabel,
   detail,
@@ -18,6 +19,7 @@ export function LeaderboardRow({
   displayName: string | null;
   username: string | null;
   value: number;
+  display?: string;
   valueClass: string;
   valueLabel?: string;
   detail?: string;
@@ -40,7 +42,7 @@ export function LeaderboardRow({
       </div>
       <div className="shrink-0 pt-0.5 text-right">
         <p className={cn("font-display text-xl font-semibold tabular-nums leading-none", valueClass)}>
-          {value}
+          {display ?? value}
         </p>
         {valueLabel ? (
           <p className="mt-1 text-xs text-(--text-secondary)">{valueLabel}</p>

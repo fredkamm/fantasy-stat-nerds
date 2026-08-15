@@ -125,6 +125,7 @@ export type H2hBoardResponse = {
 export type H2hCompareManagerStats = {
   manager: H2hManagerOption;
   games: number;
+  /** Regular-season H2H — same sheet as overview / members. */
   wins: number;
   losses: number;
   ties: number;

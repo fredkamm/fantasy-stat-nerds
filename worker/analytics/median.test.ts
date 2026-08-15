@@ -57,13 +57,31 @@ describe("computeMedianWins", () => {
       dto(4, 2, 80),
     ]);
     const enabled = new Map([["lg-1", true]]);
-    const { wins, seasons } = computeMedianWins(matchups, enabled);
+    const { wins, losses, ties, seasons } = computeMedianWins(matchups, enabled);
     // Scores 120, 100, 90, 80 — median (100+90)/2 = 95. Mike and Tony above.
     expect(wins[mike]).toBe(1);
     expect(wins[tony]).toBe(1);
+    expect(losses[sam]).toBe(1);
+    expect(losses[pat]).toBe(1);
     expect(wins[sam] ?? 0).toBe(0);
     expect(wins[pat] ?? 0).toBe(0);
+    expect(ties[mike] ?? 0).toBe(0);
     expect(seasons[mike]).toBe(1);
+  });
+
+  it("counts a median tie when a score equals the weekly median", () => {
+    const matchups = week(1, [
+      dto(1, 1, 120),
+      dto(2, 1, 95),
+      dto(3, 2, 95),
+      dto(4, 2, 80),
+    ]);
+    const { wins, losses, ties } = computeMedianWins(matchups, new Map([["lg-1", true]]));
+    // Scores 120, 95, 95, 80 — median 95. Tony and Sam tie.
+    expect(wins[mike]).toBe(1);
+    expect(ties[tony]).toBe(1);
+    expect(ties[sam]).toBe(1);
+    expect(losses[pat]).toBe(1);
   });
 
   it("ignores seasons without league average match", () => {
@@ -81,6 +99,18 @@ describe("computeMedianWins", () => {
     const { wins, seasons } = computeMedianWins(matchups, new Map([["lg-1", true]]));
     expect(wins[mike] ?? 0).toBe(0);
     expect(seasons[mike] ?? 0).toBe(0);
+  });
+
+  it("includes bye and unpaired scores in the weekly median field", () => {
+    const matchups = week(1, [
+      dto(1, 1, 120),
+      dto(2, 1, 100),
+      dto(3, 99, 90),
+    ]);
+    const { wins, losses } = computeMedianWins(matchups, new Map([["lg-1", true]]));
+    // Scores 120, 100, 90 — median 100. Mike above, Tony ties, Sam below.
+    expect(wins[mike]).toBe(1);
+    expect(losses[sam]).toBe(1);
   });
 
   it("does not count a median-enabled season with no regular-season games", () => {

@@ -83,7 +83,7 @@ export function H2hComparePanel({
             <thead className="border-b border-(--border) text-(--text-secondary)">
               <tr>
                 <th className="px-3 py-2">Manager</th>
-                <th className="px-3 py-2">Record</th>
+                <th className="px-3 py-2">H2H</th>
                 <th className="px-3 py-2">Win%</th>
                 <th className="px-3 py-2">PF</th>
                 <th className="px-3 py-2">PPG</th>

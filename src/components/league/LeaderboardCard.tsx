@@ -11,6 +11,8 @@ export type LeaderboardCardRow = {
   displayName: string | null;
   username: string | null;
   value: number;
+  /** Shown instead of the raw rank value (e.g. H2H W-L-T). */
+  display?: string;
   detail?: string;
 };
 
@@ -44,7 +46,7 @@ export function LeaderboardCard({
   const panelId = `${id}-panel`;
   const leader = rows[0];
   const preview = leader
-    ? `${managerLabel(leader)} · ${leader.value}${nounSuffix(leader.value, valueNoun, valueNounPlural)}`
+    ? `${managerLabel(leader)} · ${leader.display ?? `${leader.value}${nounSuffix(leader.value, valueNoun, valueNounPlural)}`}`
     : empty;
 
   return (
@@ -94,6 +96,7 @@ export function LeaderboardCard({
                   displayName={row.displayName}
                   username={row.username}
                   value={row.value}
+                  display={row.display}
                   valueClass={valueClass}
                   valueLabel={nounFor(row.value, valueNoun, valueNounPlural)}
                   detail={row.detail}
