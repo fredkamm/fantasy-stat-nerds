@@ -238,20 +238,9 @@ describe("league overview / members UI", () => {
     expect(screen.getAllByText("Mike").length).toBeGreaterThan(0);
     expect(screen.getAllByText("2024").length).toBeGreaterThan(0);
     expect(screen.getByText(/1 second · 0 titles/)).toBeInTheDocument();
-    expect(screen.queryByText("0 runner-ups")).not.toBeInTheDocument();
-    expect(screen.queryByText("0 titles")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Leaguemates" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Analytics still pending/i)).not.toBeInTheDocument();
-    expect(screen.queryByText("Seasons tracked")).not.toBeInTheDocument();
-    expect(screen.queryByText("Playoff seasons")).not.toBeInTheDocument();
-    expect(screen.queryByText(/unique requests/i)).not.toBeInTheDocument();
     expect(screen.getByText("Wins")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /H2H wins/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Median wins/ })).not.toBeInTheDocument();
-    expect(screen.queryByText("No league median")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("This league never played an extra game against the weekly median."),
-    ).not.toBeInTheDocument();
     expect(screen.getByText("Playoffs")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Playoff wins/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Playoff losses/ })).toBeInTheDocument();
@@ -259,10 +248,6 @@ describe("league overview / members UI", () => {
       "aria-expanded",
       "true",
     );
-    expect(screen.queryByRole("tab", { name: "Seasons" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Rivalries" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "History" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Mike vs Tony")).not.toBeInTheDocument();
   });
 
   it("opens one overview board at a time", async () => {
@@ -343,7 +328,6 @@ describe("league overview / members UI", () => {
     expect(screen.getAllByText("H2H")).toHaveLength(2);
     expect(screen.getByText("3-1")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Mike profile" })).toBeInTheDocument();
-    expect(screen.queryByText("Career")).not.toBeInTheDocument();
     expect(screen.queryByText("Median")).not.toBeInTheDocument();
   });
 

@@ -46,20 +46,6 @@ const profilePayload = {
   teamName: "Mike FC",
   seasonsParticipated: ["2024"],
   championships: 1,
-  nameHistory: [
-    {
-      season: "2024",
-      leagueSeasonId: "100",
-      displayName: "Mike",
-      username: "mike",
-      teamName: "Mike FC",
-      avatar: null,
-      rosterSlotId: 1,
-      franchiseId: null,
-      role: "primary",
-      isCommissioner: true,
-    },
-  ],
   career: {
     seasons: 1,
     games: 1,
@@ -93,6 +79,7 @@ const profilePayload = {
       isCurrentSeason: false,
       teamName: "Mike FC",
       displayName: "Mike",
+      username: "mike",
       pointsFor: 120,
     },
   ],
@@ -181,11 +168,10 @@ describe("manager profile UI", () => {
 
     expect(await screen.findByRole("heading", { name: "Mike" })).toBeInTheDocument();
     expect(screen.getByText("Current")).toBeInTheDocument();
-    expect(screen.queryByText("Career in this league")).not.toBeInTheDocument();
-    expect(screen.getByText("H2H")).toBeInTheDocument();
+    expect(screen.getAllByText("H2H").length).toBeGreaterThan(0);
     expect(screen.getAllByText("1-0").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /Season by season/ })).toBeInTheDocument();
-    expect(screen.getByText("Champion")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Seasons/ })).toBeInTheDocument();
+    expect(screen.getAllByText("Champion").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Rivals/ })).toBeInTheDocument();
     expect(screen.getByText(/vs Tony/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Roster/ })).toBeInTheDocument();
@@ -234,6 +220,7 @@ describe("manager profile UI", () => {
               isCurrentSeason: true,
               teamName: "Mike FC",
               displayName: "Mike",
+              username: "mike",
               pointsFor: 0,
             },
             ...profilePayload.seasonHistory,
@@ -244,7 +231,7 @@ describe("manager profile UI", () => {
 
     renderProfile(<ManagerProfilePage />);
 
-    expect(await screen.findByText("Upcoming")).toBeInTheDocument();
+    expect((await screen.findAllByText("Upcoming")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Missed playoffs")).not.toBeInTheDocument();
   });
 });

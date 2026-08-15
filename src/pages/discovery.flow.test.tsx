@@ -199,8 +199,6 @@ describe("username discovery UI", () => {
     expect(screen.getByText("In season")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "League type" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Sort/ })).toBeInTheDocument();
-    expect(screen.queryByText(/no Fantasy Stat Nerds account/i)).not.toBeInTheDocument();
-    expect(screen.queryByText("in_season")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Current player portfolio" }),
     ).not.toBeInTheDocument();

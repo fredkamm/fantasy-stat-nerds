@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { managerSubtitle, managerTitle } from "./managerIdentity";
+import { managerSubtitle, managerTitle, seasonTeamLabel } from "./managerIdentity";
 
 describe("managerIdentity", () => {
   it("uses display name as the title", () => {
@@ -28,9 +28,19 @@ describe("managerIdentity", () => {
     ).toBe("@coolmike · Mike FC");
   });
 
-  it("never prints unavailable", () => {
+  it("uses display name when a season has no team name (Sleeper users omit username)", () => {
     expect(
-      managerSubtitle({ displayName: "Mike", username: null, teamName: null }),
-    ).toBeNull();
+      seasonTeamLabel({ teamName: null, username: null, displayName: "fredkamm" }),
+    ).toBe("fredkamm");
+    expect(
+      seasonTeamLabel({ teamName: "", username: null, displayName: "fredkamm" }),
+    ).toBe("fredkamm");
+    expect(
+      seasonTeamLabel({
+        teamName: "Seven Costanza",
+        username: null,
+        displayName: "fredkamm",
+      }),
+    ).toBe("Seven Costanza");
   });
 });

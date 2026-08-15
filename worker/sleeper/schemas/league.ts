@@ -40,6 +40,7 @@ export type SleeperLeague = z.infer<typeof sleeperLeagueSchema>;
 export const sleeperLeagueUserSchema = z
   .object({
     user_id: sleeperId,
+    username: nullableString,
     display_name: nullableString,
     avatar: nullableString,
     is_owner: z.boolean().nullable().optional(),

@@ -87,7 +87,8 @@ export async function buildManagerProfile(
       status: seasonSummary.status ?? null,
       isCurrentSeason: seasonSummary.isCurrentSeason,
       teamName: snapshot?.teamName ?? null,
-      displayName: snapshot?.displayName ?? null,
+      displayName: snapshot?.displayName ?? manager.currentDisplayName ?? null,
+      username: snapshot?.username ?? manager.currentUsername ?? null,
       pointsFor: stats.pointsFor,
     });
   }
@@ -151,7 +152,6 @@ export async function buildManagerProfile(
     teamName: tipSnapshot?.teamName ?? null,
     seasonsParticipated: manager.primarySeasons,
     championships,
-    nameHistory: manager.seasons,
     career: {
       seasons: manager.primarySeasons.length,
       games: sheet.h2h.wins + sheet.h2h.losses + sheet.h2h.ties,

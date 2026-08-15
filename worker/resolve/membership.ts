@@ -159,7 +159,7 @@ export function resolveLeagueMembership(input: {
           leagueSeasonId: season.leagueSeasonId,
           displayName: member?.displayName ?? null,
           username: member?.username ?? null,
-          teamName: member?.teamName ?? teamNameFromRoster(roster),
+          teamName: member?.teamName ?? null,
           avatar: member?.avatar ?? null,
           rosterSlotId: roster.rosterSlotId,
           franchiseId,
@@ -287,13 +287,6 @@ function ensureManager(map: Map<ManagerId, { snapshots: ManagerSeasonSnapshot[];
   if (!map.has(managerId)) {
     map.set(managerId, { snapshots: [], primary: new Set(), coOwner: new Set() });
   }
-}
-
-function teamNameFromRoster(roster: SeasonRoster): string | null {
-  const meta = roster.settings;
-  // Prefer nothing invented — roster settings rarely hold team name.
-  void meta;
-  return null;
 }
 
 function scoreFranchiseConfidence(

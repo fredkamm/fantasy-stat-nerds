@@ -17,6 +17,7 @@ function row(overrides: Partial<ManagerSeasonRow>): ManagerSeasonRow {
     isCurrentSeason: false,
     teamName: "Bad year",
     displayName: "Mike",
+    username: "mike",
     pointsFor: 1888.5,
     ...overrides,
   };
