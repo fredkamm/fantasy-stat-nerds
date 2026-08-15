@@ -19,17 +19,24 @@ export function computeManagerCareerStats(
   const consolation = emptyRecord();
   let pointsFor = 0;
   let pointsAgainst = 0;
+  let regularSeasonPointsFor = 0;
+  let regularSeasonPointsAgainst = 0;
 
   for (const side of sides) {
     applyOutcome(side.outcome, bucketFor(side.stage, regularSeason, playoff, consolation));
     pointsFor += side.score;
     pointsAgainst += side.opponentScore;
+    if (side.stage !== "playoffs" && side.stage !== "consolation") {
+      regularSeasonPointsFor += side.score;
+      regularSeasonPointsAgainst += side.opponentScore;
+    }
   }
 
   const wins = regularSeason.wins + playoff.wins + consolation.wins;
   const losses = regularSeason.losses + playoff.losses + consolation.losses;
   const ties = regularSeason.ties + playoff.ties + consolation.ties;
   const games = wins + losses + ties;
+  const h2hGames = regularSeason.wins + regularSeason.losses + regularSeason.ties;
   const margins = sides.map((side) => side.score - side.opponentScore);
 
   return {
@@ -44,7 +51,9 @@ export function computeManagerCareerStats(
     consolation,
     pointsFor,
     pointsAgainst,
-    pointsPerGame: games > 0 ? pointsFor / games : null,
+    regularSeasonPointsFor,
+    regularSeasonPointsAgainst,
+    pointsPerGame: h2hGames > 0 ? regularSeasonPointsFor / h2hGames : null,
     averageMargin: margins.length > 0 ? sum(margins) / margins.length : null,
     availability: available(),
   };

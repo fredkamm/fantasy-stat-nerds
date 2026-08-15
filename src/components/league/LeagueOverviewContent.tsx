@@ -5,6 +5,7 @@ import type {
   LeagueOverviewResponse,
   WinsLeaderboardEntry,
 } from "../../../shared/api/overview";
+import { countLabel } from "../../lib/format/count";
 import { formatRecord } from "../../lib/format/record";
 import { formatSeasonSpan } from "../../lib/format/seasons";
 import { SectionHeader } from "../ui/SectionHeader";
@@ -168,10 +169,6 @@ export function LeagueOverviewContent({
       </section>
     </div>
   );
-}
-
-function countLabel(n: number, singular: string, plural = `${singular}s`): string {
-  return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
 }
 
 function winsRows(

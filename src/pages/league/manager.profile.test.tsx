@@ -88,6 +88,9 @@ const profilePayload = {
       playoffAppearance: true,
       championship: true,
       runnerUp: false,
+      playoffField: true,
+      status: "complete",
+      isCurrentSeason: false,
       teamName: "Mike FC",
       displayName: "Mike",
       pointsFor: 120,
@@ -132,6 +135,21 @@ const profilePayload = {
       seasonCount: 5,
     },
   ],
+  topPlayers: {
+    season: "2024",
+    basis: "current_season",
+    players: [
+      {
+        slot: "WR/TE",
+        playerId: "4046",
+        fullName: "Justin Jefferson",
+        position: "WR",
+        team: "MIN",
+        points: 22.4,
+        weeks: 1,
+      },
+    ],
+  },
   warnings: [],
   partialData: false,
   requestSummary: { totalCalls: 1, uniqueKeys: 1, dedupedHits: 0, entries: [] },
@@ -162,13 +180,15 @@ describe("manager profile UI", () => {
     renderProfile(<ManagerProfilePage />);
 
     expect(await screen.findByRole("heading", { name: "Mike" })).toBeInTheDocument();
-    expect(screen.getByText("Current member")).toBeInTheDocument();
-    expect(screen.getByText("Justin Jefferson")).toBeInTheDocument();
-    expect(screen.getByText("Career in this league")).toBeInTheDocument();
+    expect(screen.getByText("Current")).toBeInTheDocument();
+    expect(screen.queryByText("Career in this league")).not.toBeInTheDocument();
+    expect(screen.getByText("H2H")).toBeInTheDocument();
+    expect(screen.getAllByText("1-0").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /Season by season/ })).toBeInTheDocument();
     expect(screen.getByText("Champion")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Rivals/ })).toBeInTheDocument();
     expect(screen.getByText(/vs Tony/)).toBeInTheDocument();
-    expect(screen.getByText("Most rostered players")).toBeInTheDocument();
-    expect(screen.getByText("Tom Brady")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Roster/ })).toBeInTheDocument();
   });
 
   it("shows alumni messaging without a current roster", async () => {
@@ -188,7 +208,43 @@ describe("manager profile UI", () => {
 
     renderProfile(<ManagerProfilePage />);
 
-    expect(await screen.findByText("Former / alumni")).toBeInTheDocument();
-    expect(screen.getByText(/Not a current member/i)).toBeInTheDocument();
+    expect(await screen.findByText("Alumni")).toBeInTheDocument();
+    expect(screen.getByText(/No roster is shown for alumni/i)).toBeInTheDocument();
+  });
+
+  it("does not call an unstarted year a missed playoffs", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...profilePayload,
+          seasonHistory: [
+            {
+              season: "2026",
+              leagueSeasonId: "200",
+              record: { wins: 0, losses: 0, ties: 0 },
+              playoffRecord: { wins: 0, losses: 0, ties: 0 },
+              finish: null,
+              playoffAppearance: false,
+              championship: false,
+              runnerUp: false,
+              playoffField: false,
+              status: "pre_draft",
+              isCurrentSeason: true,
+              teamName: "Mike FC",
+              displayName: "Mike",
+              pointsFor: 0,
+            },
+            ...profilePayload.seasonHistory,
+          ],
+        }),
+      }),
+    );
+
+    renderProfile(<ManagerProfilePage />);
+
+    expect(await screen.findByText("Upcoming")).toBeInTheDocument();
+    expect(screen.queryByText("Missed playoffs")).not.toBeInTheDocument();
   });
 });

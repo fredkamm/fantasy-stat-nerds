@@ -51,8 +51,12 @@ export type ManagerCareerStats = {
   regularSeason: RecordLine;
   playoff: RecordLine;
   consolation: RecordLine;
+  /** All countable games (regular + playoff + consolation). */
   pointsFor: number;
   pointsAgainst: number;
+  /** Regular-season H2H points — same games as `regularSeason`. */
+  regularSeasonPointsFor: number;
+  regularSeasonPointsAgainst: number;
   pointsPerGame: number | null;
   averageMargin: number | null;
   availability: DataAvailability;

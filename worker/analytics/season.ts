@@ -38,15 +38,15 @@ export function computeManagerSeasonStats(
   const rosterIds = managerRosterIds(managerId, matchups, options?.rosterSlotId);
 
   for (const side of sides) {
-    pointsFor += side.score;
-    pointsAgainst += side.opponentScore;
     if (side.stage === "playoffs") {
       playoffAppearance = true;
       applyOutcome(side.outcome, playoffRecord);
     } else if (side.stage === "consolation") {
-      // Consolation / losers bracket never counts toward playoff record or appearance.
+      // Consolation / losers bracket never counts toward playoff record, appearance, or PF.
     } else {
       applyOutcome(side.outcome, record);
+      pointsFor += side.score;
+      pointsAgainst += side.opponentScore;
     }
   }
 
@@ -118,7 +118,7 @@ export function countMissedPlayoffs(input: {
   return missed;
 }
 
-function seasonHadPlayoffs(
+export function seasonHadPlayoffs(
   winners: PlayoffBracketMatch[],
   matchups: NormalizedMatchup[],
 ): boolean {

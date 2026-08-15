@@ -16,6 +16,8 @@ import {
   computeAllHeadToHeads,
   computeLeagueManagerSheets,
   computeManagerSeasonStats,
+  computeManagerTopPlayers,
+  seasonHadPlayoffs,
 } from "../analytics";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
@@ -66,8 +68,9 @@ export async function buildManagerProfile(
     );
     if (!participated && !snapshot) continue;
 
+    const winners = ctx.winnersBracketBySeason.get(seasonSummary.leagueSeasonId);
     const stats = computeManagerSeasonStats(seasonMatchups, managerId, {
-      winnersBracket: ctx.winnersBracketBySeason.get(seasonSummary.leagueSeasonId),
+      winnersBracket: winners,
       rosterSlotId: snapshot?.rosterSlotId,
     });
 
@@ -80,6 +83,9 @@ export async function buildManagerProfile(
       playoffAppearance: stats.playoffAppearance,
       championship: stats.championship,
       runnerUp: stats.runnerUp,
+      playoffField: seasonHadPlayoffs(winners ?? [], seasonMatchups),
+      status: seasonSummary.status ?? null,
+      isCurrentSeason: seasonSummary.isCurrentSeason,
       teamName: snapshot?.teamName ?? null,
       displayName: snapshot?.displayName ?? null,
       pointsFor: stats.pointsFor,
@@ -108,6 +114,14 @@ export async function buildManagerProfile(
     managerId,
     leagueId,
     tipSeason: ctx.league.season,
+    playersById,
+  });
+
+  const topPlayers = computeManagerTopPlayers({
+    tipLeagueSeasonId: leagueId,
+    seasons: ctx.seasons,
+    matchups: ctx.allMatchups,
+    rosterPlayerIds: currentRoster?.players.map((player) => player.playerId) ?? [],
     playersById,
   });
 
@@ -153,11 +167,12 @@ export async function buildManagerProfile(
       medianRecord: sheet.median,
       championships,
       runnerUpFinishes: sheet.runnerUpFinishes,
-      pointsFor: sheet.career.pointsFor,
+      pointsFor: sheet.career.regularSeasonPointsFor,
       pointsPerGame: sheet.career.pointsPerGame,
     },
     seasonHistory,
     currentRoster,
+    topPlayers,
     h2hPreview,
     mostRosteredPlayers,
     warnings: [...new Set(warnings)],

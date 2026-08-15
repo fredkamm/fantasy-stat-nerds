@@ -7,13 +7,14 @@ import { SectionHeader } from "../../components/ui/SectionHeader";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 import { includeInMemberDirectory } from "../../../shared/domain/membership";
+import type { DirectoryManagerCard } from "../../../shared/api/overview";
 
 export function LeagueMembersPage() {
   const { leagueId = "" } = useParams();
   const { overview, error, loading, reload } = useLeagueOverview();
   const focusUserId = readFocusUserId();
 
-  if (loading) {
+  if (loading && !overview) {
     return <LoadingState label="Loading members" />;
   }
 
@@ -24,7 +25,7 @@ export function LeagueMembersPage() {
   }
 
   if (!overview) {
-    return <EmptyState title="No members" />;
+    return <EmptyState title="No members" description="This league has no managers to list." />;
   }
 
   const managers = overview.managers;

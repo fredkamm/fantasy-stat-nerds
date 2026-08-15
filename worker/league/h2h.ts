@@ -280,7 +280,7 @@ export async function buildH2hCompare(
       losses: h2h.losses,
       ties: h2h.ties,
       winningPercentage: sheet ? winningPercentage(h2h) : null,
-      pointsFor: sheet?.career.pointsFor ?? 0,
+      pointsFor: sheet?.career.regularSeasonPointsFor ?? 0,
       pointsPerGame: sheet?.career.pointsPerGame ?? null,
       championships: sheet?.championships ?? 0,
     };

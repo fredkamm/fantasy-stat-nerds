@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ChampionPreview } from "../../../shared/api/overview";
 import { Card } from "../ui/Card";
-import { IconWell, type IconTone } from "./IconWell";
+import { IconWell, type IconTone } from "../ui/IconWell";
 import { ManagerName } from "./ManagerName";
 
 export function FinishHighlight({

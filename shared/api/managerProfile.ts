@@ -26,6 +26,7 @@ export type ManagerProfileCareer = {
   medianRecord: RecordPreview | null;
   championships: number;
   runnerUpFinishes: number;
+  /** Regular-season H2H points — same games as `regularSeason`. */
   pointsFor: number;
   pointsPerGame: number | null;
 };
@@ -40,6 +41,11 @@ export type ManagerSeasonRow = {
   playoffAppearance: boolean;
   championship: boolean;
   runnerUp: boolean;
+  /** True when this season already had a championship-path playoff field. */
+  playoffField: boolean;
+  status: string | null;
+  /** True only for the NFL season currently in progress. */
+  isCurrentSeason: boolean;
   teamName: string | null;
   displayName: string | null;
   pointsFor: number;
@@ -69,6 +75,24 @@ export type MostRosteredPlayer = {
   seasonCount: number;
 };
 
+export type ManagerTopPlayerSlot = "QB" | "RB" | "WR/TE";
+
+export type ManagerTopPlayer = {
+  slot: ManagerTopPlayerSlot;
+  playerId: string;
+  fullName: string | null;
+  position: string | null;
+  team: string | null;
+  points: number;
+  weeks: number;
+};
+
+export type ManagerTopPlayers = {
+  season: string | null;
+  basis: "current_season" | "previous_season";
+  players: ManagerTopPlayer[];
+} | null;
+
 export type ManagerProfileResponse = {
   league: DiscoveryLeagueCard;
   managerId: string;
@@ -83,6 +107,8 @@ export type ManagerProfileResponse = {
   career: ManagerProfileCareer;
   seasonHistory: ManagerSeasonRow[];
   currentRoster: ManagerCurrentRoster;
+  /** Best QB / RB / WR-or-TE on the current roster by season player points. */
+  topPlayers: ManagerTopPlayers;
   h2hPreview: {
     mostPlayed: RivalryPreview[];
     closest: RivalryPreview[];

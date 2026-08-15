@@ -89,6 +89,8 @@ export function emptyManagerCareerStats(managerId: ManagerId): ManagerCareerStat
     consolation: emptyRecord(),
     pointsFor: 0,
     pointsAgainst: 0,
+    regularSeasonPointsFor: 0,
+    regularSeasonPointsAgainst: 0,
     pointsPerGame: null,
     averageMargin: null,
     availability: partial(["unavailable_source"], "Calculation foundation only"),

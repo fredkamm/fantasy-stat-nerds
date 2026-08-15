@@ -1,6 +1,6 @@
 export { computeManagerCareerStats, applyOutcome } from "./manager";
 export { computeHeadToHead, computeAllHeadToHeads, currentStreak, longestWinStreak } from "./h2h";
-export { computeManagerSeasonStats, countMissedPlayoffs, findChampionshipGame } from "./season";
+export { computeManagerSeasonStats, countMissedPlayoffs, findChampionshipGame, seasonHadPlayoffs } from "./season";
 export { computeLeagueAggregateStats } from "./league";
 export { computeMedianWins, medianOf } from "./median";
 export {
@@ -23,3 +23,4 @@ export {
   computePlayoffImplications,
   detectPlayoffImplicationsSupport,
 } from "./playoffImplications";
+export { computeManagerTopPlayers } from "./topPlayers";

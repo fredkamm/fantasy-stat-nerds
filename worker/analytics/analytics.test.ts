@@ -115,10 +115,11 @@ describe("hand-calculated manager / H2H engine", () => {
     expect(mikeStats.playoff).toEqual({ wins: 1, losses: 0, ties: 0 });
     // PF: 110.25 + 95.5 + 0 + 120 = 325.75
     expect(mikeStats.pointsFor).toBeCloseTo(325.75, 10);
+    expect(mikeStats.regularSeasonPointsFor).toBeCloseTo(205.75, 10);
     // PA: 100.1 + 95.5 + 80 + 119.99 = 395.59
     expect(mikeStats.pointsAgainst).toBeCloseTo(395.59, 10);
     expect(mikeStats.winningPercentage).toBeCloseTo((2 + 0.5) / 4, 10);
-    expect(mikeStats.pointsPerGame).toBeCloseTo(325.75 / 4, 10);
+    expect(mikeStats.pointsPerGame).toBeCloseTo(205.75 / 3, 10);
     expect(mikeStats.averageMargin).toBeCloseTo((325.75 - 395.59) / 4, 10);
   });
 

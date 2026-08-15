@@ -14,10 +14,17 @@ export class OverviewApiError extends Error {
 }
 
 /**
- * In-flight dedupe only. Do not TTL-cache overview JSON — playoff/stat semantics
- * change and a multi-minute cache served stale W-L after fixes.
+ * In-flight dedupe plus a tab-lifetime completed result. Overview is expensive
+ * (full history walk); dropping the finished promise forced a second Sleeper
+ * assembly when the shell warmup finished before the page provider mounted.
+ * No TTL — reload / `force` bypasses. Worker HTTP cache is separate (90s).
  */
 const overviewInflight = new Map<string, Promise<LeagueOverviewResponse>>();
+const overviewCompleted = new Map<string, LeagueOverviewResponse>();
+
+export function peekLeagueOverview(leagueId: string): LeagueOverviewResponse | null {
+  return overviewCompleted.get(leagueId) ?? null;
+}
 
 function isOverviewResponse(value: unknown): value is LeagueOverviewResponse {
   if (typeof value !== "object" || value === null) return false;
@@ -56,23 +63,35 @@ async function fetchLeagueOverviewNetwork(
 export function clearLeagueOverviewCache(leagueId?: string): void {
   if (leagueId) {
     overviewInflight.delete(leagueId);
+    overviewCompleted.delete(leagueId);
     return;
   }
   overviewInflight.clear();
+  overviewCompleted.clear();
 }
 
 export async function fetchLeagueOverview(
   leagueId: string,
   options?: { force?: boolean },
 ): Promise<LeagueOverviewResponse> {
-  if (!options?.force) {
+  if (options?.force) {
+    overviewCompleted.delete(leagueId);
+    overviewInflight.delete(leagueId);
+  } else {
+    const cached = overviewCompleted.get(leagueId);
+    if (cached) return cached;
     const pending = overviewInflight.get(leagueId);
     if (pending) return pending;
   }
 
-  const request = fetchLeagueOverviewNetwork(leagueId).finally(() => {
-    overviewInflight.delete(leagueId);
-  });
+  const request = fetchLeagueOverviewNetwork(leagueId)
+    .then((result) => {
+      overviewCompleted.set(leagueId, result);
+      return result;
+    })
+    .finally(() => {
+      overviewInflight.delete(leagueId);
+    });
 
   overviewInflight.set(leagueId, request);
   return request;
