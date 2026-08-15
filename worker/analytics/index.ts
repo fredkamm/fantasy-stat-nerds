@@ -22,7 +22,7 @@ export {
   enrichRivalrySeries,
   DEFAULT_MIN_RIVALRY_MEETINGS,
 } from "./rivalry";
-export { iterCountableSides, sidesForManager } from "./sides";
+export { iterCountableSides, sidesForManager, managerHasCountableGames } from "./sides";
 export {
   buildPickLineages,
   buildManagerDraftHistory,
@@ -32,4 +32,4 @@ export {
   computePlayoffImplications,
   detectPlayoffImplicationsSupport,
 } from "./playoffImplications";
-export { computeManagerTopPlayers } from "./topPlayers";
+export { computeManagerTopPlayers, computeRosterPlayerPoints } from "./topPlayers";

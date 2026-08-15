@@ -58,3 +58,10 @@ export function sidesForManager(
 ): SideView[] {
   return iterCountableSides(matchups).filter((side) => side.entry.managerId === managerId);
 }
+
+export function managerHasCountableGames(
+  matchups: NormalizedMatchup[],
+  managerId: ManagerId,
+): boolean {
+  return sidesForManager(matchups, managerId).length > 0;
+}

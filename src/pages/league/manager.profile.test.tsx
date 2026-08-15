@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -86,13 +87,26 @@ const profilePayload = {
   currentRoster: {
     leagueSeasonId: "100",
     season: "2024",
+    positions: ["QB", "RB", "WR", "TE"],
     players: [
+      {
+        playerId: "lance",
+        fullName: "Trey Lance",
+        position: "WR",
+        fantasyPositions: ["WR"],
+        team: "NO",
+        slot: "starter",
+        points: 12,
+        metadataMissing: false,
+      },
       {
         playerId: "4046",
         fullName: "Justin Jefferson",
         position: "WR",
+        fantasyPositions: ["WR"],
         team: "MIN",
         slot: "starter",
+        points: 180,
         metadataMissing: false,
       },
     ],
@@ -176,6 +190,31 @@ describe("manager profile UI", () => {
     expect(screen.getByRole("button", { name: /Rivals/ })).toBeInTheDocument();
     expect(screen.getByText(/vs Tony/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Roster/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /2024 · Jefferson/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Draft/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tom Brady · 5 seasons/ })).toBeInTheDocument();
+  });
+
+  it("opens the roster as a depth chart without kicker or D/ST when the league has none", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => profilePayload,
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderProfile(<ManagerProfilePage />);
+    await screen.findByRole("heading", { name: "Mike" });
+    await user.click(screen.getByRole("button", { name: /Roster/ }));
+
+    expect(screen.getByText("WR")).toBeInTheDocument();
+    const row = document.getElementById("roster-panel");
+    expect(row?.textContent).toMatch(/Jefferson[\s\S]*Lance/);
+    expect(screen.queryByText("K")).not.toBeInTheDocument();
+    expect(screen.queryByText("D/ST")).not.toBeInTheDocument();
+    expect(screen.queryByText("Most rostered")).not.toBeInTheDocument();
   });
 
   it("shows alumni messaging without a current roster", async () => {

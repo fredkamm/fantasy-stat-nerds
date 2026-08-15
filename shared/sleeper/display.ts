@@ -72,6 +72,137 @@ export function mapSuperflex(
   return rosterPositions.includes("SUPER_FLEX");
 }
 
+const DEPTH_CHART_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF", "DL", "LB", "DB", "IDP"];
+const SKIP_SLOTS = new Set(["BN", "IR", "TAXI"]);
+
+/**
+ * Depth-chart columns from Sleeper roster_positions.
+ * K / DEF only appear when the league actually has those slots.
+ * Null when positions are missing — do not invent.
+ */
+export function depthChartColumns(
+  rosterPositions: string[] | null | undefined,
+): string[] | null {
+  if (!rosterPositions) return null;
+  const present = new Set<string>();
+  for (const raw of rosterPositions) {
+    const slot = raw.toUpperCase();
+    if (SKIP_SLOTS.has(slot)) continue;
+    if (slot === "SUPER_FLEX") {
+      present.add("QB");
+      present.add("RB");
+      present.add("WR");
+      present.add("TE");
+      continue;
+    }
+    if (slot === "FLEX") {
+      present.add("RB");
+      present.add("WR");
+      present.add("TE");
+      continue;
+    }
+    if (slot === "REC_FLEX") {
+      present.add("WR");
+      present.add("TE");
+      continue;
+    }
+    if (slot === "DEF" || slot === "DST") {
+      present.add("DEF");
+      continue;
+    }
+    present.add(slot);
+  }
+  const ordered = DEPTH_CHART_ORDER.filter((position) => present.has(position));
+  const extra = [...present]
+    .filter((position) => !DEPTH_CHART_ORDER.includes(position))
+    .sort((a, b) => a.localeCompare(b));
+  return [...ordered, ...extra];
+}
+
+export function chartPosition(position: string | null | undefined): string | null {
+  if (!position) return null;
+  const key = position.toUpperCase();
+  if (key === "DST" || key === "DEF") return "DEF";
+  return key;
+}
+
+function sortBySeasonPoints<T extends {
+  playerId: string;
+  fullName?: string | null;
+  points?: number | null;
+}>(players: T[]): T[] {
+  return [...players].sort((a, b) => {
+    const pointsA = seasonPointsValue(a.points);
+    const pointsB = seasonPointsValue(b.points);
+    if (pointsA !== pointsB) return pointsB - pointsA;
+    return (a.fullName ?? a.playerId).localeCompare(b.fullName ?? b.playerId);
+  });
+}
+
+function seasonPointsValue(points: number | null | undefined): number {
+  if (points == null) return Number.NEGATIVE_INFINITY;
+  const value = Number(points);
+  return Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY;
+}
+
+function depthChartSlot(
+  player: { position: string | null; fantasyPositions?: string[] },
+  columns: string[],
+): string | null {
+  const candidates = [player.position, ...(player.fantasyPositions ?? [])];
+  for (const raw of candidates) {
+    const mapped = chartPosition(raw);
+    if (mapped && columns.includes(mapped)) return mapped;
+  }
+  return null;
+}
+
+export function depthChartRows<T extends {
+  playerId: string;
+  fullName?: string | null;
+  position: string | null;
+  fantasyPositions?: string[];
+  points?: number | null;
+}>(
+  players: T[],
+  columns: string[],
+): Array<{ position: string; players: T[] }> {
+  const grouped = new Map<string, T[]>();
+  const leftover: T[] = [];
+  for (const player of sortBySeasonPoints(players)) {
+    const slot = depthChartSlot(player, columns);
+    if (slot) {
+      const row = grouped.get(slot) ?? [];
+      row.push(player);
+      grouped.set(slot, row);
+    } else {
+      leftover.push(player);
+    }
+  }
+  return [
+    ...columns.map((position) => ({
+      position,
+      players: grouped.get(position) ?? [],
+    })),
+    ...(leftover.length > 0 ? [{ position: "OTHER", players: leftover }] : []),
+  ];
+}
+
+/** Stable depth-chart order for a set of player or slot positions. */
+export function orderChartPositions(
+  values: Array<string | null | undefined>,
+): string[] {
+  const seen = new Set<string>();
+  for (const value of values) {
+    const position = chartPosition(value);
+    if (position) seen.add(position);
+  }
+  const extra = [...seen]
+    .filter((position) => !DEPTH_CHART_ORDER.includes(position))
+    .sort((a, b) => a.localeCompare(b));
+  return [...DEPTH_CHART_ORDER.filter((position) => seen.has(position)), ...extra];
+}
+
 /**
  * TE premium when scoring_settings.bonus_rec_te is a positive number.
  * Null when scoring settings are missing — do not invent.

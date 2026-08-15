@@ -67,6 +67,8 @@ export type LeagueAnalyticsContext = {
   leagueAverageMatchBySeason: Map<string, boolean>;
   /** Tip-season rosters for current-member roster display. */
   tipRosters: SeasonRoster[];
+  /** Tip-season Sleeper roster_positions, for depth-chart columns. */
+  tipRosterPositions: string[] | null;
   /** All season roster snapshots (Tier B ownership evidence). */
   rostersBySeason: Map<string, SeasonRoster[]>;
   /** Present when assembled with includeOwnership. */
@@ -153,6 +155,7 @@ export async function assembleLeagueAnalyticsContext(
   const draftPicks: DraftPick[] = [];
   const transactionsBySeason = new Map<string, Transaction[]>();
   let tipRosters: SeasonRoster[] = [];
+  let tipRosterPositions: string[] | null = null;
   let seasonsWithPlayoffs = 0;
   let totalPlayoffGames = 0;
 
@@ -230,8 +233,9 @@ export async function assembleLeagueAnalyticsContext(
       rostersBySeason.set(league.leagueSeasonId, loaded.rosters);
     }
 
-    if (isTip && loaded.rosters) {
-      tipRosters = loaded.rosters;
+    if (isTip) {
+      tipRosterPositions = league.rosterPositions;
+      if (loaded.rosters) tipRosters = loaded.rosters;
     }
 
     if (includeOwnership) {
@@ -308,6 +312,7 @@ export async function assembleLeagueAnalyticsContext(
     playoffTeamsBySeason,
     leagueAverageMatchBySeason,
     tipRosters,
+    tipRosterPositions,
     rostersBySeason,
     drafts,
     draftPicks,

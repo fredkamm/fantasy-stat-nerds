@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import type { ManagerProfileResponse } from "../../../shared/api/managerProfile";
+import { ManagerDraftCard } from "../../components/league/ManagerDraftCard";
 import { ManagerHero } from "../../components/league/ManagerHero";
 import { ManagerRivalsCard } from "../../components/league/ManagerRivalsCard";
 import { ManagerRosterCard } from "../../components/league/ManagerRosterCard";
@@ -14,7 +15,7 @@ import {
 } from "../../lib/api/managerProfile";
 import { formatRecord } from "../../lib/format/record";
 
-type CardId = "seasons" | "rivals" | "roster";
+type CardId = "seasons" | "rivals" | "roster" | "draft";
 
 export function ManagerProfilePage() {
   const { leagueId = "", managerId = "" } = useParams();
@@ -149,10 +150,15 @@ function ManagerProfileLoaded({
         <ManagerRosterCard
           currentRoster={data.currentRoster}
           topPlayers={data.topPlayers}
-          mostRosteredPlayers={data.mostRosteredPlayers}
           isCurrent={isCurrent}
           open={openCard === "roster"}
           onToggle={() => toggle("roster")}
+        />
+        <ManagerDraftCard
+          leagueId={leagueId}
+          mostRosteredPlayers={data.mostRosteredPlayers}
+          open={openCard === "draft"}
+          onToggle={() => toggle("draft")}
         />
       </div>
     </div>

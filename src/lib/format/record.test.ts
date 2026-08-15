@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatPct, formatRecord } from "./record";
+import { formatPct, formatRecord, recordGames } from "./record";
 
 describe("formatRecord", () => {
+  it("renders a dash when no games have been played", () => {
+    expect(formatRecord(0, 0)).toBe("—");
+    expect(formatRecord({ wins: 0, losses: 0, ties: 0 })).toBe("—");
+    expect(recordGames({ wins: 0, losses: 0, ties: 0 })).toBe(0);
+    expect(recordGames({ wins: 8, losses: 5, ties: 1 })).toBe(14);
+  });
+
   it("omits ties when zero", () => {
     expect(formatRecord(8, 6)).toBe("8-6");
     expect(formatRecord(8, 6, 0)).toBe("8-6");

@@ -11,6 +11,11 @@ function playoffWeekSpan(playoffTeams: number): number {
   return Math.max(2, Math.ceil(Math.log2(Math.max(playoffTeams, 2))));
 }
 
+export function nflRegularSeasonUnderway(nflState: NflState | null): boolean {
+  const type = nflState?.season_type;
+  return type === "regular" || type === "post";
+}
+
 /**
  * Resolve matchup weeks for a season, including playoff weeks when known.
  * Prefer settings.start_week + playoff_week_start; clamp current seasons to NFL week.
@@ -32,13 +37,15 @@ export function resolveMatchupWeeks(input: {
     endWeek = FALLBACK_MAX_REGULAR_WEEK;
   }
 
-  if (input.isCurrentSeason && input.nflState?.week != null) {
-    const nflWeek = Math.trunc(input.nflState.week);
-    if (nflWeek >= startWeek) {
-      endWeek = Math.min(endWeek, nflWeek);
-    } else {
-      // Season not yet at start_week — avoid empty ahead-of-time fetches.
-      return [];
+  if (input.isCurrentSeason) {
+    if (!nflRegularSeasonUnderway(input.nflState)) return [];
+    if (input.nflState?.week != null) {
+      const nflWeek = Math.trunc(input.nflState.week);
+      if (nflWeek >= startWeek) {
+        endWeek = Math.min(endWeek, nflWeek);
+      } else {
+        return [];
+      }
     }
   }
 
@@ -54,7 +61,8 @@ export function resolveRemainingRegularWeeks(input: {
   nflState: NflState | null;
   isCurrentSeason: boolean;
 }): number[] {
-  if (!input.isCurrentSeason || input.nflState?.week == null) return [];
+  if (!input.isCurrentSeason || !nflRegularSeasonUnderway(input.nflState)) return [];
+  if (input.nflState?.week == null) return [];
 
   const startWeek = readSettingsNumber(input.league.settings, "start_week") ?? 1;
   const playoffStart = readSettingsNumber(input.league.settings, "playoff_week_start");

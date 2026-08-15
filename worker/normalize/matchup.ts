@@ -180,26 +180,30 @@ export function pairNormalizedMatchups(
     }
 
     const [home, away] = group as [MatchupEntry, MatchupEntry];
-    const bothScored = home.points.kind === "value" && away.points.kind === "value";
-    const kind: MatchupPairKind = bothScored ? "two_team" : "incomplete";
-    const completed = bothScored;
-    const countsAsGame = completed;
+    const bothNumeric = home.points.kind === "value" && away.points.kind === "value";
+    const recorded = entryHasRecordedScore(home) || entryHasRecordedScore(away);
+    const completed = bothNumeric && recorded;
 
     result.push({
       leagueSeasonId: home.leagueSeasonId,
       season: home.season,
       week: home.week,
       matchupPairId: pairId,
-      kind,
+      kind: completed ? "two_team" : "incomplete",
       stage: classifyStage(home.week, [home, away], context),
       completed,
-      countsAsGame,
+      countsAsGame: completed,
       home,
       away,
-      outcomeForHome: bothScored ? outcomeFor(home, away) : "unavailable",
-      availability: bothScored
+      outcomeForHome: completed ? outcomeFor(home, away) : "unavailable",
+      availability: completed
         ? available()
-        : partial(["missing_field"], "One or both sides missing scores"),
+        : partial(
+            ["missing_field"],
+            recorded
+              ? "One or both sides missing scores"
+              : "Matchup scores are placeholders (unplayed 0-0)",
+          ),
     });
   }
 
@@ -223,6 +227,21 @@ export function pairNormalizedMatchups(
   }
 
   return result;
+}
+
+/** True when the entry has more than Sleeper's unplayed 0-0 placeholder. */
+export function entryHasRecordedScore(entry: MatchupEntry): boolean {
+  if (entry.customPoints != null) return true;
+  if (isNonZeroScore(entry.sourcePoints)) return true;
+  if (entry.starterPoints.some(isNonZeroScore)) return true;
+  if (entry.playersPoints) {
+    return Object.values(entry.playersPoints).some(isNonZeroScore);
+  }
+  return false;
+}
+
+function isNonZeroScore(value: number | null | undefined): boolean {
+  return value != null && sleeperPoints(value) !== 0;
 }
 
 function outcomeFor(home: MatchupEntry, away: MatchupEntry): NormalizedMatchup["outcomeForHome"] {

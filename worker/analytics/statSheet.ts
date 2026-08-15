@@ -8,6 +8,7 @@ import {
   countMissedPlayoffs,
   type PlayoffTenureSnapshot,
 } from "./season";
+import { managerHasCountableGames } from "./sides";
 
 export type LeagueSheetSeason = {
   leagueSeasonId: string;
@@ -92,11 +93,7 @@ function buildSheet(
     const snapshot = manager.snapshots.find(
       (row) => row.leagueSeasonId === season.leagueSeasonId,
     );
-    const participated = seasonMatchups.some(
-      (matchup) =>
-        matchup.home?.managerId === manager.managerId ||
-        matchup.away?.managerId === manager.managerId,
-    );
+    const participated = managerHasCountableGames(seasonMatchups, manager.managerId);
     if (!participated && !snapshot) continue;
     seasonsParticipated += 1;
 

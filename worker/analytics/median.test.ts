@@ -113,6 +113,23 @@ describe("computeMedianWins", () => {
     expect(losses[sam]).toBe(1);
   });
 
+  it("does not count unplayed 0-0 weeks as median ties", () => {
+    const matchups = week(1, [
+      dto(1, 1, 0),
+      dto(2, 1, 0),
+      dto(3, 2, 0),
+      dto(4, 2, 0),
+    ]);
+    const { wins, losses, ties, seasons } = computeMedianWins(
+      matchups,
+      new Map([["lg-1", true]]),
+    );
+    expect(wins[mike] ?? 0).toBe(0);
+    expect(losses[mike] ?? 0).toBe(0);
+    expect(ties[mike] ?? 0).toBe(0);
+    expect(seasons[mike] ?? 0).toBe(0);
+  });
+
   it("does not count a median-enabled season with no regular-season games", () => {
     const scored = week(1, [dto(1, 1, 120), dto(2, 1, 100)]);
     const { seasons } = computeMedianWins(

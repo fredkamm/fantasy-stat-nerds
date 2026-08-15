@@ -482,6 +482,9 @@ export async function buildSeasonDetail(
       if (side?.managerId) managerIds.add(side.managerId);
     }
   }
+  for (const roster of ctx.rostersBySeason.get(summary.leagueSeasonId) ?? []) {
+    if (roster.managerId) managerIds.add(roster.managerId);
+  }
 
   const standings: SeasonStandingRow[] = [...managerIds]
     .map((managerId) => {

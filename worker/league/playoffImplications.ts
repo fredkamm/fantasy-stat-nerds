@@ -13,7 +13,7 @@ import {
   type RemainingGameInput,
 } from "../analytics/playoffImplications";
 import { computeManagerSeasonStats } from "../analytics/season";
-import { resolveRemainingRegularWeeks } from "../history/weekBounds";
+import { nflRegularSeasonUnderway, resolveRemainingRegularWeeks } from "../history/weekBounds";
 import { RequestMemo } from "../history/memo";
 import { createMemoizedSleeper } from "../history/memoizedClient";
 import { normalizeLeague, normalizeMatchupEntries, pairNormalizedMatchups } from "../normalize";
@@ -208,6 +208,17 @@ export async function buildPlayoffImplications(
 
   const nflState = await client.getNflState();
   const currentWeek = nflState.week != null ? Math.trunc(nflState.week) : null;
+
+  if (!nflRegularSeasonUnderway(nflState)) {
+    return emptyResponse(ctx, season, {
+      support: "unsupported",
+      unsupportedReason: "Regular season has not started.",
+      currentWeek,
+      playoffWeekStart: support.playoffWeekStart,
+      playoffSlots: support.playoffSlots,
+      tiebreakMode: support.tiebreakMode,
+    });
+  }
 
   if (!support.supported) {
     return emptyResponse(ctx, season, {

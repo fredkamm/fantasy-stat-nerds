@@ -35,7 +35,7 @@ export function computeManagerTopPlayers(input: {
     const meta = input.playersById.get(playerId);
     const slot = slotFor(meta);
     if (!slot) continue;
-    const total = totals.get(playerId);
+    const total = totals.get(String(playerId));
     const points = total?.points ?? 0;
     const weeks = total?.weeks.size ?? 0;
     const candidate: ManagerTopPlayer = {
@@ -63,6 +63,23 @@ export function computeManagerTopPlayers(input: {
     basis: scored.basis,
     players,
   };
+}
+
+export function computeRosterPlayerPoints(input: {
+  tipLeagueSeasonId: string;
+  seasons: TopPlayerSeason[];
+  matchups: NormalizedMatchup[];
+}): Map<string, number> | null {
+  const scored = pickScoringSeason(input);
+  if (!scored) return null;
+  const totals = sumPlayerPoints(
+    input.matchups.filter((matchup) => matchup.leagueSeasonId === scored.leagueSeasonId),
+  );
+  const points = new Map<string, number>();
+  for (const [playerId, total] of totals) {
+    points.set(String(playerId), total.points);
+  }
+  return points;
 }
 
 function pickScoringSeason(input: {
@@ -121,10 +138,11 @@ function addSide(
   if (!points) return;
   for (const [playerId, value] of Object.entries(points)) {
     if (typeof value !== "number") continue;
-    const current = totals.get(playerId) ?? { points: 0, weeks: new Set<number>() };
+    const id = String(playerId);
+    const current = totals.get(id) ?? { points: 0, weeks: new Set<number>() };
     current.points += value;
     current.weeks.add(week);
-    totals.set(playerId, current);
+    totals.set(id, current);
   }
 }
 

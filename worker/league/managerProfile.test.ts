@@ -88,7 +88,8 @@ function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
           points: 120,
           custom_points: null,
           starters: [],
-          players: [],
+          players: ["4046", "6794"],
+          players_points: { "4046": 10, "6794": 30 },
         },
         {
           roster_id: 2,
@@ -163,12 +164,20 @@ describe("buildManagerProfile", () => {
     expect(result.seasonHistory[0]?.championship).toBe(true);
     expect(result.seasonHistory[0]?.finish).toBe(1);
     expect(result.currentRoster?.players).toHaveLength(2);
+    expect(result.currentRoster?.players.find((p) => p.playerId === "6794")?.points).toBe(
+      30,
+    );
+    expect(result.currentRoster?.players.find((p) => p.playerId === "4046")?.points).toBe(
+      10,
+    );
     expect(result.currentRoster?.players.find((p) => p.playerId === "4046")?.slot).toBe(
       "starter",
     );
     expect(result.currentRoster?.players.find((p) => p.playerId === "4046")?.fullName).toBe(
       "Justin Jefferson",
     );
+    expect(result.currentRoster?.positions).toEqual(["QB", "RB"]);
+    expect(result.currentRoster?.positions.includes("K")).toBe(false);
     expect(result.h2hPreview.mostPlayed[0]?.managerBId).toBe("222222222");
     expect(result.mostRosteredPlayers.length).toBeGreaterThan(0);
     expect(result.mostRosteredPlayers.every((p) => p.seasonCount === 1)).toBe(true);

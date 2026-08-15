@@ -1,6 +1,7 @@
 type RecordLike = { wins: number; losses: number; ties?: number };
 
 function formatWl(wins: number, losses: number, ties: number): string {
+  if (wins + losses + ties === 0) return "—";
   if (ties > 0) return `${wins}-${losses}-${ties}`;
   return `${wins}-${losses}`;
 }
@@ -21,4 +22,8 @@ export function formatRecord(
 export function formatPct(value: number | null): string {
   if (value == null) return "—";
   return `${Math.round(value * 1000) / 10}%`;
+}
+
+export function recordGames(record: RecordLike): number {
+  return record.wins + record.losses + (record.ties ?? 0);
 }

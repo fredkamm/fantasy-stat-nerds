@@ -6,6 +6,7 @@ export {
   resolveMatchupWeeks,
   resolveRemainingRegularWeeks,
   resolveTransactionRounds,
+  nflRegularSeasonUnderway,
 } from "./weekBounds";
 export {
   isUsablePreviousLeagueId,

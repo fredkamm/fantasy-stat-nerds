@@ -34,7 +34,12 @@ export function mergeAvailability(...items: DataAvailability[]): DataAvailabilit
 
 export function asStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string");
+  const ids: string[] = [];
+  for (const item of value) {
+    if (typeof item === "string" && item !== "") ids.push(item);
+    else if (typeof item === "number" && Number.isFinite(item)) ids.push(String(item));
+  }
+  return ids;
 }
 
 export function optionalString(value: string | null | undefined): string | null {

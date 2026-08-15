@@ -1,5 +1,6 @@
 import type { NormalizedMatchup } from "../../shared/domain/matchup";
 import { sleeperPoints } from "../normalize/points";
+import { entryHasRecordedScore } from "../normalize/matchup";
 
 export type MedianRecord = {
   wins: Record<string, number>;
@@ -104,6 +105,7 @@ function addMedianSide(
   side: NormalizedMatchup["home"],
 ): void {
   if (!side || side.points.kind !== "value") return;
+  if (!entryHasRecordedScore(side)) return;
   scores.set(side.rosterSlotId, {
     points: side.points.value,
     managerId: side.managerId,

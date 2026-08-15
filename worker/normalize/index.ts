@@ -9,6 +9,7 @@ export {
   normalizeMatchupEntries,
   pairNormalizedMatchups,
   normalizeBracketGames,
+  entryHasRecordedScore,
   unavailableMatchupPoints,
 } from "./matchup";
 export {

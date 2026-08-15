@@ -56,14 +56,19 @@ export type ManagerRosterPlayer = {
   playerId: string;
   fullName: string | null;
   position: string | null;
+  fantasyPositions: string[];
   team: string | null;
   slot: "starter" | "bench" | "unknown";
+  /** Season player points for the same scoring year as `topPlayers`. */
+  points: number | null;
   metadataMissing: boolean;
 };
 
 export type ManagerCurrentRoster = {
   leagueSeasonId: string;
   season: string | null;
+  /** Depth-chart columns from league roster_positions. K / D/ST omitted when the league has none. */
+  positions: string[];
   players: ManagerRosterPlayer[];
 } | null;
 
@@ -116,7 +121,7 @@ export type ManagerProfileResponse = {
   career: ManagerProfileCareer;
   seasonHistory: ManagerSeasonRow[];
   currentRoster: ManagerCurrentRoster;
-  /** Best QB / RB / WR-or-TE on the current roster by season player points. */
+  /** Best QB / RB / WR-or-TE on the current roster — used for the collapsed roster preview. */
   topPlayers: ManagerTopPlayers;
   h2hPreview: ManagerH2hPreview;
   /** Top players by season-roster observations in this league (max 3). */

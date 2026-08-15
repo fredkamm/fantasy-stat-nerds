@@ -11,12 +11,14 @@ import type { NormalizedMatchup } from "../../shared/domain/matchup";
 import type { Player } from "../../shared/domain/player";
 import type { PlayerId } from "../../shared/domain/ids";
 import { winningPercentage } from "../../shared/domain/stats";
-import { sleeperAvatarUrl } from "../../shared/sleeper/display";
+import { sleeperAvatarUrl, depthChartColumns, orderChartPositions } from "../../shared/sleeper/display";
 import {
   computeAllHeadToHeads,
   computeLeagueManagerSheets,
   computeManagerSeasonStats,
   computeManagerTopPlayers,
+  computeRosterPlayerPoints,
+  managerHasCountableGames,
   orientSeriesTo,
   pickSeriesExtremes,
   seasonHadPlayoffs,
@@ -62,9 +64,7 @@ export async function buildManagerProfile(
     const seasonMatchups = ctx.allMatchups.filter(
       (m) => m.leagueSeasonId === seasonSummary.leagueSeasonId,
     );
-    const participated = seasonMatchups.some(
-      (m) => m.home?.managerId === managerId || m.away?.managerId === managerId,
-    );
+    const participated = managerHasCountableGames(seasonMatchups, managerId);
     const snapshot = manager.seasons.find(
       (s) => s.leagueSeasonId === seasonSummary.leagueSeasonId,
     );
@@ -118,6 +118,12 @@ export async function buildManagerProfile(
     leagueId,
     tipSeason: ctx.league.season,
     playersById,
+    positions: depthChartColumns(ctx.tipRosterPositions),
+    pointsById: computeRosterPlayerPoints({
+      tipLeagueSeasonId: leagueId,
+      seasons: ctx.seasons,
+      matchups: ctx.allMatchups,
+    }),
   });
 
   const topPlayers = computeManagerTopPlayers({
@@ -236,6 +242,8 @@ function buildCurrentRoster(input: {
   leagueId: string;
   tipSeason: string | null;
   playersById: ReadonlyMap<PlayerId, Player>;
+  positions: string[] | null;
+  pointsById: Map<string, number> | null;
 }): ManagerCurrentRoster {
   if (input.membershipStatus !== "current") {
     return null;
@@ -246,12 +254,13 @@ function buildCurrentRoster(input: {
     return {
       leagueSeasonId: input.leagueId,
       season: input.tipSeason,
+      positions: input.positions ?? [],
       players: [],
     };
   }
 
-  const starterSet = new Set(roster.starterIds);
-  const uniqueIds = [...new Set(roster.playerIds)];
+  const starterSet = new Set(roster.starterIds.map(String));
+  const uniqueIds = [...new Set(roster.playerIds.map(String))];
   const players: ManagerRosterPlayer[] = uniqueIds.map((playerId) => {
     const meta = input.playersById.get(playerId);
     const fullName = meta?.fullName ?? null;
@@ -259,30 +268,30 @@ function buildCurrentRoster(input: {
     const team = meta?.team ?? null;
     const slot: ManagerRosterPlayer["slot"] = starterSet.has(playerId)
       ? "starter"
-      : roster.starterIds.length > 0
+      : starterSet.size > 0
         ? "bench"
         : "unknown";
     return {
       playerId,
       fullName,
       position,
+      fantasyPositions: meta?.fantasyPositions ?? [],
       team,
       slot,
+      points: input.pointsById == null ? null : (input.pointsById.get(playerId) ?? 0),
       metadataMissing: !meta || (!fullName && !position && !team),
     };
   });
 
-  players.sort((a, b) => {
-    const slotOrder = { starter: 0, unknown: 1, bench: 2 };
-    if (slotOrder[a.slot] !== slotOrder[b.slot]) {
-      return slotOrder[a.slot] - slotOrder[b.slot];
-    }
-    return (a.fullName ?? a.playerId).localeCompare(b.fullName ?? b.playerId);
-  });
+  const positions =
+    input.positions && input.positions.length > 0
+      ? input.positions
+      : orderChartPositions(players.map((player) => player.position));
 
   return {
     leagueSeasonId: input.leagueId,
     season: input.tipSeason,
+    positions,
     players,
   };
 }

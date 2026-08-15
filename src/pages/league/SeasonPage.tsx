@@ -19,6 +19,7 @@ import {
 import { fetchSeasonDetail, SeasonsApiError } from "../../lib/api/seasons";
 import { managerLabel } from "../../lib/format/managerLabel";
 import { formatRecord } from "../../lib/format/record";
+import { seasonFinishLabel } from "../../lib/format/seasonFinish";
 
 function BracketGameRow({ game }: { game: SeasonBracketGameDto }) {
   return (
@@ -78,7 +79,7 @@ export function SeasonPage() {
   useEffect(() => {
     let cancelled = false;
     async function loadImplications() {
-      if (!data?.season.isCurrentSeason) {
+      if (!data?.season.isCurrentSeason || data.summary.regularSeasonGames === 0) {
         setImplications(null);
         setImplicationsError(null);
         setImplicationsLoading(false);
@@ -168,7 +169,7 @@ export function SeasonPage() {
         />
       </div>
 
-      {data.season.isCurrentSeason ? (
+      {data.season.isCurrentSeason && data.summary.regularSeasonGames > 0 ? (
         <PlayoffRaceSection
           leagueId={leagueId}
           data={implications}
@@ -215,13 +216,14 @@ export function SeasonPage() {
                   <td className="px-3 py-2">{row.pointsFor.toFixed(1)}</td>
                   <td className="px-3 py-2">{row.pointsAgainst.toFixed(1)}</td>
                   <td className="px-3 py-2">
-                    {row.championship
-                      ? "Champion"
-                      : row.runnerUp
-                        ? "Second place"
-                        : row.playoffAppearance
-                          ? "Playoffs"
-                          : "—"}
+                    {seasonFinishLabel({
+                      championship: row.championship,
+                      runnerUp: row.runnerUp,
+                      playoffAppearance: row.playoffAppearance,
+                      playoffField: data.summary.playoffGames > 0,
+                      isCurrentSeason: data.season.isCurrentSeason,
+                      record: row.regularSeason,
+                    })}
                   </td>
                 </tr>
               ))}

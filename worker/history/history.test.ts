@@ -124,6 +124,41 @@ describe("week bounds", () => {
     expect(weeks).toEqual([1, 2, 3]);
   });
 
+  it("does not load current-season matchup weeks during NFL preseason", () => {
+    const weeks = resolveMatchupWeeks({
+      league,
+      nflState: {
+        week: 1,
+        season: "2026",
+        league_season: "2026",
+        previous_season: "2025",
+        season_type: "pre",
+        display_week: 1,
+        leg: 0,
+        season_has_scores: true,
+      },
+      isCurrentSeason: true,
+    });
+    expect(weeks).toEqual([]);
+  });
+
+  it("does not resolve remaining regular weeks during NFL preseason", () => {
+    const weeks = resolveRemainingRegularWeeks({
+      league,
+      nflState: {
+        week: 1,
+        season: "2026",
+        league_season: "2026",
+        previous_season: "2025",
+        season_type: "pre",
+        display_week: 1,
+        leg: 0,
+      },
+      isCurrentSeason: true,
+    });
+    expect(weeks).toEqual([]);
+  });
+
   it("includes playoff weeks for completed seasons", () => {
     const weeks = resolveMatchupWeeks({
       league,

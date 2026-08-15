@@ -203,6 +203,57 @@ describe("matchups", () => {
     expect(incomplete?.availability.status).toBe("partial");
   });
 
+  it("does not count unplayed 0-0 shells as ties", () => {
+    const entries = normalizeMatchupEntries(
+      [
+        { roster_id: 1, matchup_id: 1, points: 0, custom_points: null, starters: [], players: [] },
+        { roster_id: 2, matchup_id: 1, points: 0, custom_points: null, starters: [], players: [] },
+      ],
+      { leagueSeasonId: "lg-1", week: 1, season: "2026" },
+    );
+    const [matchup] = pairNormalizedMatchups(entries, {
+      settings: { playoff_week_start: 15 },
+    });
+    expect(matchup?.kind).toBe("incomplete");
+    expect(matchup?.completed).toBe(false);
+    expect(matchup?.countsAsGame).toBe(false);
+    expect(matchup?.outcomeForHome).toBe("unavailable");
+  });
+
+  it("counts a 0-0 when a commissioner custom_points override is present", () => {
+    const entries = normalizeMatchupEntries(
+      [
+        { roster_id: 1, matchup_id: 1, points: 12, custom_points: 0, starters: [], players: [] },
+        { roster_id: 2, matchup_id: 1, points: 8, custom_points: 0, starters: [], players: [] },
+      ],
+      { leagueSeasonId: "lg-1", week: 1, season: "2026" },
+    );
+    const [matchup] = pairNormalizedMatchups(entries);
+    expect(matchup?.countsAsGame).toBe(true);
+    expect(matchup?.outcomeForHome).toBe("tie");
+  });
+
+  it("counts a game once any player has a non-zero score", () => {
+    const entries = normalizeMatchupEntries(
+      [
+        {
+          roster_id: 1,
+          matchup_id: 1,
+          points: 10,
+          custom_points: null,
+          starters: [],
+          players: ["4046"],
+          players_points: { "4046": 10 },
+        },
+        { roster_id: 2, matchup_id: 1, points: 0, custom_points: null, starters: [], players: [] },
+      ],
+      { leagueSeasonId: "lg-1", week: 1, season: "2026" },
+    );
+    const [matchup] = pairNormalizedMatchups(entries);
+    expect(matchup?.countsAsGame).toBe(true);
+    expect(matchup?.outcomeForHome).toBe("win");
+  });
+
   it("classifies winners vs losers bracket matchups without mixing", () => {
     const entries = normalizeMatchupEntries(
       [
