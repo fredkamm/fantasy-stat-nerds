@@ -313,6 +313,117 @@ describe("buildManagerProfile", () => {
     expect(tony.career.wins).toBeGreaterThanOrEqual(0);
   });
 
+  it("lists playoff rivals with playoff W-L, not the full series", async () => {
+    const client = createClient({
+      getLeagueMatchups: vi.fn().mockImplementation(async (_id: string, week: number) => {
+        if (week === 1) {
+          return [
+            {
+              roster_id: 1,
+              matchup_id: 1,
+              points: 120,
+              custom_points: null,
+              starters: [],
+              players: [],
+            },
+            {
+              roster_id: 2,
+              matchup_id: 1,
+              points: 100,
+              custom_points: null,
+              starters: [],
+              players: [],
+            },
+          ];
+        }
+        if (week === 2) {
+          return [
+            {
+              roster_id: 1,
+              matchup_id: 1,
+              points: 90,
+              custom_points: null,
+              starters: [],
+              players: [],
+            },
+            {
+              roster_id: 2,
+              matchup_id: 1,
+              points: 110,
+              custom_points: null,
+              starters: [],
+              players: [],
+            },
+          ];
+        }
+        return [];
+      }),
+    });
+
+    const result = await buildManagerProfile(client, "100", "111111111");
+    expect(result.h2hPreview.mostPlayed[0]).toMatchObject({
+      managerBId: "222222222",
+      games: 1,
+      winsForA: 1,
+      winsForB: 0,
+    });
+    expect(result.h2hPreview.playoffOpponents[0]).toMatchObject({
+      managerBId: "222222222",
+      games: 1,
+      winsForA: 0,
+      winsForB: 1,
+    });
+  });
+
+  it("keeps Best on the same regular-season series as most played", async () => {
+    const client = createClient({
+      getLeague: vi.fn().mockResolvedValue(
+        leagueDto({
+          league_id: "100",
+          settings: { start_week: 1, playoff_week_start: 5, type: 2 },
+        }),
+      ),
+      getLeagueMatchups: vi.fn().mockImplementation(async (_id: string, week: number) => {
+        if (week > 6) return [];
+        const mikeWins = week <= 4;
+        return [
+          {
+            roster_id: 1,
+            matchup_id: 1,
+            points: mikeWins ? 120 : 90,
+            custom_points: null,
+            starters: [],
+            players: [],
+          },
+          {
+            roster_id: 2,
+            matchup_id: 1,
+            points: mikeWins ? 100 : 110,
+            custom_points: null,
+            starters: [],
+            players: [],
+          },
+        ];
+      }),
+    });
+
+    const result = await buildManagerProfile(client, "100", "111111111");
+    const vsTony = {
+      managerBId: "222222222",
+      games: 4,
+      winsForA: 4,
+      winsForB: 0,
+    };
+    expect(result.h2hPreview.mostPlayed[0]).toMatchObject(vsTony);
+    expect(result.h2hPreview.bestRecord).toMatchObject(vsTony);
+    expect(result.h2hPreview.playoffOpponents[0]).toMatchObject({
+      managerBId: "222222222",
+      games: 2,
+      winsForA: 0,
+      winsForB: 2,
+    });
+  });
+
   it("rejects managers not in this league history", async () => {
     await expect(
       buildManagerProfile(createClient(), "100", "999999999"),

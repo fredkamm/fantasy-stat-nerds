@@ -30,6 +30,7 @@ export function computeHeadToHead(
   for (const side of iterCountableSides(matchups)) {
     if (side.entry.managerId !== managerAId) continue;
     if (side.opponent.managerId !== managerBId) continue;
+    if (side.stage === "unknown") continue;
 
     const dedupe = `${side.matchup.leagueSeasonId}:${side.matchup.week}:${side.matchup.matchupPairId}`;
     if (seen.has(dedupe)) continue;
@@ -105,6 +106,47 @@ export function computeAllHeadToHeads(matchups: NormalizedMatchup[]): RivalryRes
     const [a, b] = key.split("::") as [string, string];
     return computeHeadToHead(matchups, a, b);
   });
+}
+
+export type SeriesSplit = "regular" | "playoff";
+
+/** Record from manager A’s point of view for a split. */
+export function seriesRecord(
+  result: RivalryResult,
+  split: SeriesSplit,
+): { winsForA: number; winsForB: number; ties: number; games: number } {
+  const rec = split === "playoff" ? result.playoff : result.regularSeason;
+  return {
+    winsForA: rec.wins,
+    winsForB: rec.losses,
+    ties: rec.ties,
+    games: rec.wins + rec.losses + rec.ties,
+  };
+}
+
+export function regularSeasonOutcomes(
+  result: RivalryResult,
+): Array<"win" | "loss" | "tie"> {
+  return result.meetings
+    .filter((meeting) => meeting.stage === "regular")
+    .map((meeting) => meeting.outcomeForA);
+}
+
+/** Flip a pair so `managerId` is always the left side. */
+export function orientSeriesTo(
+  result: RivalryResult,
+  managerId: string,
+  split: SeriesSplit,
+): { opponentId: string; wins: number; losses: number; ties: number; games: number } {
+  const rec = seriesRecord(result, split);
+  const aIsSelf = result.managerAId === managerId;
+  return {
+    opponentId: aIsSelf ? result.managerBId : result.managerAId,
+    wins: aIsSelf ? rec.winsForA : rec.winsForB,
+    losses: aIsSelf ? rec.winsForB : rec.winsForA,
+    ties: rec.ties,
+    games: rec.games,
+  };
 }
 
 function invert(outcome: "win" | "loss" | "tie"): "win" | "loss" | "tie" {

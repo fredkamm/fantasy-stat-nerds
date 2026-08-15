@@ -13,6 +13,7 @@ import {
   computeLeagueManagerSheets,
   computeManagerSeasonStats,
   leagueMedianEnabled as medianFlagOn,
+  seriesRecord,
 } from "../analytics";
 import { includeInMemberDirectory } from "../../shared/domain/membership";
 import { emptyRecord } from "../../shared/domain/stats";
@@ -76,18 +77,23 @@ export async function buildLeagueOverview(
       }));
 
   const rivalries: RivalryPreview[] = computeAllHeadToHeads(allMatchups)
-    .filter((r) => r.games >= 2)
-    .sort((a, b) => b.games - a.games || b.winsForA + b.winsForB - (a.winsForA + a.winsForB))
+    .map((r) => ({ r, rec: seriesRecord(r, "regular") }))
+    .filter(({ rec }) => rec.games >= 2)
+    .sort(
+      (a, b) =>
+        b.rec.games - a.rec.games ||
+        b.rec.winsForA + b.rec.winsForB - (a.rec.winsForA + a.rec.winsForB),
+    )
     .slice(0, 5)
-    .map((r) => ({
+    .map(({ r, rec }) => ({
       managerAId: r.managerAId,
       managerBId: r.managerBId,
       displayNameA: labelFor(r.managerAId).displayName,
       displayNameB: labelFor(r.managerBId).displayName,
-      games: r.games,
-      winsForA: r.winsForA,
-      winsForB: r.winsForB,
-      ties: r.ties,
+      games: rec.games,
+      winsForA: rec.winsForA,
+      winsForB: rec.winsForB,
+      ties: rec.ties,
     }));
 
   const latestChampion = findLatestFinish(

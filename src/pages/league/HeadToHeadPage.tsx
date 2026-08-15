@@ -78,7 +78,10 @@ export function HeadToHeadPage() {
     <div className="space-y-10">
       {topRivalries.length > 0 ? (
         <section className="space-y-4">
-          <SectionHeader title="Most meetings" />
+          <SectionHeader
+            title="Most meetings"
+            description="Regular-season H2H"
+          />
           <TopRivalries
             rivalries={topRivalries}
             onSelect={(managerAId, managerBId) => {

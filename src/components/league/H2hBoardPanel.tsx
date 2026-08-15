@@ -57,7 +57,7 @@ export function H2hBoardPanel({
 
   return (
     <section className="space-y-4">
-      <SectionHeader title="Rivalry board" />
+      <SectionHeader title="Rivalry board" description="Regular-season H2H" />
       <div className="grid gap-3 sm:grid-cols-2">
         <Select
           label="Focus manager"
@@ -104,8 +104,8 @@ export function H2hBoardPanel({
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm text-(--text-secondary)">
-                    {formatRecord(row.wins, row.losses, row.ties)} · {row.meetings} games ·
-                    playoffs{" "}
+                    {formatRecord(row.wins, row.losses, row.ties)} H2H · {row.meetings}{" "}
+                    games · playoffs{" "}
                     {formatRecord(
                       row.playoffRecord.wins,
                       row.playoffRecord.losses,

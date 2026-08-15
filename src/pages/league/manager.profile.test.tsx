@@ -110,8 +110,9 @@ const profilePayload = {
         ties: 0,
       },
     ],
-    closest: [],
     playoffOpponents: [],
+    bestRecord: null,
+    worstRecord: null,
   },
   mostRosteredPlayers: [
     {

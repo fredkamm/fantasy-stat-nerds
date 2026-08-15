@@ -3,7 +3,7 @@ import type { ManagerCareerStats, RecordLine } from "../../shared/domain/stats";
 import { emptyRecord, winningPercentage } from "../../shared/domain/stats";
 import type { ManagerId } from "../../shared/domain/ids";
 import type { NormalizedMatchup } from "../../shared/domain/matchup";
-import { sidesForManager } from "./sides";
+import { sidesForManager, type SideView } from "./sides";
 
 /**
  * Person-scoped career stats from countable games only.
@@ -22,11 +22,15 @@ export function computeManagerCareerStats(
   let regularSeasonPointsFor = 0;
   let regularSeasonPointsAgainst = 0;
 
+  const counted: SideView[] = [];
   for (const side of sides) {
-    applyOutcome(side.outcome, bucketFor(side.stage, regularSeason, playoff, consolation));
+    const bucket = bucketFor(side.stage, regularSeason, playoff, consolation);
+    if (!bucket) continue;
+    counted.push(side);
+    applyOutcome(side.outcome, bucket);
     pointsFor += side.score;
     pointsAgainst += side.opponentScore;
-    if (side.stage !== "playoffs" && side.stage !== "consolation") {
+    if (side.stage === "regular") {
       regularSeasonPointsFor += side.score;
       regularSeasonPointsAgainst += side.opponentScore;
     }
@@ -37,7 +41,7 @@ export function computeManagerCareerStats(
   const ties = regularSeason.ties + playoff.ties + consolation.ties;
   const games = wins + losses + ties;
   const h2hGames = regularSeason.wins + regularSeason.losses + regularSeason.ties;
-  const margins = sides.map((side) => side.score - side.opponentScore);
+  const margins = counted.map((side) => side.score - side.opponentScore);
 
   return {
     managerId,
@@ -64,10 +68,11 @@ function bucketFor(
   regular: RecordLine,
   playoff: RecordLine,
   consolation: RecordLine,
-): RecordLine {
+): RecordLine | null {
   if (stage === "playoffs") return playoff;
   if (stage === "consolation") return consolation;
-  return regular;
+  if (stage === "regular") return regular;
+  return null;
 }
 
 export function applyOutcome(

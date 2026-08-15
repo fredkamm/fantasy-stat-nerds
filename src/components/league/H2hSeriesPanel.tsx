@@ -59,6 +59,18 @@ export function H2hSeriesPanel({
 
   const nameA = managerLabel(data.managerA);
   const nameB = managerLabel(data.managerB);
+  const h2hMeetings = data.meetings.filter((meeting) => meeting.stage === "regular");
+  const h2hPointsA = h2hMeetings.reduce((sum, meeting) => sum + meeting.managerAScore, 0);
+  const h2hPointsB = h2hMeetings.reduce((sum, meeting) => sum + meeting.managerBScore, 0);
+  const h2hPointDiff = h2hPointsA - h2hPointsB;
+  const h2hDecided =
+    data.regularSeason.record.wins +
+    data.regularSeason.record.losses +
+    data.regularSeason.record.ties;
+  const h2hWinPct =
+    h2hDecided > 0
+      ? (data.regularSeason.record.wins + 0.5 * data.regularSeason.record.ties) / h2hDecided
+      : null;
 
   return (
     <section className="space-y-6">
@@ -72,23 +84,18 @@ export function H2hSeriesPanel({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Overall"
-          value={formatRecord(data.overall.winsForA, data.overall.winsForB, data.overall.ties)}
-          detail={`${data.overall.meetings} meetings · ${formatPct(data.overall.winPercentageForA)} for ${nameA}`}
-        />
-        <StatCard
-          label="Points"
-          value={data.overall.pointDifferentialForA.toFixed(1)}
-          detail={`${data.overall.pointsForA.toFixed(1)} – ${data.overall.pointsForB.toFixed(1)}`}
-        />
-        <StatCard
-          label="Regular season"
+          label="H2H"
           value={formatRecord(
             data.regularSeason.record.wins,
             data.regularSeason.record.losses,
             data.regularSeason.record.ties,
           )}
-          detail={`${data.regularSeason.meetings} meetings`}
+          detail={`${data.regularSeason.meetings} regular-season meetings · ${formatPct(h2hWinPct)} for ${nameA}`}
+        />
+        <StatCard
+          label="H2H points"
+          value={h2hPointDiff.toFixed(1)}
+          detail={`${h2hPointsA.toFixed(1)} – ${h2hPointsB.toFixed(1)}`}
         />
         <StatCard
           label="Playoffs"
@@ -99,10 +106,15 @@ export function H2hSeriesPanel({
           )}
           detail={`${data.playoffs.meetings} meetings · ${data.playoffs.championshipMeetings} championship`}
         />
+        <StatCard
+          label="All meetings"
+          value={formatRecord(data.overall.winsForA, data.overall.winsForB, data.overall.ties)}
+          detail={`${data.overall.meetings} including playoffs and consolation`}
+        />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard label="Current streak" value={data.series.currentStreakForA ?? "—"} />
+        <StatCard label="H2H streak" value={data.series.currentStreakForA ?? "—"} />
         <StatCard
           label="Longest win streaks"
           value={`${nameA} ${data.series.longestWinStreakForA}`}

@@ -24,6 +24,7 @@ import {
   computeManagerSeasonStats,
   computeNotableMatchups,
   findChampionshipGame,
+  seriesRecord,
 } from "../analytics";
 import type { SleeperClient } from "../sleeper/client";
 import {
@@ -654,14 +655,16 @@ export async function buildMatchupDetail(
   let h2hSeries: MatchupDetailResponse["h2hSeries"] = null;
   if (homeId && awayId) {
     const series = computeHeadToHead(ctx.allMatchups, homeId, awayId);
+    const h2h = seriesRecord(series, "regular");
+    const playoff = seriesRecord(series, "playoff");
     h2hSeries = {
       managerAId: homeId,
       managerBId: awayId,
-      games: series.games,
-      winsForA: series.winsForA,
-      winsForB: series.winsForB,
-      ties: series.ties,
-      playoffGames: series.playoff.wins + series.playoff.losses + series.playoff.ties,
+      games: h2h.games,
+      winsForA: h2h.winsForA,
+      winsForB: h2h.winsForB,
+      ties: h2h.ties,
+      playoffGames: playoff.games,
       seriesPath: `/leagues/${leagueId}/h2h?managerA=${encodeURIComponent(homeId)}&managerB=${encodeURIComponent(awayId)}`,
     };
   }

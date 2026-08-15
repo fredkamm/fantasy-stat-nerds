@@ -401,6 +401,34 @@ describe("matchups", () => {
     expect(r2Losers[0]?.stage).toBe("consolation");
   });
 
+  it("treats games as regular when playoff start week is missing", () => {
+    const paired = pairNormalizedMatchups(
+      normalizeMatchupEntries(
+        [
+          { roster_id: 1, matchup_id: 1, points: 100, starters: [], players: [] },
+          { roster_id: 2, matchup_id: 1, points: 90, starters: [], players: [] },
+        ],
+        { leagueSeasonId: "lg-1", week: 16, season: "2024" },
+      ),
+      { settings: {} },
+    );
+    expect(paired[0]?.stage).toBe("regular");
+  });
+
+  it("leaves unbracketed playoff-week games unclassified", () => {
+    const paired = pairNormalizedMatchups(
+      normalizeMatchupEntries(
+        [
+          { roster_id: 1, matchup_id: 1, points: 100, starters: [], players: [] },
+          { roster_id: 2, matchup_id: 1, points: 90, starters: [], players: [] },
+        ],
+        { leagueSeasonId: "lg-1", week: 15, season: "2024" },
+      ),
+      { settings: { playoff_week_start: 15 } },
+    );
+    expect(paired[0]?.stage).toBe("unknown");
+  });
+
   it("tolerates unknown Sleeper fields via passthrough DTOs", () => {
     const league = normalizeLeague({
       league_id: "lg-1",

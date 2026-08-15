@@ -41,9 +41,7 @@ export function computeManagerSeasonStats(
     if (side.stage === "playoffs") {
       playoffAppearance = true;
       applyOutcome(side.outcome, playoffRecord);
-    } else if (side.stage === "consolation") {
-      // Consolation / losers bracket never counts toward playoff record, appearance, or PF.
-    } else {
+    } else if (side.stage === "regular") {
       applyOutcome(side.outcome, record);
       pointsFor += side.score;
       pointsAgainst += side.opponentScore;

@@ -12,10 +12,13 @@ import {
   computeAllHeadToHeads,
   computeHeadToHead,
   computeLeagueManagerSheets,
+  currentStreak,
+  longestWinStreak,
+  regularSeasonOutcomes,
+  seriesRecord,
 } from "../analytics";
 import {
   enrichRivalrySeries,
-  type EnrichedRivalrySeries,
   type RivalryScoreBreakdown,
   type SeriesNotableMeeting,
 } from "../analytics/rivalry";
@@ -109,6 +112,8 @@ export async function buildH2hSeries(
     winnersBracketBySeason: ctx.winnersBracketBySeason,
     allMatchups: ctx.allMatchups,
   });
+  const h2hOutcomes = regularSeasonOutcomes(enriched.result);
+  const rec = seriesRecord(enriched.result, "regular");
 
   return {
     league: ctx.league,
@@ -126,7 +131,7 @@ export async function buildH2hSeries(
     },
     regularSeason: {
       record: enriched.result.regularSeason,
-      meetings: enriched.regularSeasonMeetings,
+      meetings: rec.games,
     },
     playoffs: {
       record: enriched.result.playoff,
@@ -135,9 +140,9 @@ export async function buildH2hSeries(
       eliminationMeetings: enriched.eliminationMeetings,
     },
     series: {
-      currentStreakForA: enriched.result.currentStreakForA,
-      longestWinStreakForA: enriched.result.longestWinStreakForA,
-      longestWinStreakForB: enriched.result.longestWinStreakForB,
+      currentStreakForA: currentStreak(h2hOutcomes),
+      longestWinStreakForA: longestWinStreak(h2hOutcomes),
+      longestWinStreakForB: longestWinStreak(h2hOutcomes.map(invertOutcome)),
       mostRecent: enriched.mostRecent
         ? meetingDto(enriched.mostRecent, leagueId)
         : null,
@@ -196,15 +201,16 @@ export async function buildH2hBoard(
       allMatchups: ctx.allMatchups,
     });
 
+    const rec = seriesRecord(enriched.result, "regular");
     rows.push({
       opponent: toOption(opponent),
-      meetings: enriched.result.games,
-      wins: enriched.result.winsForA,
-      losses: enriched.result.winsForB,
-      ties: enriched.result.ties,
+      meetings: rec.games,
+      wins: rec.winsForA,
+      losses: rec.winsForB,
+      ties: rec.ties,
       playoffMeetings: enriched.playoffMeetings,
       playoffRecord: enriched.result.playoff,
-      currentStreak: enriched.result.currentStreakForA,
+      currentStreak: currentStreak(regularSeasonOutcomes(enriched.result)),
       rivalry: scoreDto(enriched.rivalry),
     });
   }
@@ -251,6 +257,12 @@ function sortBoardRows(rows: H2hBoardRow[], sort: H2hBoardSort): void {
   });
 }
 
+function invertOutcome(outcome: "win" | "loss" | "tie"): "win" | "loss" | "tie" {
+  if (outcome === "win") return "loss";
+  if (outcome === "loss") return "win";
+  return "tie";
+}
+
 export async function buildH2hCompare(
   client: SleeperClient,
   leagueId: string,
@@ -294,6 +306,3 @@ export async function buildH2hCompare(
     requestSummary: ctx.requestSummary,
   };
 }
-
-/** Test helper export */
-export type { EnrichedRivalrySeries };

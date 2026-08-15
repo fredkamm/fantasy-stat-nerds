@@ -8,6 +8,8 @@ import {
   currentStreak,
   findChampionshipGame,
   longestWinStreak,
+  orientSeriesTo,
+  seriesRecord,
 } from "./index";
 import type { PlayoffBracketMatch } from "../../shared/domain/matchup";
 import { available } from "../../shared/domain/availability";
@@ -158,6 +160,46 @@ describe("hand-calculated manager / H2H engine", () => {
     expect(h2h.currentStreakForA).toBe("W1");
     expect(h2h.longestWinStreakForA).toBe(1);
     expect(h2h.meetings.map((m) => m.week)).toEqual([1, 2, 3, 15]);
+    expect(seriesRecord(h2h, "regular")).toEqual({
+      winsForA: 1,
+      winsForB: 1,
+      ties: 1,
+      games: 3,
+    });
+    expect(seriesRecord(h2h, "playoff")).toEqual({
+      winsForA: 1,
+      winsForB: 0,
+      ties: 0,
+      games: 1,
+    });
+    expect(orientSeriesTo(h2h, tony, "regular")).toEqual({
+      opponentId: mike,
+      wins: 1,
+      losses: 1,
+      ties: 1,
+      games: 3,
+    });
+  });
+
+  it("does not count unbracketed playoff-week games as H2H", () => {
+    const unknownPlayoffWeek = weekGames(15, [dto(1, 15, 120), dto(2, 15, 100)]);
+    expect(unknownPlayoffWeek[0]?.stage).toBe("unknown");
+    const withUnknown = [
+      ...weekGames(1, [dto(1, 1, 110.25), dto(2, 1, 100.1)]),
+      ...unknownPlayoffWeek,
+    ];
+    const career = computeManagerCareerStats(withUnknown, mike);
+    expect(career.regularSeason).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(career.playoff).toEqual({ wins: 0, losses: 0, ties: 0 });
+    expect(career.games).toBe(1);
+    const h2h = computeHeadToHead(withUnknown, mike, tony);
+    expect(seriesRecord(h2h, "regular")).toEqual({
+      winsForA: 1,
+      winsForB: 0,
+      ties: 0,
+      games: 1,
+    });
+    expect(h2h.games).toBe(1);
   });
 
   it("finds notable matchups from countable games", () => {

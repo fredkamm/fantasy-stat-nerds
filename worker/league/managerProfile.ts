@@ -17,6 +17,8 @@ import {
   computeLeagueManagerSheets,
   computeManagerSeasonStats,
   computeManagerTopPlayers,
+  orientSeriesTo,
+  pickSeriesExtremes,
   seasonHadPlayoffs,
 } from "../analytics";
 import type { SleeperClient } from "../sleeper/client";
@@ -294,50 +296,37 @@ function buildH2hPreview(
     (r) => r.managerAId === managerId || r.managerBId === managerId,
   );
 
-  const toPreview = (r: (typeof involving)[number]): RivalryPreview => {
-    const aIsSelf = r.managerAId === managerId;
-    const selfWins = aIsSelf ? r.winsForA : r.winsForB;
-    const oppWins = aIsSelf ? r.winsForB : r.winsForA;
-    const oppId = aIsSelf ? r.managerBId : r.managerAId;
+  const toPreview = (
+    r: (typeof involving)[number],
+    split: "regular" | "playoff",
+  ): RivalryPreview => {
+    const oriented = orientSeriesTo(r, managerId, split);
     return {
       managerAId: managerId,
-      managerBId: oppId,
+      managerBId: oriented.opponentId,
       displayNameA: labelFor(managerId),
-      displayNameB: labelFor(oppId),
-      games: r.games,
-      winsForA: selfWins,
-      winsForB: oppWins,
-      ties: r.ties,
+      displayNameB: labelFor(oriented.opponentId),
+      games: oriented.games,
+      winsForA: oriented.wins,
+      winsForB: oriented.losses,
+      ties: oriented.ties,
     };
   };
 
-  const mostPlayed = [...involving]
+  // One regular-season series per opponent — Best / Worst / Most played all sort this list.
+  const h2h = involving
+    .map((r) => toPreview(r, "regular"))
+    .filter((row) => row.games > 0);
+
+  const mostPlayed = [...h2h].sort((a, b) => b.games - a.games).slice(0, 5);
+
+  const playoffOpponents = involving
+    .map((r) => toPreview(r, "playoff"))
+    .filter((row) => row.games > 0)
     .sort((a, b) => b.games - a.games)
-    .slice(0, 5)
-    .map(toPreview);
+    .slice(0, 5);
 
-  const closest = [...involving]
-    .filter((r) => r.games >= 2)
-    .sort((a, b) => {
-      const gapA = Math.abs(a.winsForA - a.winsForB);
-      const gapB = Math.abs(b.winsForA - b.winsForB);
-      if (gapA !== gapB) return gapA - gapB;
-      return b.games - a.games;
-    })
-    .slice(0, 5)
-    .map(toPreview);
+  const { bestRecord, worstRecord } = pickSeriesExtremes(h2h);
 
-  const playoffOpponents = [...involving]
-    .filter((r) => r.playoff.wins + r.playoff.losses + r.playoff.ties > 0)
-    .sort(
-      (a, b) =>
-        b.playoff.wins +
-        b.playoff.losses +
-        b.playoff.ties -
-        (a.playoff.wins + a.playoff.losses + a.playoff.ties),
-    )
-    .slice(0, 5)
-    .map(toPreview);
-
-  return { mostPlayed, closest, playoffOpponents };
+  return { mostPlayed, playoffOpponents, bestRecord, worstRecord };
 }

@@ -12,6 +12,7 @@ export function CollapsibleCard({
   open,
   onToggle,
   preview,
+  subtitle,
   children,
 }: {
   id: string;
@@ -21,6 +22,8 @@ export function CollapsibleCard({
   open: boolean;
   onToggle: () => void;
   preview?: ReactNode;
+  /** Shown under the title while the card is open. */
+  subtitle?: ReactNode;
   children: ReactNode;
 }) {
   const panelId = `${id}-panel`;
@@ -40,6 +43,9 @@ export function CollapsibleCard({
             <span className="font-display block text-lg font-semibold text-(--text-primary)">
               {title}
             </span>
+            {open && subtitle != null && subtitle !== "" ? (
+              <span className="mt-0.5 block text-sm text-(--text-secondary)">{subtitle}</span>
+            ) : null}
             {!open && preview != null && preview !== "" ? (
               typeof preview === "string" ? (
                 <span className="mt-0.5 block truncate text-sm text-(--text-secondary)">

@@ -130,7 +130,7 @@ export function MatchupDetailPage() {
               data.h2hSeries.winsForB,
               data.h2hSeries.ties,
             )}{" "}
-            all-time · {data.h2hSeries.games} meetings · {data.h2hSeries.playoffGames}{" "}
+            H2H · {data.h2hSeries.games} meetings · {data.h2hSeries.playoffGames}{" "}
             playoff
           </p>
           {data.h2hSeries.seriesPath ? (

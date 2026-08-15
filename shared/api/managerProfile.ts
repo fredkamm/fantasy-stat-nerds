@@ -94,6 +94,15 @@ export type ManagerTopPlayers = {
   players: ManagerTopPlayer[];
 } | null;
 
+export type ManagerH2hPreview = {
+  mostPlayed: RivalryPreview[];
+  playoffOpponents: RivalryPreview[];
+  /** Regular-season series with the highest win rate (min 4 games). */
+  bestRecord: RivalryPreview | null;
+  /** Regular-season series with the lowest win rate (min 4 games). */
+  worstRecord: RivalryPreview | null;
+};
+
 export type ManagerProfileResponse = {
   league: DiscoveryLeagueCard;
   managerId: string;
@@ -109,11 +118,7 @@ export type ManagerProfileResponse = {
   currentRoster: ManagerCurrentRoster;
   /** Best QB / RB / WR-or-TE on the current roster by season player points. */
   topPlayers: ManagerTopPlayers;
-  h2hPreview: {
-    mostPlayed: RivalryPreview[];
-    closest: RivalryPreview[];
-    playoffOpponents: RivalryPreview[];
-  };
+  h2hPreview: ManagerH2hPreview;
   /** Top players by season-roster observations in this league (max 3). */
   mostRosteredPlayers: MostRosteredPlayer[];
   warnings: string[];

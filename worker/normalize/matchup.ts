@@ -242,7 +242,7 @@ export function classifyStage(
   context: PairMatchupsContext,
 ): MatchupStage {
   const playoffStart = readSettingsNumber(context.settings ?? null, "playoff_week_start");
-  if (playoffStart == null) return "unknown";
+  if (playoffStart == null) return "regular";
   if (week < playoffStart) return "regular";
 
   const rosterIds = new Set(
