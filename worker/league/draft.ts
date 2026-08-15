@@ -11,6 +11,7 @@ import type { SeasonRoster } from "../../shared/domain/league";
 import {
   buildManagerDraftPickStats,
   buildPickLineages,
+  rosterOwnersBySeason,
   type PickLineageResult,
 } from "../analytics/draft";
 import type { SleeperClient } from "../sleeper/client";
@@ -244,20 +245,11 @@ export async function buildDraftsHub(
     .filter((l) => l.selectedPlayer == null)
     .map((l) => toLineageDto(l, ctx, labelFor, seasonIdForSeason));
 
-  const rosterOwnerBySeason = new Map<string, Map<number, string | null>>();
-  for (const [leagueSeasonId, rosters] of ctx.rostersBySeason) {
-    const owners = new Map<number, string | null>();
-    for (const roster of rosters) {
-      owners.set(roster.rosterSlotId, roster.managerId);
-    }
-    rosterOwnerBySeason.set(leagueSeasonId, owners);
-  }
-
   const pickStatsByManager = new Map(
     buildManagerDraftPickStats({
       picks: ctx.draftPicks,
       drafts: ctx.drafts,
-      rosterOwnerBySeason,
+      rosterOwnerBySeason: rosterOwnersBySeason(ctx.rostersBySeason),
       playersById,
     }).map((row) => [row.managerId, row]),
   );

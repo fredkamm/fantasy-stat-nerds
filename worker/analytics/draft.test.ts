@@ -4,6 +4,7 @@ import type { Draft, DraftPick, TradedPick } from "../../shared/domain/player";
 import {
   buildManagerDraftHistory,
   buildManagerDraftPickStats,
+  buildManagerFirstRoundHistory,
   buildPickLineages,
 } from "./draft";
 
@@ -366,5 +367,130 @@ describe("manager and repeat draft history", () => {
     expect(history[0]?.mostFrequentlyDraftedPlayers[0]?.playerId).toBe("bucky");
     expect(history[0]?.mostFrequentlyDraftedPlayers[0]?.timesDrafted).toBe(3);
     expect(history[0]?.mostFrequentlyDraftedPlayers[1]?.playerId).toBe("chase");
+  });
+});
+
+describe("buildManagerFirstRoundHistory", () => {
+  const rosterOwnerBySeason = new Map([["lg1", new Map([[1, "m1"], [2, "m2"]])]]);
+
+  it("lists every first-round pick the manager made in a draft", () => {
+    const rows = buildManagerFirstRoundHistory({
+      managerId: "m1",
+      managerLeagueSeasonIds: ["lg1"],
+      drafts: [draft({ draftId: "d1", type: "linear", season: "2024", leagueSeasonId: "lg1" })],
+      picks: [
+        pick({
+          draftId: "d1",
+          managerId: "m1",
+          playerId: "a",
+          playerName: "Nabers",
+          round: 1,
+          draftSlot: 3,
+          pickNo: 3,
+          rosterSlotId: 1,
+        }),
+        pick({
+          draftId: "d1",
+          managerId: "m1",
+          playerId: "b",
+          playerName: "Bowers",
+          round: 1,
+          draftSlot: 11,
+          pickNo: 11,
+          rosterSlotId: 1,
+        }),
+        pick({
+          draftId: "d1",
+          managerId: "m1",
+          playerId: "c",
+          playerName: "Later",
+          round: 2,
+          draftSlot: 3,
+          pickNo: 15,
+          rosterSlotId: 1,
+        }),
+      ],
+      rosterOwnerBySeason,
+    });
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.picks.map((p) => p.draftSlot)).toEqual([3, 11]);
+    expect(rows[0]?.picks.map((p) => p.fullName)).toEqual(["Nabers", "Bowers"]);
+  });
+
+  it("keeps a draft row with no first-round picks", () => {
+    const rows = buildManagerFirstRoundHistory({
+      managerId: "m1",
+      managerLeagueSeasonIds: ["lg1"],
+      drafts: [draft({ draftId: "d1", type: "linear", season: "2025", leagueSeasonId: "lg1" })],
+      picks: [
+        pick({
+          draftId: "d1",
+          managerId: "m2",
+          playerId: "x",
+          round: 1,
+          draftSlot: 1,
+          pickNo: 1,
+          rosterSlotId: 2,
+        }),
+        pick({
+          draftId: "d1",
+          managerId: "m1",
+          playerId: "y",
+          round: 2,
+          draftSlot: 1,
+          pickNo: 13,
+          rosterSlotId: 1,
+        }),
+      ],
+      rosterOwnerBySeason,
+    });
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.picks).toEqual([]);
+  });
+
+  it("skips drafts the manager was not in", () => {
+    const rows = buildManagerFirstRoundHistory({
+      managerId: "m1",
+      managerLeagueSeasonIds: ["lg1"],
+      drafts: [draft({ draftId: "d2", type: "linear", season: "2023", leagueSeasonId: "lg2" })],
+      picks: [
+        pick({
+          draftId: "d2",
+          managerId: "m2",
+          playerId: "x",
+          round: 1,
+          rosterSlotId: 2,
+        }),
+      ],
+      rosterOwnerBySeason: new Map([["lg2", new Map([[2, "m2"]])]]),
+    });
+
+    expect(rows).toEqual([]);
+  });
+
+  it("attributes a first-round pick via roster owner when picked_by is missing", () => {
+    const rows = buildManagerFirstRoundHistory({
+      managerId: "m1",
+      managerLeagueSeasonIds: ["lg1"],
+      drafts: [draft({ draftId: "d1", type: "snake", season: "2024", leagueSeasonId: "lg1" })],
+      picks: [
+        pick({
+          draftId: "d1",
+          managerId: null,
+          playerId: "a",
+          playerName: "Jefferson",
+          round: 1,
+          draftSlot: 1,
+          pickNo: 1,
+          rosterSlotId: 1,
+        }),
+      ],
+      rosterOwnerBySeason,
+    });
+
+    expect(rows[0]?.picks).toHaveLength(1);
+    expect(rows[0]?.picks[0]?.fullName).toBe("Jefferson");
   });
 });

@@ -81,6 +81,24 @@ export type MostRosteredPlayer = {
   seasonCount: number;
 };
 
+export type ManagerFirstRoundPick = {
+  pickNo: number | null;
+  draftSlot: number | null;
+  playerId: string | null;
+  fullName: string | null;
+  position: string | null;
+  team: string | null;
+};
+
+/** One completed draft this manager was in, with their round-1 picks (possibly none). */
+export type ManagerFirstRoundDraft = {
+  draftId: string;
+  season: string | null;
+  leagueSeasonId: string | null;
+  draftType: string | null;
+  picks: ManagerFirstRoundPick[];
+};
+
 export type ManagerTopPlayerSlot = "QB" | "RB" | "WR/TE";
 
 export type ManagerTopPlayer = {
@@ -124,7 +142,9 @@ export type ManagerProfileResponse = {
   /** Best QB / RB / WR-or-TE on the current roster — used for the collapsed roster preview. */
   topPlayers: ManagerTopPlayers;
   h2hPreview: ManagerH2hPreview;
-  /** Top players by season-roster observations in this league (max 3). */
+  /** First-round picks by draft this manager was in (newest first). Empty picks = no 1st. */
+  firstRoundDrafts: ManagerFirstRoundDraft[];
+  /** Top players by season-roster observations in this league (max 5). */
   mostRosteredPlayers: MostRosteredPlayer[];
   warnings: string[];
   partialData: boolean;

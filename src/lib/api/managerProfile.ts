@@ -24,7 +24,9 @@ function isManagerProfileResponse(value: unknown): value is ManagerProfileRespon
     record.career !== null &&
     Array.isArray(record.seasonHistory) &&
     typeof record.h2hPreview === "object" &&
-    record.h2hPreview !== null
+    record.h2hPreview !== null &&
+    Array.isArray(record.firstRoundDrafts) &&
+    Array.isArray(record.mostRosteredPlayers)
   );
 }
 

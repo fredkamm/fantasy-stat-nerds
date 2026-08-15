@@ -5,6 +5,7 @@ import type {
   ManagerTopPlayers,
 } from "../../../shared/api/managerProfile";
 import { cn } from "../../lib/cn";
+import { lastName } from "../../lib/format/playerName";
 import { depthChartRows } from "../../../shared/sleeper/display";
 import { CollapsibleCard } from "../ui/CollapsibleCard";
 import { EmptyState } from "../ui/EmptyState";
@@ -64,7 +65,7 @@ function DepthChart({ roster }: { roster: NonNullable<ManagerCurrentRoster> }) {
           {row.players.length === 0 ? (
             <p className="text-xs text-(--text-secondary)">—</p>
           ) : (
-            <ul className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+            <ul className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto scrollbar-none">
               {row.players.map((player) => (
                 <li key={player.playerId}>
                   <DepthCard player={player} />
@@ -122,10 +123,4 @@ function closedPreview(topPlayers: ManagerTopPlayers, isCurrent: boolean): strin
     .join(" · ");
   const season = topPlayers.season ?? "Season";
   return `${season} · ${names}`;
-}
-
-function lastName(fullName: string | null): string | null {
-  if (!fullName) return null;
-  const parts = fullName.trim().split(/\s+/);
-  return parts[parts.length - 1] || fullName;
 }

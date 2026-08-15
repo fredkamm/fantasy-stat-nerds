@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nullableNumber, nullableString, sleeperId, stringRecord } from "./common";
+import { nullableNumber, nullableString, optionalSleeperId, sleeperId, stringRecord } from "./common";
 
 export const sleeperDraftSchema = z
   .object({
@@ -22,13 +22,13 @@ export type SleeperDraft = z.infer<typeof sleeperDraftSchema>;
 
 export const sleeperDraftPickSchema = z
   .object({
-    draft_id: nullableString,
+    draft_id: optionalSleeperId,
     pick_no: nullableNumber,
     round: nullableNumber,
     draft_slot: nullableNumber,
     roster_id: nullableNumber,
-    player_id: nullableString,
-    picked_by: nullableString,
+    player_id: optionalSleeperId,
+    picked_by: optionalSleeperId,
     is_keeper: z.boolean().nullable().optional(),
     metadata: stringRecord,
   })
@@ -43,7 +43,8 @@ export const sleeperTradedPickSchema = z
     roster_id: nullableNumber,
     owner_id: nullableNumber,
     previous_owner_id: nullableNumber,
-    draft_id: nullableString,
+    /** Sleeper sends this as a number on draft traded-pick rows. */
+    draft_id: optionalSleeperId,
   })
   .passthrough();
 

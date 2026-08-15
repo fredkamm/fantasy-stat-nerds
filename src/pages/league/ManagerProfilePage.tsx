@@ -156,6 +156,7 @@ function ManagerProfileLoaded({
         />
         <ManagerDraftCard
           leagueId={leagueId}
+          firstRoundDrafts={data.firstRoundDrafts}
           mostRosteredPlayers={data.mostRosteredPlayers}
           open={openCard === "draft"}
           onToggle={() => toggle("draft")}

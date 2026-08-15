@@ -13,6 +13,7 @@ import type { PlayerId } from "../../shared/domain/ids";
 import { winningPercentage } from "../../shared/domain/stats";
 import { sleeperAvatarUrl, depthChartColumns, orderChartPositions } from "../../shared/sleeper/display";
 import {
+  buildManagerFirstRoundHistory,
   computeAllHeadToHeads,
   computeLeagueManagerSheets,
   computeManagerSeasonStats,
@@ -21,6 +22,7 @@ import {
   managerHasCountableGames,
   orientSeriesTo,
   pickSeriesExtremes,
+  rosterOwnersBySeason,
   seasonHadPlayoffs,
 } from "../analytics";
 import type { SleeperClient } from "../sleeper/client";
@@ -45,8 +47,10 @@ export async function buildManagerProfile(
   managerId: string,
   options?: { concurrency?: number },
 ): Promise<ManagerProfileResponse> {
-  // No draft/transaction ownership load — roster snapshots already come with members.
-  const ctx = await assembleLeagueAnalyticsContext(client, leagueId, options);
+  const ctx = await assembleLeagueAnalyticsContext(client, leagueId, {
+    ...options,
+    includeDrafts: true,
+  });
   const manager = ctx.membership?.managers.find((m) => m.managerId === managerId);
   if (!manager) {
     throw new ManagerNotInLeagueError(managerId, leagueId);
@@ -150,6 +154,15 @@ export async function buildManagerProfile(
     playersById,
   );
 
+  const firstRoundDrafts = buildManagerFirstRoundHistory({
+    managerId,
+    managerLeagueSeasonIds: manager.seasons.map((s) => s.leagueSeasonId),
+    drafts: ctx.drafts,
+    picks: ctx.draftPicks,
+    rosterOwnerBySeason: rosterOwnersBySeason(ctx.rostersBySeason),
+    playersById,
+  });
+
   return {
     league: ctx.league,
     managerId,
@@ -182,6 +195,7 @@ export async function buildManagerProfile(
     currentRoster,
     topPlayers,
     h2hPreview,
+    firstRoundDrafts,
     mostRosteredPlayers,
     warnings: [...new Set(warnings)],
     partialData: ctx.partialData,
@@ -190,7 +204,7 @@ export async function buildManagerProfile(
 }
 
 /**
- * Top 3 players by distinct season roster snapshots for this manager.
+ * Top 5 players by distinct season roster snapshots for this manager.
  * Snapshot observation only — not continuous week ownership.
  */
 export function buildMostRosteredPlayers(
@@ -198,7 +212,7 @@ export function buildMostRosteredPlayers(
   rostersBySeason: Map<string, SeasonRoster[]>,
   seasons: Array<{ season: string | null; leagueSeasonId: string }>,
   playersById: ReadonlyMap<PlayerId, Player>,
-  limit = 3,
+  limit = 5,
 ): MostRosteredPlayer[] {
   const seasonKeys = new Map<string, Set<string>>();
 

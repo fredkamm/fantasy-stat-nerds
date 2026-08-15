@@ -152,7 +152,7 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
         <ChipToggleGroup
           label="League type"
           value={typeFilter}
-          onChange={(value) => setTypeFilter(value as LeagueTypeFilter)}
+          onChange={setTypeFilter}
           options={typeOptions}
         />
       </FilterBar>

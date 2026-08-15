@@ -136,6 +136,59 @@ const profilePayload = {
       team: "NE",
       seasonCount: 5,
     },
+    {
+      playerId: "6794",
+      fullName: "Ja'Marr Chase",
+      position: "WR",
+      team: "CIN",
+      seasonCount: 4,
+    },
+    {
+      playerId: "p3",
+      fullName: "Justin Jefferson",
+      position: "WR",
+      team: "MIN",
+      seasonCount: 3,
+    },
+    {
+      playerId: "p4",
+      fullName: "Saquon Barkley",
+      position: "RB",
+      team: "PHI",
+      seasonCount: 3,
+    },
+    {
+      playerId: "p5",
+      fullName: "Travis Kelce",
+      position: "TE",
+      team: "KC",
+      seasonCount: 2,
+    },
+  ],
+  firstRoundDrafts: [
+    {
+      draftId: "d-2024",
+      season: "2024",
+      leagueSeasonId: "100",
+      draftType: "linear",
+      picks: [
+        {
+          pickNo: 3,
+          draftSlot: 3,
+          playerId: "nabers",
+          fullName: "Malik Nabers",
+          position: "WR",
+          team: "NYG",
+        },
+      ],
+    },
+    {
+      draftId: "d-2023",
+      season: "2023",
+      leagueSeasonId: "99",
+      draftType: "linear",
+      picks: [],
+    },
   ],
   topPlayers: {
     season: "2024",
@@ -192,7 +245,7 @@ describe("manager profile UI", () => {
     expect(screen.getByRole("button", { name: /Roster/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /2024 · Jefferson/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Draft/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Tom Brady · 5 seasons/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /2024 · 1\.03 · Nabers/ })).toBeInTheDocument();
   });
 
   it("opens the roster as a depth chart without kicker or D/ST when the league has none", async () => {
@@ -215,6 +268,30 @@ describe("manager profile UI", () => {
     expect(screen.queryByText("K")).not.toBeInTheDocument();
     expect(screen.queryByText("D/ST")).not.toBeInTheDocument();
     expect(screen.queryByText("Most rostered")).not.toBeInTheDocument();
+  });
+
+  it("opens draft with first-round history and a most-rostered tab", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => profilePayload,
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderProfile(<ManagerProfilePage />);
+    await screen.findByRole("heading", { name: "Mike" });
+    await user.click(screen.getByRole("button", { name: /Draft/ }));
+
+    expect(screen.getByText("1.03")).toBeInTheDocument();
+    expect(screen.getByText("Malik Nabers")).toBeInTheDocument();
+    expect(screen.getByText("No 1st rd pick")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Most rostered/ }));
+    expect(screen.getByText("Tom Brady")).toBeInTheDocument();
+    expect(screen.getByText("#5")).toBeInTheDocument();
+    expect(screen.getByText("Travis Kelce")).toBeInTheDocument();
   });
 
   it("shows alumni messaging without a current roster", async () => {

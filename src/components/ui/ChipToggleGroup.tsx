@@ -1,27 +1,27 @@
 import { cn } from "../../lib/cn";
 
-type ChipOption = {
-  value: string;
+type ChipOption<T extends string> = {
+  value: T;
   label: string;
   count?: number;
 };
 
-type ChipToggleGroupProps = {
+type ChipToggleGroupProps<T extends string> = {
   /** Accessible name for the group. */
   label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: ChipOption[];
+  value: T;
+  onChange: (value: T) => void;
+  options: ChipOption<T>[];
 };
 
-export function ChipToggleGroup({
+export function ChipToggleGroup<T extends string>({
   label,
   value,
   onChange,
   options,
-}: ChipToggleGroupProps) {
+}: ChipToggleGroupProps<T>) {
   return (
-    <div className="max-w-full overflow-x-auto">
+    <div className="max-w-full overflow-x-auto scrollbar-none">
       <div
         role="group"
         aria-label={label}

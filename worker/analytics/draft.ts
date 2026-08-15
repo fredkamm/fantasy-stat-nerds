@@ -50,6 +50,23 @@ export type ManagerDraftHistoryStat = {
   mostFrequentlyDraftedPlayers: ManagerDraftedPlayerStat[];
 };
 
+export type ManagerFirstRoundPickStat = {
+  pickNo: number | null;
+  draftSlot: number | null;
+  playerId: string | null;
+  fullName: string | null;
+  position: string | null;
+  team: string | null;
+};
+
+export type ManagerFirstRoundDraftStat = {
+  draftId: string;
+  season: string | null;
+  leagueSeasonId: string | null;
+  draftType: string | null;
+  picks: ManagerFirstRoundPickStat[];
+};
+
 function lineageKeyString(key: PickLineageKey): string {
   return `${key.season}|${key.round}|${key.originalRosterSlotId}`;
 }
@@ -303,6 +320,40 @@ function mostRecentSeason(seasons: string[]): string | null {
   return [...seasons].sort((a, b) => b.localeCompare(a))[0] ?? null;
 }
 
+function resolvePickManagerId(
+  pick: DraftPick,
+  draftById: Map<string, Draft>,
+  rosterOwnerBySeason: Map<string, Map<number, string | null>>,
+): string | null {
+  if (pick.managerId) return pick.managerId;
+  if (pick.rosterSlotId == null || !pick.draftId) return null;
+  const leagueSeasonId = draftById.get(pick.draftId)?.leagueSeasonId;
+  if (!leagueSeasonId) return null;
+  return rosterOwnerBySeason.get(leagueSeasonId)?.get(pick.rosterSlotId) ?? null;
+}
+
+export function rosterOwnersBySeason(
+  rostersBySeason: Map<string, ReadonlyArray<{ rosterSlotId: number; managerId: string | null }>>,
+): Map<string, Map<number, string | null>> {
+  const owners = new Map<string, Map<number, string | null>>();
+  for (const [leagueSeasonId, rosters] of rostersBySeason) {
+    const bySlot = new Map<number, string | null>();
+    for (const roster of rosters) {
+      bySlot.set(roster.rosterSlotId, roster.managerId);
+    }
+    owners.set(leagueSeasonId, bySlot);
+  }
+  return owners;
+}
+
+function draftsById(drafts: Draft[]): Map<string, Draft> {
+  const byId = new Map<string, Draft>();
+  for (const draft of drafts) {
+    if (draft.draftId) byId.set(draft.draftId, draft);
+  }
+  return byId;
+}
+
 /**
  * Per-manager most-drafted players from pick rows.
  * Attribution: picked_by when present, else destination roster owner for that draft season.
@@ -315,28 +366,11 @@ export function buildManagerDraftPickStats(input: {
   rosterOwnerBySeason: Map<string, Map<number, string | null>>;
   playersById?: ReadonlyMap<PlayerId, Player>;
 }): ManagerDraftHistoryStat[] {
-  const draftById = new Map<string, Draft>();
-  for (const draft of input.drafts) {
-    if (draft.draftId) draftById.set(draft.draftId, draft);
-  }
-
-  const draftSeason = new Map<string, string | null>();
-  for (const draft of input.drafts) {
-    if (draft.draftId) draftSeason.set(draft.draftId, draft.season);
-  }
-
-  function resolveManagerId(pick: DraftPick): string | null {
-    if (pick.managerId) return pick.managerId;
-    if (pick.rosterSlotId == null || !pick.draftId) return null;
-    const draft = draftById.get(pick.draftId);
-    const leagueSeasonId = draft?.leagueSeasonId;
-    if (!leagueSeasonId) return null;
-    return input.rosterOwnerBySeason.get(leagueSeasonId)?.get(pick.rosterSlotId) ?? null;
-  }
+  const draftById = draftsById(input.drafts);
 
   const picksByManager = new Map<string, DraftPick[]>();
   for (const pick of input.picks) {
-    const managerId = resolveManagerId(pick);
+    const managerId = resolvePickManagerId(pick, draftById, input.rosterOwnerBySeason);
     if (!managerId) continue;
     const list = picksByManager.get(managerId) ?? [];
     list.push(pick);
@@ -360,7 +394,7 @@ export function buildManagerDraftPickStats(input: {
         const seasons = [
           ...new Set(
             playerPicks
-              .map((p) => (p.draftId ? draftSeason.get(p.draftId) : null))
+              .map((p) => (p.draftId ? draftById.get(p.draftId)?.season ?? null : null))
               .filter((s): s is string => s != null && s !== ""),
           ),
         ].sort();
@@ -408,5 +442,81 @@ export function buildManagerDraftHistory(
     rosterOwnerBySeason: new Map(),
     playersById,
   });
+}
+
+/**
+ * First-round pick history for one manager, one row per completed draft they were in.
+ * Empty `picks` means they were in that draft with no round-1 selection (traded away, etc.).
+ */
+export function buildManagerFirstRoundHistory(input: {
+  managerId: string;
+  managerLeagueSeasonIds: Iterable<string>;
+  drafts: Draft[];
+  picks: DraftPick[];
+  rosterOwnerBySeason: Map<string, Map<number, string | null>>;
+  playersById?: ReadonlyMap<PlayerId, Player>;
+}): ManagerFirstRoundDraftStat[] {
+  const seasonIds = new Set(
+    [...input.managerLeagueSeasonIds].filter((id) => id.length > 0),
+  );
+  const draftById = draftsById(input.drafts);
+
+  const picksByDraft = new Map<string, DraftPick[]>();
+  for (const row of input.picks) {
+    if (!row.draftId) continue;
+    const list = picksByDraft.get(row.draftId) ?? [];
+    list.push(row);
+    picksByDraft.set(row.draftId, list);
+  }
+
+  const results: ManagerFirstRoundDraftStat[] = [];
+
+  for (const draft of input.drafts) {
+    if (!draft.draftId) continue;
+    const allPicks = picksByDraft.get(draft.draftId) ?? [];
+    if (allPicks.length === 0) continue;
+
+    const firstRound = allPicks
+      .filter(
+        (row) =>
+          row.round === 1 &&
+          resolvePickManagerId(row, draftById, input.rosterOwnerBySeason) ===
+            input.managerId,
+      )
+      .sort((a, b) => (a.pickNo ?? a.draftSlot ?? 0) - (b.pickNo ?? b.draftSlot ?? 0));
+
+    const inSeason =
+      (draft.leagueSeasonId != null && seasonIds.has(draft.leagueSeasonId)) ||
+      firstRound.length > 0;
+    if (!inSeason) continue;
+
+    results.push({
+      draftId: draft.draftId,
+      season: draft.season,
+      leagueSeasonId: draft.leagueSeasonId,
+      draftType: draft.type,
+      picks: firstRound.map((row) => {
+        const catalog = row.playerId ? input.playersById?.get(row.playerId) : undefined;
+        return {
+          pickNo: row.pickNo,
+          draftSlot: row.draftSlot,
+          playerId: row.playerId,
+          fullName: row.playerName ?? catalog?.fullName ?? null,
+          position: row.position ?? catalog?.position ?? null,
+          team: catalog?.team ?? null,
+        };
+      }),
+    });
+  }
+
+  results.sort((a, b) => {
+    const seasonCmp = (b.season ?? "").localeCompare(a.season ?? "");
+    if (seasonCmp !== 0) return seasonCmp;
+    const draftA = draftById.get(a.draftId);
+    const draftB = draftById.get(b.draftId);
+    return (draftB?.startTime ?? 0) - (draftA?.startTime ?? 0);
+  });
+
+  return results;
 }
 

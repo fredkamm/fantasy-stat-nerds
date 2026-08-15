@@ -14,6 +14,7 @@ import {
   normalizeTransactions,
 } from "../normalize";
 import type { NflState } from "../sleeper/schemas/league";
+import { SleeperError } from "../sleeper/errors";
 import type { MemoizedSleeper } from "./memoizedClient";
 import { resolveMatchupWeeks, resolveTransactionRounds } from "./weekBounds";
 
@@ -194,19 +195,42 @@ export async function loadSeasonGroups(input: {
         concurrency,
         async (draft) => {
           if (!draft.draftId) return { picks: [] as DraftPick[], traded: [] as TradedPick[] };
-          const [pickDtos, tradedDtos] = await Promise.all([
+          const [picksResult, tradedResult] = await Promise.allSettled([
             sleeper.getDraftPicks(draft.draftId),
             sleeper.getDraftTradedPicks(draft.draftId),
           ]);
+          if (picksResult.status === "rejected") {
+            warnings.push(
+              `draft picks failed for ${draft.draftId}: ${errorMessage(picksResult.reason)}`,
+            );
+          }
+          if (tradedResult.status === "rejected") {
+            warnings.push(
+              `draft traded picks failed for ${draft.draftId}: ${errorMessage(tradedResult.reason)}`,
+            );
+          }
           return {
-            picks: normalizeDraftPicks(pickDtos),
-            traded: normalizeTradedPicks(tradedDtos),
+            picks:
+              picksResult.status === "fulfilled"
+                ? normalizeDraftPicks(picksResult.value)
+                : [],
+            traded:
+              tradedResult.status === "fulfilled"
+                ? normalizeTradedPicks(tradedResult.value)
+                : [],
           };
         },
       );
-      const leagueTraded = normalizeTradedPicks(
-        await sleeper.getLeagueTradedPicks(league.leagueSeasonId),
-      );
+      let leagueTraded: TradedPick[] = [];
+      try {
+        leagueTraded = normalizeTradedPicks(
+          await sleeper.getLeagueTradedPicks(league.leagueSeasonId),
+        );
+      } catch (error) {
+        warnings.push(
+          `league traded picks failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
+        );
+      }
       payload.drafts = drafts;
       payload.draftPicks = picksNested.flatMap((entry) => entry.picks);
       payload.draftTradedPicks = picksNested.flatMap((entry) => entry.traded);
@@ -237,5 +261,8 @@ export async function loadSeasonGroups(input: {
 }
 
 function errorMessage(error: unknown): string {
+  if (error instanceof SleeperError && error.causeMessage) {
+    return `${error.message} (${error.endpoint}: ${error.causeMessage})`;
+  }
   return error instanceof Error ? error.message : "Unknown error";
 }

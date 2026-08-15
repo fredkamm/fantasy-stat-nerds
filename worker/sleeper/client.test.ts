@@ -11,7 +11,7 @@ import {
 } from "./errors";
 import { SleeperHttpClient } from "./http";
 import { parseArrayWithSchema, parseWithSchema } from "./parse";
-import { sleeperDraftSchema } from "./schemas/draft";
+import { sleeperDraftPickSchema, sleeperDraftSchema, sleeperTradedPickSchema } from "./schemas/draft";
 import { sleeperLeagueSchema, sleeperRosterSchema } from "./schemas/league";
 import { sleeperMatchupSchema } from "./schemas/matchup";
 import { sleeperPlayersMapSchema } from "./schemas/player";
@@ -78,10 +78,49 @@ describe("Sleeper schemas against fixtures", () => {
       parseWithSchema(sleeperDraftSchema, loadFixture("draft"), "draft").draft_id,
     ).toBeTruthy();
     expect(
+      parseArrayWithSchema(sleeperDraftSchema, loadFixture("drafts"), "drafts").length,
+    ).toBeGreaterThan(0);
+    expect(
+      parseArrayWithSchema(sleeperDraftPickSchema, loadFixture("draft_picks"), "picks")
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      parseArrayWithSchema(
+        sleeperTradedPickSchema,
+        loadFixture("draft_traded_picks"),
+        "traded",
+      )[0]?.draft_id,
+    ).toBe("1312088528313680000");
+    expect(
+      parseArrayWithSchema(
+        sleeperTradedPickSchema,
+        loadFixture("league_traded_picks"),
+        "league_traded",
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
       Object.keys(
         parseWithSchema(sleeperPlayersMapSchema, loadFixture("players"), "players"),
       ).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("accepts numeric draft_id on traded picks", () => {
+    const parsed = parseArrayWithSchema(
+      sleeperTradedPickSchema,
+      [
+        {
+          round: 2,
+          season: "2019",
+          draft_id: 439263961217495040,
+          roster_id: 1,
+          owner_id: 10,
+          previous_owner_id: 2,
+        },
+      ],
+      "traded",
+    );
+    expect(parsed[0]?.draft_id).toBe("439263961217495040");
   });
 });
 

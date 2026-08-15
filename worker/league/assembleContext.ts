@@ -110,6 +110,7 @@ function toLeagueCard(dto: SleeperLeague): DiscoveryLeagueCard {
  * Shared in-memory assembly for overview, manager profiles, H2H, and seasons.
  * Matchups/playoffs load for every connected season (league-scoped only).
  * Pass includeOwnership to also load drafts and transactions (heavier).
+ * Pass includeDrafts to load draft boards without transaction history.
  */
 export async function assembleLeagueAnalyticsContext(
   client: SleeperClient,
@@ -120,6 +121,7 @@ export async function assembleLeagueAnalyticsContext(
     /** How many seasons to load at once. */
     seasonConcurrency?: number;
     includeOwnership?: boolean;
+    includeDrafts?: boolean;
   },
 ): Promise<LeagueAnalyticsContext> {
   const memo = new RequestMemo();
@@ -127,9 +129,12 @@ export async function assembleLeagueAnalyticsContext(
   const concurrency = options?.concurrency ?? DEFAULT_WEEK_CONCURRENCY;
   const seasonConcurrency = options?.seasonConcurrency ?? DEFAULT_SEASON_CONCURRENCY;
   const includeOwnership = options?.includeOwnership === true;
+  const includeDrafts = includeOwnership || options?.includeDrafts === true;
   const groups: HistoryEndpointGroup[] = includeOwnership
     ? [...BASE_ANALYTICS_GROUPS, ...OWNERSHIP_GROUPS]
-    : BASE_ANALYTICS_GROUPS;
+    : includeDrafts
+      ? [...BASE_ANALYTICS_GROUPS, "draftData"]
+      : BASE_ANALYTICS_GROUPS;
 
   const [tipDto, chain, nflState] = await Promise.all([
     sleeper.getLeague(requestedLeagueId),
@@ -238,13 +243,13 @@ export async function assembleLeagueAnalyticsContext(
       if (loaded.rosters) tipRosters = loaded.rosters;
     }
 
-    if (includeOwnership) {
+    if (includeDrafts) {
       if (loaded.drafts) drafts.push(...loaded.drafts);
       if (loaded.draftPicks) draftPicks.push(...loaded.draftPicks);
-      if (loaded.transactionsByRound) {
-        const txs = Object.values(loaded.transactionsByRound).flat();
-        transactionsBySeason.set(league.leagueSeasonId, txs);
-      }
+    }
+    if (includeOwnership && loaded.transactionsByRound) {
+      const txs = Object.values(loaded.transactionsByRound).flat();
+      transactionsBySeason.set(league.leagueSeasonId, txs);
     }
 
     const ownersByRoster = new Map<number, string | null>();

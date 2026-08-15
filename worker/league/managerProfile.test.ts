@@ -141,6 +141,10 @@ function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
       leg: 18,
       season_has_scores: true,
     }),
+    getLeagueDrafts: vi.fn().mockResolvedValue([]),
+    getDraftPicks: vi.fn().mockResolvedValue([]),
+    getDraftTradedPicks: vi.fn().mockResolvedValue([]),
+    getLeagueTradedPicks: vi.fn().mockResolvedValue([]),
     mapWithConcurrency: async <T, R>(
       items: readonly T[],
       _concurrency: number,
@@ -184,6 +188,7 @@ describe("buildManagerProfile", () => {
     expect(result.mostRosteredPlayers.map((p) => p.playerId).sort()).toEqual(
       ["4046", "6794"].sort(),
     );
+    expect(result.firstRoundDrafts).toEqual([]);
   });
 
   it("does not fabricate a roster for alumni", async () => {
@@ -437,5 +442,70 @@ describe("buildManagerProfile", () => {
     await expect(
       buildManagerProfile(createClient(), "100", "999999999"),
     ).rejects.toBeInstanceOf(ManagerNotInLeagueError);
+  });
+
+  it("lists first-round picks and empty 1st-round drafts for the manager", async () => {
+    const client = createClient({
+      getLeagueDrafts: vi.fn().mockResolvedValue([
+        {
+          draft_id: "d-rookie",
+          league_id: "100",
+          season: "2024",
+          season_type: "regular",
+          status: "complete",
+          type: "linear",
+          sport: "nfl",
+          start_time: 1000,
+          settings: null,
+          metadata: null,
+          draft_order: { "111111111": 1, "222222222": 2 },
+          slot_to_roster_id: { "1": 1, "2": 2 },
+        },
+      ]),
+      getDraftPicks: vi.fn().mockResolvedValue([
+        {
+          draft_id: "d-rookie",
+          pick_no: 1,
+          round: 1,
+          draft_slot: 1,
+          roster_id: 1,
+          player_id: "4046",
+          picked_by: "111111111",
+          is_keeper: false,
+          metadata: { first_name: "Justin", last_name: "Jefferson", position: "WR" },
+        },
+        {
+          draft_id: "d-rookie",
+          pick_no: 5,
+          round: 1,
+          draft_slot: 5,
+          roster_id: 1,
+          player_id: "6794",
+          picked_by: "111111111",
+          is_keeper: false,
+          metadata: { first_name: "Ja'Marr", last_name: "Chase", position: "WR" },
+        },
+        {
+          draft_id: "d-rookie",
+          pick_no: 2,
+          round: 1,
+          draft_slot: 2,
+          roster_id: 2,
+          player_id: "421",
+          picked_by: "222222222",
+          is_keeper: false,
+          metadata: { first_name: "Tony", last_name: "Pick", position: "RB" },
+        },
+      ]),
+    });
+
+    const mike = await buildManagerProfile(client, "100", "111111111");
+    expect(mike.firstRoundDrafts).toHaveLength(1);
+    expect(mike.firstRoundDrafts[0]?.picks.map((p) => p.draftSlot)).toEqual([1, 5]);
+    expect(mike.firstRoundDrafts[0]?.picks[0]?.fullName).toBe("Justin Jefferson");
+
+    const tony = await buildManagerProfile(client, "100", "222222222");
+    expect(tony.firstRoundDrafts[0]?.picks).toHaveLength(1);
+    expect(tony.firstRoundDrafts[0]?.picks[0]?.draftSlot).toBe(2);
   });
 });

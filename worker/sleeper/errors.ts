@@ -13,6 +13,7 @@ export class SleeperError extends Error {
   readonly endpoint: string;
   readonly status?: number;
   readonly durationMs?: number;
+  readonly causeMessage?: string;
 
   constructor(code: SleeperErrorCode, message: string, details: SleeperErrorDetails) {
     super(message);
@@ -21,6 +22,7 @@ export class SleeperError extends Error {
     this.endpoint = details.endpoint;
     this.status = details.status;
     this.durationMs = details.durationMs;
+    this.causeMessage = details.causeMessage;
   }
 }
 
