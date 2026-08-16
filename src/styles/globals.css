@@ -46,6 +46,20 @@
 
 html {
   color-scheme: dark;
+  /* iOS otherwise inflates small type and widens the layout viewport. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+#root {
+  min-height: 100vh;
 }
 
 body {
@@ -93,10 +107,6 @@ body {
     color: var(--accent);
     text-decoration: none;
   }
-}
-
-#root {
-  min-height: 100vh;
 }
 
 @utility scrollbar-none {

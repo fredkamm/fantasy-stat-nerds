@@ -35,12 +35,15 @@ export function LeagueNav({ leagueId }: LeagueNavProps) {
     <nav
       ref={containerRef}
       aria-label="League sections"
-      className="relative mb-6 w-full min-w-0"
+      className="relative mb-6 w-full min-w-0 overflow-x-clip"
     >
       <ul
         ref={measureRef}
         aria-hidden
-        className={cn(segmentedTabListClassName, "pointer-events-none invisible absolute")}
+        className={cn(
+          segmentedTabListClassName,
+          "pointer-events-none invisible absolute top-0 left-0",
+        )}
       >
         {links.map((link) => (
           <li key={link.to} className="shrink-0">
