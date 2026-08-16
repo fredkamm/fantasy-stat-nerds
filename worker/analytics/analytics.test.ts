@@ -78,6 +78,22 @@ function winnersGame(team1: number, team2: number, round = 1): PlayoffBracketMat
   };
 }
 
+function losersGame(team1: number, team2: number, round = 1): PlayoffBracketMatch {
+  return {
+    leagueSeasonId: "lg-1",
+    bracket: "losers",
+    round,
+    match: 1,
+    placement: null,
+    team1RosterSlotId: team1,
+    team2RosterSlotId: team2,
+    winnerRosterSlotId: team1,
+    loserRosterSlotId: team2,
+    ...emptyBracketFrom,
+    availability: available(),
+  };
+}
+
 describe("effectiveMatchupScore", () => {
   it("prefers custom override including valid zero", () => {
     expect(effectiveMatchupScore(112.4, 0)).toEqual({ kind: "value", value: 0 });
@@ -179,6 +195,28 @@ describe("hand-calculated manager / H2H engine", () => {
       ties: 1,
       games: 3,
     });
+  });
+
+  it("does not count consolation games in H2H or career records", () => {
+    const consolationWeek = weekGames(16, [dto(1, 16, 200), dto(2, 16, 50)], undefined, {
+      losersBracket: [losersGame(1, 2)],
+    });
+    expect(consolationWeek[0]?.stage).toBe("consolation");
+    const withConsolation = [
+      ...weekGames(1, [dto(1, 1, 110.25), dto(2, 1, 100.1)]),
+      ...consolationWeek,
+    ];
+    const h2h = computeHeadToHead(withConsolation, mike, tony);
+    expect(h2h.games).toBe(1);
+    expect(h2h.winsForA).toBe(1);
+    expect(h2h.winsForB).toBe(0);
+    expect(h2h.meetings.map((m) => m.week)).toEqual([1]);
+    expect(h2h.pointDifferentialForA).toBeCloseTo(10.15, 10);
+    expect(h2h.currentStreakForA).toBe("W1");
+    const career = computeManagerCareerStats(withConsolation, mike);
+    expect(career.games).toBe(1);
+    expect(career.wins).toBe(1);
+    expect(career.playoff).toEqual({ wins: 0, losses: 0, ties: 0 });
   });
 
   it("does not count unbracketed playoff-week games as H2H", () => {

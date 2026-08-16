@@ -16,7 +16,6 @@ export function computeManagerCareerStats(
   const sides = sidesForManager(matchups, managerId);
   const regularSeason = emptyRecord();
   const playoff = emptyRecord();
-  const consolation = emptyRecord();
   let pointsFor = 0;
   let pointsAgainst = 0;
   let regularSeasonPointsFor = 0;
@@ -24,7 +23,7 @@ export function computeManagerCareerStats(
 
   const counted: SideView[] = [];
   for (const side of sides) {
-    const bucket = bucketFor(side.stage, regularSeason, playoff, consolation);
+    const bucket = bucketFor(side.stage, regularSeason, playoff);
     if (!bucket) continue;
     counted.push(side);
     applyOutcome(side.outcome, bucket);
@@ -36,9 +35,9 @@ export function computeManagerCareerStats(
     }
   }
 
-  const wins = regularSeason.wins + playoff.wins + consolation.wins;
-  const losses = regularSeason.losses + playoff.losses + consolation.losses;
-  const ties = regularSeason.ties + playoff.ties + consolation.ties;
+  const wins = regularSeason.wins + playoff.wins;
+  const losses = regularSeason.losses + playoff.losses;
+  const ties = regularSeason.ties + playoff.ties;
   const games = wins + losses + ties;
   const h2hGames = regularSeason.wins + regularSeason.losses + regularSeason.ties;
   const margins = counted.map((side) => side.score - side.opponentScore);
@@ -52,7 +51,6 @@ export function computeManagerCareerStats(
     winningPercentage: winningPercentage({ wins, losses, ties }),
     regularSeason,
     playoff,
-    consolation,
     pointsFor,
     pointsAgainst,
     regularSeasonPointsFor,
@@ -67,10 +65,8 @@ function bucketFor(
   stage: NormalizedMatchup["stage"],
   regular: RecordLine,
   playoff: RecordLine,
-  consolation: RecordLine,
 ): RecordLine | null {
   if (stage === "playoffs") return playoff;
-  if (stage === "consolation") return consolation;
   if (stage === "regular") return regular;
   return null;
 }

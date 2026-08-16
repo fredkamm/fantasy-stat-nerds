@@ -46,7 +46,6 @@ export type SeriesNotableMeeting = {
 export type EnrichedRivalrySeries = {
   result: RivalryResult;
   winPercentageForA: number | null;
-  regularSeasonMeetings: number;
   playoffMeetings: number;
   championshipMeetings: number;
   eliminationMeetings: number;
@@ -246,10 +245,7 @@ export function enrichRivalrySeries(
 
   const championshipMeetings = annotatedMeetings.filter((m) => m.isChampionshipMeeting).length;
   const eliminationMeetings = annotatedMeetings.filter((m) => m.isEliminationMeeting).length;
-  const playoffMeetings = annotatedMeetings.filter(
-    (m) => m.stage === "playoffs" || m.stage === "consolation",
-  ).length;
-  const regularSeasonMeetings = annotatedMeetings.filter((m) => m.stage === "regular").length;
+  const playoffMeetings = annotatedMeetings.filter((m) => m.stage === "playoffs").length;
 
   const rivalry = scoreRivalry(result, {
     minMeetings: options?.minMeetings,
@@ -263,7 +259,6 @@ export function enrichRivalrySeries(
       result.games > 0
         ? (result.winsForA + 0.5 * result.ties) / result.games
         : null,
-    regularSeasonMeetings,
     playoffMeetings,
     championshipMeetings,
     eliminationMeetings,

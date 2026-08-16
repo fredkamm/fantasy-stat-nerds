@@ -95,19 +95,65 @@ export function H2hBoardPanel({
         data.rows.length === 0 ? (
           <EmptyState title="No opponents" description="No H2H series for this manager." />
         ) : (
-          <ul className="flex flex-col gap-2">
-            {data.rows.map((row) => (
-              <li key={row.opponent.managerId}>
-                <BoardRow
-                  row={row}
-                  card={cards.get(row.opponent.managerId)}
-                  onSelect={() => onSelectOpponent(row.opponent.managerId)}
-                />
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-8">
+            <BoardGroup
+              title="Current"
+              rows={data.rows.filter((row) => membershipOf(row, cards) !== "former")}
+              cards={cards}
+              onSelectOpponent={onSelectOpponent}
+            />
+            <BoardGroup
+              title="Alumni"
+              rows={data.rows.filter((row) => membershipOf(row, cards) === "former")}
+              cards={cards}
+              onSelectOpponent={onSelectOpponent}
+            />
+          </div>
         )
       ) : null}
+    </section>
+  );
+}
+
+function membershipOf(
+  row: H2hBoardRow,
+  cards: Map<string, DirectoryManagerCard>,
+): DirectoryManagerCard["membershipStatus"] {
+  return (
+    cards.get(row.opponent.managerId)?.membershipStatus ??
+    row.opponent.membershipStatus
+  );
+}
+
+function BoardGroup({
+  title,
+  rows,
+  cards,
+  onSelectOpponent,
+}: {
+  title: string;
+  rows: H2hBoardRow[];
+  cards: Map<string, DirectoryManagerCard>;
+  onSelectOpponent: (opponentId: string) => void;
+}) {
+  if (rows.length === 0) return null;
+
+  return (
+    <section className="space-y-3">
+      <h3 className="font-semibold text-(--text-primary)">
+        {title} ({rows.length})
+      </h3>
+      <ul className="flex flex-col gap-2">
+        {rows.map((row) => (
+          <li key={row.opponent.managerId}>
+            <BoardRow
+              row={row}
+              card={cards.get(row.opponent.managerId)}
+              onSelect={() => onSelectOpponent(row.opponent.managerId)}
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -72,13 +72,9 @@ export type H2hSeriesResponse = {
   playoffs: {
     record: RecordPreview;
     meetings: number;
-    championshipMeetings: number;
-    eliminationMeetings: number;
   };
   series: {
     currentStreakForA: string | null;
-    longestWinStreakForA: number;
-    longestWinStreakForB: number;
     mostRecent: H2hMeetingDto | null;
     closestGame: H2hMeetingDto | null;
     biggestWinForA: H2hMeetingDto | null;
@@ -116,7 +112,6 @@ export type H2hBoardResponse = {
   focus: H2hManagerOption;
   sort: H2hBoardSort;
   rows: H2hBoardRow[];
-  managers: H2hManagerOption[];
   warnings: string[];
   partialData: boolean;
   requestSummary: HistoryRequestSummary;

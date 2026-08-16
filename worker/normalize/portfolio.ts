@@ -86,7 +86,6 @@ export function emptyManagerCareerStats(managerId: ManagerId): ManagerCareerStat
     winningPercentage: null,
     regularSeason: emptyRecord(),
     playoff: emptyRecord(),
-    consolation: emptyRecord(),
     pointsFor: 0,
     pointsAgainst: 0,
     regularSeasonPointsFor: 0,

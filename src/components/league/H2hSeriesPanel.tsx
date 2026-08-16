@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { H2hManagerOption, H2hMeetingDto, H2hSeriesResponse } from "../../../shared/api/h2h";
 import { fetchH2hSeries, H2hApiError } from "../../lib/api/h2h";
+import { cn } from "../../lib/cn";
 import { countLabel } from "../../lib/format/count";
 import { managerLabel } from "../../lib/format/managerLabel";
 import { formatPct, formatRecord } from "../../lib/format/record";
@@ -143,6 +144,7 @@ export function H2hSeriesPanel({
           open={openCard === "notables"}
           onToggle={() => toggle("notables")}
           preview={notablePreview(data, nameA, nameB)}
+          subtitle="Closest, blowouts, and shootouts"
         >
           <NotablesCard data={data} nameA={nameA} nameB={nameB} />
         </CollapsibleCard>
@@ -327,19 +329,54 @@ function NotablesCard({
   nameA: string;
   nameB: string;
 }) {
-  const rows: Array<{ label: string; meeting: H2hMeetingDto }> = [];
+  type NotableRow = {
+    label: string;
+    meeting: H2hMeetingDto;
+    stat: string;
+    tone: "accent" | "success" | "danger" | "warning";
+    newRow?: boolean;
+  };
+
+  const quality: NotableRow[] = [];
+  const blowouts: NotableRow[] = [];
+
   if (data.series.closestGame) {
-    rows.push({ label: "Closest", meeting: data.series.closestGame });
-  }
-  if (data.series.biggestWinForA) {
-    rows.push({ label: `Biggest ${nameA} win`, meeting: data.series.biggestWinForA });
-  }
-  if (data.series.biggestWinForB) {
-    rows.push({ label: `Biggest ${nameB} win`, meeting: data.series.biggestWinForB });
+    quality.push({
+      label: "Closest",
+      meeting: data.series.closestGame,
+      stat: `Margin ${data.series.closestGame.margin.toFixed(1)}`,
+      tone: "warning",
+    });
   }
   if (data.series.highestCombined) {
-    rows.push({ label: "Highest combined", meeting: data.series.highestCombined });
+    quality.push({
+      label: "Highest combined",
+      meeting: data.series.highestCombined,
+      stat: `${data.series.highestCombined.combined.toFixed(1)} pts`,
+      tone: "accent",
+    });
   }
+  if (data.series.biggestWinForA) {
+    blowouts.push({
+      label: `${nameA} blowout`,
+      meeting: data.series.biggestWinForA,
+      stat: `Won by ${data.series.biggestWinForA.margin.toFixed(1)}`,
+      tone: "success",
+    });
+  }
+  if (data.series.biggestWinForB) {
+    blowouts.push({
+      label: `${nameB} blowout`,
+      meeting: data.series.biggestWinForB,
+      stat: `Won by ${data.series.biggestWinForB.margin.toFixed(1)}`,
+      tone: "danger",
+    });
+  }
+  if (blowouts[0] && blowouts.length === 2) {
+    blowouts[0] = { ...blowouts[0], newRow: quality.length % 2 === 1 };
+  }
+
+  const rows = [...quality, ...blowouts];
 
   if (rows.length === 0) {
     return (
@@ -353,32 +390,77 @@ function NotablesCard({
   }
 
   return (
-    <ul className="divide-y divide-(--border) pt-2">
+    <ul className="grid gap-2 pt-4 sm:grid-cols-2">
       {rows.map((row) => (
-        <li key={`${row.label}-${meetingKey(row.meeting)}`}>
-          <Link
-            to={row.meeting.evidencePath}
-            className="-mx-4 flex items-center justify-between gap-3 px-4 py-3 hover:bg-(--surface-elevated) sm:-mx-5 sm:px-5"
-          >
-            <div className="min-w-0">
-              <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-                {row.label}
-              </p>
-              <p className="mt-1 font-medium text-(--text-primary)">
-                {row.meeting.season ?? "?"} · Week {row.meeting.week}
-              </p>
-              <p className="truncate text-xs text-(--text-secondary)">
-                {nameA} {row.meeting.managerAScore.toFixed(1)} –{" "}
-                {row.meeting.managerBScore.toFixed(1)} {nameB}
-              </p>
-            </div>
-            <p className="shrink-0 font-mono text-sm font-semibold tabular-nums text-(--text-primary)">
-              {row.meeting.margin.toFixed(1)}
-            </p>
-          </Link>
+        <li
+          key={`${row.label}-${meetingKey(row.meeting)}`}
+          className={row.newRow ? "sm:col-start-1" : undefined}
+        >
+          <NotableTile row={row} nameA={nameA} nameB={nameB} />
         </li>
       ))}
     </ul>
+  );
+}
+
+function NotableTile({
+  row,
+  nameA,
+  nameB,
+}: {
+  row: {
+    label: string;
+    meeting: H2hMeetingDto;
+    stat: string;
+    tone: "accent" | "success" | "danger" | "warning";
+  };
+  nameA: string;
+  nameB: string;
+}) {
+  const { meeting, label, stat, tone } = row;
+  const aWon = meeting.outcomeForA === "win";
+  const bWon = meeting.outcomeForA === "loss";
+
+  return (
+    <Link
+      to={meeting.evidencePath}
+      className="block h-full min-w-0 rounded-lg border border-(--border) bg-(--surface-elevated) p-3 transition hover:border-(--accent) hover:shadow-glow"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 truncate text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+          {label}
+        </p>
+        <MeetingBadges meeting={meeting} />
+      </div>
+      <p className="mt-2 font-display text-xl font-semibold tabular-nums leading-none text-(--text-primary) sm:text-2xl">
+        <span className={aWon ? "text-(--success)" : undefined}>
+          {meeting.managerAScore.toFixed(1)}
+        </span>
+        <span className="mx-1.5 text-(--text-secondary)">–</span>
+        <span className={bWon ? "text-(--success)" : undefined}>
+          {meeting.managerBScore.toFixed(1)}
+        </span>
+      </p>
+      <p className="mt-1.5 truncate text-xs text-(--text-secondary)">
+        {nameA} vs {nameB}
+      </p>
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <p className="font-display font-semibold tabular-nums text-(--text-primary)">
+          {meeting.season ?? "?"} · W{meeting.week}
+        </p>
+        <p
+          className={cn(
+            "shrink-0 font-mono text-sm font-semibold tabular-nums",
+            tone === "success" && "text-(--success)",
+            tone === "danger" && "text-(--danger)",
+            tone === "warning" && "text-(--warning)",
+            tone === "accent" && "text-(--accent)",
+          )}
+        >
+          {stat}
+        </p>
+      </div>
+    </Link>
   );
 }
 

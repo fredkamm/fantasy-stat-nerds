@@ -36,7 +36,6 @@ export type ManagerStatSheet = {
   /** Regular-season head-to-head vs other managers. */
   h2h: RecordLine;
   playoff: RecordLine;
-  consolation: RecordLine;
   median: RecordLine | null;
   medianSeasons: number;
   missedPlayoffs: number;
@@ -117,7 +116,6 @@ function buildSheet(
     career,
     h2h: career.regularSeason,
     playoff: career.playoff,
-    consolation: career.consolation,
     median: medianOn
       ? {
           wins: median?.wins[manager.managerId] ?? 0,

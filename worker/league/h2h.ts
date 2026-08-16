@@ -11,7 +11,6 @@ import {
   computeAllHeadToHeads,
   computeHeadToHead,
   currentStreak,
-  longestWinStreak,
   regularSeasonOutcomes,
   seriesRecord,
 } from "../analytics";
@@ -132,13 +131,9 @@ export async function buildH2hSeries(
     playoffs: {
       record: enriched.result.playoff,
       meetings: enriched.playoffMeetings,
-      championshipMeetings: enriched.championshipMeetings,
-      eliminationMeetings: enriched.eliminationMeetings,
     },
     series: {
       currentStreakForA: currentStreak(h2hOutcomes),
-      longestWinStreakForA: longestWinStreak(h2hOutcomes),
-      longestWinStreakForB: longestWinStreak(h2hOutcomes.map(invertOutcome)),
       mostRecent: enriched.mostRecent
         ? meetingDto(enriched.mostRecent, leagueId)
         : null,
@@ -198,6 +193,8 @@ export async function buildH2hBoard(
     });
 
     const rec = seriesRecord(enriched.result, "regular");
+    if (rec.games === 0 && enriched.playoffMeetings === 0) continue;
+
     rows.push({
       opponent: toOption(opponent),
       meetings: rec.games,
@@ -218,7 +215,6 @@ export async function buildH2hBoard(
     focus: toOption(focus),
     sort,
     rows,
-    managers: managers.map(toOption),
     warnings: ctx.warnings,
     partialData: ctx.partialData,
     requestSummary: ctx.requestSummary,
@@ -251,10 +247,4 @@ function sortBoardRows(rows: H2hBoardRow[], sort: H2hBoardSort): void {
         );
     }
   });
-}
-
-function invertOutcome(outcome: "win" | "loss" | "tie"): "win" | "loss" | "tie" {
-  if (outcome === "win") return "loss";
-  if (outcome === "loss") return "win";
-  return "tie";
 }

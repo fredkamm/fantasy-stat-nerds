@@ -50,8 +50,7 @@ export type ManagerCareerStats = {
   winningPercentage: number | null;
   regularSeason: RecordLine;
   playoff: RecordLine;
-  consolation: RecordLine;
-  /** All countable games (regular + playoff + consolation). */
+  /** Countable games are regular-season H2H plus winners-bracket playoffs. */
   pointsFor: number;
   pointsAgainst: number;
   /** Regular-season H2H points — same games as `regularSeason`. */

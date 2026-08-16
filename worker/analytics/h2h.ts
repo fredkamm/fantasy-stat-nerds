@@ -6,6 +6,10 @@ import type { NormalizedMatchup } from "../../shared/domain/matchup";
 import { applyOutcome } from "./manager";
 import { iterCountableSides } from "./sides";
 
+function countsInHeadToHead(stage: NormalizedMatchup["stage"]): boolean {
+  return stage === "regular" || stage === "playoffs";
+}
+
 function pairKey(a: string, b: string): string {
   return a < b ? `${a}::${b}` : `${b}::${a}`;
 }
@@ -30,7 +34,7 @@ export function computeHeadToHead(
   for (const side of iterCountableSides(matchups)) {
     if (side.entry.managerId !== managerAId) continue;
     if (side.opponent.managerId !== managerBId) continue;
-    if (side.stage === "unknown") continue;
+    if (!countsInHeadToHead(side.stage)) continue;
 
     const dedupe = `${side.matchup.leagueSeasonId}:${side.matchup.week}:${side.matchup.matchupPairId}`;
     if (seen.has(dedupe)) continue;
@@ -56,7 +60,6 @@ export function computeHeadToHead(
     } else if (side.stage === "regular") {
       applyOutcome(side.outcome, regularSeason);
     }
-    // consolation / unknown: still in overall series, not playoff or regular splits
   }
 
   meetings.sort((a, b) => {
@@ -99,6 +102,7 @@ export function computeAllHeadToHeads(matchups: NormalizedMatchup[]): RivalryRes
     const a = side.entry.managerId;
     const b = side.opponent.managerId;
     if (!a || !b || a === b) continue;
+    if (!countsInHeadToHead(side.stage)) continue;
     pairs.add(pairKey(a, b));
   }
 

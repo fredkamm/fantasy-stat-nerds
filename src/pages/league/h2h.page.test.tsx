@@ -114,16 +114,12 @@ const seriesPayload = {
     pointDifferentialForA: 20,
   },
   regularSeason: { record: { wins: 1, losses: 0, ties: 0 }, meetings: 1 },
-  playoffs: {
+    playoffs: {
     record: { wins: 0, losses: 0, ties: 0 },
     meetings: 0,
-    championshipMeetings: 0,
-    eliminationMeetings: 0,
   },
   series: {
     currentStreakForA: "W1",
-    longestWinStreakForA: 1,
-    longestWinStreakForB: 0,
     mostRecent: {
       season: "2024",
       week: 3,
@@ -196,7 +192,6 @@ const boardPayload = {
       rivalry: seriesPayload.rivalry,
     },
   ],
-  managers: [seriesPayload.managerA, seriesPayload.managerB],
   warnings: [],
   partialData: false,
   requestSummary: { totalCalls: 1, uniqueKeys: 1, dedupedHits: 0, entries: [] },
