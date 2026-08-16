@@ -10,4 +10,5 @@ export {
   SleeperValidationError,
   toPublicSleeperError,
 } from "./errors";
-export type { SleeperHttpOptions } from "./http";
+export type { SleeperHttpOptions, SleeperFetchOptions } from "./http";
+export { SLEEPER_CACHE_TTL_SECONDS, sleeperTtlForSeason } from "./cachePolicy";

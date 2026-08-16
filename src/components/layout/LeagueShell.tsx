@@ -40,11 +40,11 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
     async function load() {
       setLoading(true);
       setError(null);
-      // Warm overview in parallel with summary (shared in-flight dedupe).
-      void fetchLeagueOverview(leagueId);
       try {
         const summary = await fetchLeagueSummary(leagueId);
         if (!cancelled) setData(summary);
+        // Warm overview after summary so a heavy assembly cannot starve the shell.
+        void fetchLeagueOverview(leagueId).catch(() => undefined);
       } catch (err) {
         if (cancelled) return;
         if (err instanceof DiscoveryApiError) {
@@ -58,7 +58,10 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
         } else {
           setError({
             title: "League lookup failed",
-            message: "Could not load this league from Sleeper.",
+            message:
+              err instanceof Error
+                ? err.message
+                : "Could not load this league from Sleeper.",
           });
         }
         setData(null);

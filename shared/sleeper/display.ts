@@ -4,6 +4,7 @@ export function sleeperAvatarUrl(
   size: "full" | "thumb" = "thumb",
 ): string | null {
   if (!avatar) return null;
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(avatar)) return null;
   const path = size === "thumb" ? "avatars/thumbs" : "avatars";
   return `https://sleepercdn.com/${path}/${avatar}`;
 }

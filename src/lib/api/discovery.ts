@@ -3,6 +3,7 @@ import type {
   LeagueSummaryResponse,
   PublicApiError,
 } from "../../../shared/api/discovery";
+import { readResponseJson } from "./readJson";
 
 export class DiscoveryApiError extends Error {
   readonly code: string;
@@ -37,7 +38,7 @@ async function parseApiJson<T>(
   response: Response,
   guard: (value: unknown) => value is T,
 ): Promise<T> {
-  const json: unknown = await response.json();
+  const json: unknown = await readResponseJson(response);
   if (!response.ok) {
     const err = json as PublicApiError;
     throw new DiscoveryApiError(

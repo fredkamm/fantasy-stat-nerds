@@ -4,47 +4,36 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Phase 16 (complete) |
-| Last completed phase | Phase 16 — Current-Season Playoff Implications |
-| Next phase | Phase 17 — Refresh Logic, Async Work (if needed), Cloudflare Production Prep |
-| Completed phases | Phase 00–13, Phase 15–16 (Phase 14 scope reduced earlier) |
+| Current phase | Browser MVP Ready |
+| Last completed phase | Phase 18 — Full QA, Performance, Accessibility, and MVP Release Audit |
+| Next phase | Optional Phase 19 — Power Rankings and Awards (only if chosen) |
+| Completed phases | Phase 00–13, Phase 15–18 (Phase 14 scope reduced earlier) |
 
 ## Repository state
 
-- Full league player directory / ownership pages remain stubbed (too heavy)
-- Manager profiles show **top 3 most-rostered players** by season roster snapshot count
-- Draft history, manager draft aggregates, and pick lineage on Drafts nav
-- League settings history phase **removed** (no product surface)
-- Current-season playoff race on SeasonPage when format is supported
+Browser MVP on Cloudflare Workers + SPA. No application database. See [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) and [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md).
 
 ## Current working features
 
-- Manager profiles with most-rostered top 3
-- Season explorer, H2H/rivalries, overview, portfolio
-- Manager draft history on Drafts page
-- Future / moved pick lineage with unresolved labels
-- Playoff implications (clinched / eliminated / own path / requires help) for supported current-season formats
+- Username search → user profile → leagues → league overview and members
+- Manager profiles, H2H/rivalries, playoffs, drafts/pick lineage, seasons/matchups
+- Cross-league portfolio
+- Playoff race when the format is supported
+- Production cache, Workers Caching, API rate limits
 
 ## Current known limitations
 
-- No per-player ownership / evidence pages
-- No per-draft boards (intentionally removed)
-- Draft assembly not loaded on manager profile (cost)
-- Finish ranks beyond champion/runner-up are not invented
-- Playoff implications skip divisions, median match, and non-current seasons
-- Remaining-game ties and unfinished PF/PA are not projected into clinch math
+Summarized in [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md). Highlights: no player directory, no invented finish ranks, playoff implications skip divisions/median, cold dynasty walks are heavy.
 
 ## Cloudflare infrastructure state
 
-Worker + SPA; Sleeper only from Worker; no app database.
-
-Heavy league GETs (overview, seasons hub, H2H board, manager profile, drafts hub, **playoff implications**) use the Cache API (`caches.default`) with a **90s** TTL. Bypass with `?fresh=1`.
+Workers Paid; Sleeper origin cache; Workers Caching; rate limits. Runbook: [OPERATIONS_RUNBOOK.md](./OPERATIONS_RUNBOOK.md).
 
 ## Active risks
 
-- Matchup/history walks remain the main cost for multi-season leagues on cold cache
-- Aggressive Sleeper concurrency may hit 429 under load (retries with backoff)
-- Large remaining schedules cap enumeration and fall back to conservative bounds
+- Cold multi-season Sleeper walks
+- Per-colo rate limits
+- Cache staleness (documented TTLs)
 
 ## Locked owner rules
 
@@ -52,8 +41,8 @@ Heavy league GETs (overview, seasons hub, H2H board, manager profile, drafts hub
 
 ## Unresolved decisions
 
-- None blocking Phase 17
+- None blocking MVP use
 
 ## Exact first task for the next phase
 
-**Phase 17 first task:** Finalize refresh logic, introduce Cloudflare-native asynchronous work only if needed, and prepare the application for Cloudflare production deployment.
+**Phase 19 (optional):** Only if the owner wants transparent power rankings/awards after trusting historical math. Do not start automatically.

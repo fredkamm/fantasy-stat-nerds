@@ -32,7 +32,7 @@ export async function withJsonCache(
   if (!response.ok) return response;
 
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", `public, max-age=${ttlSeconds}`);
+  headers.set("Cache-Control", `public, max-age=${ttlSeconds}, s-maxage=${ttlSeconds}`);
   const body = await response.arrayBuffer();
   const cached = new Response(body, {
     status: response.status,

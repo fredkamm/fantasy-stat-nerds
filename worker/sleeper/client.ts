@@ -1,5 +1,5 @@
 import { mapWithConcurrency } from "./concurrency";
-import type { SleeperHttpOptions } from "./http";
+import type { SleeperFetchOptions, SleeperHttpOptions } from "./http";
 import { SleeperHttpClient } from "./http";
 import { parseArrayWithSchema, parseWithSchema } from "./parse";
 import {
@@ -26,176 +26,200 @@ export class SleeperClient {
   }
 
   /** GET /user/{username_or_user_id} */
-  async getUser(usernameOrUserId: string) {
+  async getUser(usernameOrUserId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /user/{username_or_user_id}";
     const result = await this.http.getJson(
       `/user/${encodeURIComponent(usernameOrUserId)}`,
       endpoint,
       (raw) => parseWithSchema(sleeperUserSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /user/{user_id}/leagues/nfl/{season} */
-  async getUserLeagues(userId: string, season: string) {
+  async getUserLeagues(userId: string, season: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /user/{user_id}/leagues/nfl/{season}";
     const result = await this.http.getJson(
       `/user/${encodeURIComponent(userId)}/leagues/nfl/${encodeURIComponent(season)}`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperLeagueSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id} */
-  async getLeague(leagueId: string) {
+  async getLeague(leagueId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /league/{league_id}";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}`,
       endpoint,
       (raw) => parseWithSchema(sleeperLeagueSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id}/users */
-  async getLeagueUsers(leagueId: string) {
+  async getLeagueUsers(leagueId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /league/{league_id}/users";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}/users`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperLeagueUserSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id}/rosters */
-  async getLeagueRosters(leagueId: string) {
+  async getLeagueRosters(leagueId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /league/{league_id}/rosters";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}/rosters`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperRosterSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id}/matchups/{week} */
-  async getLeagueMatchups(leagueId: string, week: number) {
+  async getLeagueMatchups(leagueId: string, week: number, options?: SleeperFetchOptions) {
     const endpoint = "GET /league/{league_id}/matchups/{week}";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}/matchups/${week}`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperMatchupSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id}/winners_bracket */
-  async getWinnersBracket(leagueId: string) {
+  async getWinnersBracket(leagueId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /league/{league_id}/winners_bracket";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}/winners_bracket`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperBracketGameSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id}/losers_bracket */
-  async getLosersBracket(leagueId: string) {
+  async getLosersBracket(leagueId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /league/{league_id}/losers_bracket";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}/losers_bracket`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperBracketGameSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id}/drafts */
-  async getLeagueDrafts(leagueId: string) {
+  async getLeagueDrafts(leagueId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /league/{league_id}/drafts";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}/drafts`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperDraftSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /draft/{draft_id} */
-  async getDraft(draftId: string) {
+  async getDraft(draftId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /draft/{draft_id}";
     const result = await this.http.getJson(
       `/draft/${encodeURIComponent(draftId)}`,
       endpoint,
       (raw) => parseWithSchema(sleeperDraftSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /draft/{draft_id}/picks */
-  async getDraftPicks(draftId: string) {
+  async getDraftPicks(draftId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /draft/{draft_id}/picks";
     const result = await this.http.getJson(
       `/draft/${encodeURIComponent(draftId)}/picks`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperDraftPickSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /draft/{draft_id}/traded_picks */
-  async getDraftTradedPicks(draftId: string) {
+  async getDraftTradedPicks(draftId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /draft/{draft_id}/traded_picks";
     const result = await this.http.getJson(
       `/draft/${encodeURIComponent(draftId)}/traded_picks`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperTradedPickSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id}/traded_picks */
-  async getLeagueTradedPicks(leagueId: string) {
+  async getLeagueTradedPicks(leagueId: string, options?: SleeperFetchOptions) {
     const endpoint = "GET /league/{league_id}/traded_picks";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}/traded_picks`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperTradedPickSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /league/{league_id}/transactions/{round} */
-  async getLeagueTransactions(leagueId: string, round: number) {
+  async getLeagueTransactions(
+    leagueId: string,
+    round: number,
+    options?: SleeperFetchOptions,
+  ) {
     const endpoint = "GET /league/{league_id}/transactions/{round}";
     const result = await this.http.getJson(
       `/league/${encodeURIComponent(leagueId)}/transactions/${round}`,
       endpoint,
       (raw) => parseArrayWithSchema(sleeperTransactionSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /** GET /state/nfl */
-  async getNflState() {
+  async getNflState(options?: SleeperFetchOptions) {
     const endpoint = "GET /state/nfl";
-    const result = await this.http.getJson(`/state/nfl`, endpoint, (raw) =>
-      parseWithSchema(nflStateSchema, raw, endpoint),
+    const result = await this.http.getJson(
+      `/state/nfl`,
+      endpoint,
+      (raw) => parseWithSchema(nflStateSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }
 
   /**
    * GET /players/nfl
-   * Large payload (~10MB+). Call sparingly; prefer short-lived caching in later phases.
+   * Large payload (~10MB+). Origin-cached for 7 days when Cache API is available.
    */
-  async getNflPlayers() {
+  async getNflPlayers(options?: SleeperFetchOptions) {
     const endpoint = "GET /players/nfl";
-    const result = await this.http.getJson(`/players/nfl`, endpoint, (raw) =>
-      parseWithSchema(sleeperPlayersMapSchema, raw, endpoint),
+    const result = await this.http.getJson(
+      `/players/nfl`,
+      endpoint,
+      (raw) => parseWithSchema(sleeperPlayersMapSchema, raw, endpoint),
+      options,
     );
     return result.data;
   }

@@ -15,6 +15,7 @@ import {
 } from "../normalize";
 import type { NflState } from "../sleeper/schemas/league";
 import { SleeperError } from "../sleeper/errors";
+import { sleeperTtlForSeason } from "../sleeper/cachePolicy";
 import type { MemoizedSleeper } from "./memoizedClient";
 import { resolveMatchupWeeks, resolveTransactionRounds } from "./weekBounds";
 
@@ -80,6 +81,7 @@ export async function loadSeasonGroups(input: {
   const { sleeper, league, groups, nflState, isCurrentSeason } = input;
   const concurrency = input.concurrency ?? DEFAULT_WEEK_CONCURRENCY;
   const includeTradedPicks = input.includeTradedPicks ?? true;
+  const cache = { cacheTtlSeconds: sleeperTtlForSeason(isCurrentSeason) };
   const warnings: string[] = [];
   const groupsLoaded: HistoryEndpointGroup[] = [];
 
@@ -106,8 +108,8 @@ export async function loadSeasonGroups(input: {
   if (groups.includes("leagueMemberData")) {
     try {
       const [users, rosters] = await Promise.all([
-        sleeper.getLeagueUsers(league.leagueSeasonId),
-        sleeper.getLeagueRosters(league.leagueSeasonId),
+        sleeper.getLeagueUsers(league.leagueSeasonId, cache),
+        sleeper.getLeagueRosters(league.leagueSeasonId, cache),
       ]);
       payload.members = normalizeLeagueUsers(users, {
         leagueSeasonId: league.leagueSeasonId,
@@ -143,7 +145,11 @@ export async function loadSeasonGroups(input: {
               weeks,
               concurrency,
               async (week) => {
-                const dtos = await sleeper.getLeagueMatchups(league.leagueSeasonId, week);
+                const dtos = await sleeper.getLeagueMatchups(
+                  league.leagueSeasonId,
+                  week,
+                  cache,
+                );
                 return [
                   week,
                   normalizeMatchupEntries(dtos, {
@@ -168,8 +174,8 @@ export async function loadSeasonGroups(input: {
       ? (async () => {
           try {
             const [winners, losers] = await Promise.all([
-              sleeper.getWinnersBracket(league.leagueSeasonId),
-              sleeper.getLosersBracket(league.leagueSeasonId),
+              sleeper.getWinnersBracket(league.leagueSeasonId, cache),
+              sleeper.getLosersBracket(league.leagueSeasonId, cache),
             ]);
             payload.winnersBracket = normalizeBracketGames(winners, {
               leagueSeasonId: league.leagueSeasonId,
@@ -191,7 +197,7 @@ export async function loadSeasonGroups(input: {
 
   if (groups.includes("draftData")) {
     try {
-      const draftDtos = await sleeper.getLeagueDrafts(league.leagueSeasonId);
+      const draftDtos = await sleeper.getLeagueDrafts(league.leagueSeasonId, cache);
       const drafts = draftDtos.map((dto) => normalizeDraft(dto));
       const picksNested = await sleeper.mapWithConcurrency(
         drafts,
@@ -200,14 +206,16 @@ export async function loadSeasonGroups(input: {
           if (!draft.draftId) return { picks: [] as DraftPick[], traded: [] as TradedPick[] };
           let picks: DraftPick[] = [];
           try {
-            picks = normalizeDraftPicks(await sleeper.getDraftPicks(draft.draftId));
+            picks = normalizeDraftPicks(await sleeper.getDraftPicks(draft.draftId, cache));
           } catch (error) {
             warnings.push(`draft picks failed for ${draft.draftId}: ${errorMessage(error)}`);
           }
           let traded: TradedPick[] = [];
           if (includeTradedPicks) {
             try {
-              traded = normalizeTradedPicks(await sleeper.getDraftTradedPicks(draft.draftId));
+              traded = normalizeTradedPicks(
+                await sleeper.getDraftTradedPicks(draft.draftId, cache),
+              );
             } catch (error) {
               warnings.push(
                 `draft traded picks failed for ${draft.draftId}: ${errorMessage(error)}`,
@@ -221,7 +229,7 @@ export async function loadSeasonGroups(input: {
       if (includeTradedPicks) {
         try {
           leagueTraded = normalizeTradedPicks(
-            await sleeper.getLeagueTradedPicks(league.leagueSeasonId),
+            await sleeper.getLeagueTradedPicks(league.leagueSeasonId, cache),
           );
         } catch (error) {
           warnings.push(
@@ -243,7 +251,11 @@ export async function loadSeasonGroups(input: {
     const rounds = resolveTransactionRounds({ league, nflState, isCurrentSeason });
     try {
       const entries = await sleeper.mapWithConcurrency(rounds, concurrency, async (round) => {
-        const dtos = await sleeper.getLeagueTransactions(league.leagueSeasonId, round);
+        const dtos = await sleeper.getLeagueTransactions(
+          league.leagueSeasonId,
+          round,
+          cache,
+        );
         return [round, normalizeTransactions(dtos)] as const;
       });
       payload.transactionsByRound = Object.fromEntries(entries);

@@ -13,8 +13,7 @@ Vite + @cloudflare/vite-plugin (local + build)
    |
    +--> Worker (worker/index.ts) handles /api/*
            |
-           +--> (future) Sleeper public API
-           +--> (future) optional short-lived cache
+           +--> Sleeper public API (origin-cached)
 ```
 
 - Config: `wrangler.jsonc` (`name`: `fantasy-stat-nerds`)
@@ -35,9 +34,7 @@ Vite + @cloudflare/vite-plugin (local + build)
 
 ## Current endpoints
 
-| Method | Path | Notes |
-|---|---|---|
-| GET | `/api/health` | Typed JSON health check |
+Product routes under `/api/` (all GET): health, discovery, league summary/overview, members-related manager profiles, H2H, seasons/matchups, playoff implications, drafts, user portfolio. Unused Phase 03 probe (`/api/sleeper/user/...`) and raw `/history` dump routes were removed.
 
 ## Environment
 
@@ -49,11 +46,20 @@ Vite + @cloudflare/vite-plugin (local + build)
 
 ## Caching policy
 
-- Cache is optional and short-lived
-- Cached data expires
-- Cache is never an authoritative historical store
-- Prefer in-request deduplication before introducing distributed cache complexity
-- Cloudflare KV is **not** default; add only if Cache API primitives cannot solve a concrete problem
+- Cache expires and is never an authoritative historical store
+- In-request memoization still dedupes identical Sleeper paths inside one Worker invocation
+- **Sleeper origin cache** (Cache API `caches.default`, plus `cf.cacheTtl` on subrequests):
+  - current / live season payloads: 60s
+  - completed historical season payloads: 24h
+  - user discovery: 120s
+  - NFL state: 60s
+  - NFL player catalog: 7d
+  - completed `GET /league/{id}` bodies (`status: complete`) use the historical TTL
+  - errors are never stored; `?fresh=1` still bypasses assembled-page cache
+- **Assembled page cache** (`withJsonCache`): 90s on overview, H2H, seasons, manager, drafts, portfolio, playoff implications
+- KV is **not** used; add only if Cache API cannot share bodies across regions
+- **Workers Caching** (`cache.enabled`) so repeat cacheable GETs can skip the Worker
+- **Rate limits:** 60 API requests / minute / IP; 20 heavy league assemblies / minute / IP+league
 
 ## Background work
 

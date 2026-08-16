@@ -15,6 +15,8 @@ describe("sleeper display helpers", () => {
   it("builds avatar urls", () => {
     expect(sleeperAvatarUrl("abc")).toBe("https://sleepercdn.com/avatars/thumbs/abc");
     expect(sleeperAvatarUrl(null)).toBeNull();
+    expect(sleeperAvatarUrl("../evil")).toBeNull();
+    expect(sleeperAvatarUrl("https://evil.example/x")).toBeNull();
   });
 
   it("maps known league types only", () => {

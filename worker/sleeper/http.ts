@@ -1,4 +1,10 @@
 import {
+  isLeagueIdentityPath,
+  sleeperTtlForLeagueBody,
+  sleeperTtlFromPath,
+  type SleeperFetchOptions,
+} from "./cachePolicy";
+import {
   DEFAULT_MAX_RETRIES,
   DEFAULT_RETRY_BASE_MS,
   DEFAULT_TIMEOUT_MS,
@@ -11,6 +17,12 @@ import {
   SleeperUnavailableError,
   SleeperValidationError,
 } from "./errors";
+import {
+  readOriginCache,
+  resolveProductionCache,
+  writeOriginCache,
+  type SleeperOriginCache,
+} from "./originCache";
 
 export type SleeperHttpOptions = {
   fetchImpl?: typeof fetch;
@@ -19,7 +31,11 @@ export type SleeperHttpOptions = {
   maxRetries?: number;
   retryBaseMs?: number;
   logger?: (message: string, meta?: Record<string, unknown>) => void;
+  /** Injected in tests. Production uses caches.default when fetchImpl is omitted. */
+  originCache?: SleeperOriginCache | null;
 };
+
+export type { SleeperFetchOptions };
 
 export type SleeperRequestResult<T> = {
   data: T;
@@ -44,6 +60,7 @@ export class SleeperHttpClient {
   private readonly maxRetries: number;
   private readonly retryBaseMs: number;
   private readonly logger: (message: string, meta?: Record<string, unknown>) => void;
+  private readonly originCache: SleeperOriginCache | null;
 
   constructor(options: SleeperHttpOptions = {}) {
     this.fetchImpl =
@@ -57,15 +74,33 @@ export class SleeperHttpClient {
       ((message, meta) => {
         console.info(`[sleeper] ${message}`, meta ?? {});
       });
+    this.originCache =
+      options.originCache !== undefined
+        ? options.originCache
+        : resolveProductionCache(options.fetchImpl != null);
   }
 
   async getJson<T>(
     path: string,
     endpoint: string,
     parse: (raw: unknown) => T,
-    init?: RequestInit,
+    init?: RequestInit & SleeperFetchOptions,
   ): Promise<SleeperRequestResult<T>> {
     const url = `${this.baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    const cacheTtlSeconds = init?.cacheTtlSeconds ?? sleeperTtlFromPath(path);
+
+    if (this.originCache) {
+      const cachedText = await readOriginCache(this.originCache, url);
+      if (cachedText != null && cachedText.length > 0) {
+        try {
+          const raw = JSON.parse(cachedText) as unknown;
+          const data = parse(raw);
+          return { data, status: 200, durationMs: 0, endpoint, raw };
+        } catch {
+          // Invalid cache entry — fetch from Sleeper.
+        }
+      }
+    }
     let attempt = 0;
     let lastError: unknown;
 
@@ -75,15 +110,26 @@ export class SleeperHttpClient {
       const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
 
       try {
+        const { cacheTtlSeconds: _ignoredTtl, ...fetchInit } = init ?? {};
+        const cfInit =
+          this.originCache != null
+            ? {
+                cf: {
+                  cacheTtl: cacheTtlSeconds,
+                  cacheEverything: true as const,
+                },
+              }
+            : {};
         const response = await this.fetchImpl(url, {
-          ...init,
+          ...fetchInit,
+          ...cfInit,
           method: "GET",
           signal: init?.signal ?? controller.signal,
           headers: {
             Accept: "application/json",
             ...(init?.headers ?? {}),
           },
-        });
+        } as RequestInit);
 
         const durationMs = Date.now() - started;
         const text = await response.text();
@@ -152,6 +198,12 @@ export class SleeperHttpClient {
 
         try {
           const data = parse(raw);
+          if (this.originCache && text.length > 0) {
+            const putTtl = isLeagueIdentityPath(path)
+              ? sleeperTtlForLeagueBody(raw, cacheTtlSeconds)
+              : cacheTtlSeconds;
+            await writeOriginCache(this.originCache, url, text, putTtl);
+          }
           return { data, status: response.status, durationMs, endpoint, raw };
         } catch (error) {
           throw new SleeperValidationError({

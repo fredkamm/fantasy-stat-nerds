@@ -1,11 +1,11 @@
 # Fantasy Stat Nerds
 
-Accountless, read-only **Sleeper NFL fantasy football** statistics companion. Enter a Sleeper username, pick a league, and explore historical analytics Sleeper does not surface well (head-to-head, playoffs, ownership, drafts, and more).
+Accountless, read-only **Sleeper NFL fantasy football** statistics companion. Enter a Sleeper username, pick a league, and explore historical analytics Sleeper does not surface well (head-to-head, playoffs, drafts, and more).
 
-## Stack (locked)
+## Stack
 
 - React + Vite + TypeScript + React Router
-- Tailwind CSS (design tokens / CSS variables)
+- Tailwind CSS
 - Cloudflare Workers API (`/api/*`) via `@cloudflare/vite-plugin`
 - No application database; no user accounts
 
@@ -20,14 +20,12 @@ Local app: [http://localhost:3000](http://localhost:3000)
 
 Useful scripts: `build`, `preview`, `lint`, `typecheck`, `test`, `test:e2e`, `format`, `deploy`.
 
-## Repository status
+## Status
 
-Phase **02** complete: design system, responsive shells, and mock product pages (fixture data only). Phase **03** adds the typed Sleeper API client.
+Browser MVP is live on Cloudflare. See [docs/CURRENT_STATUS.md](./docs/CURRENT_STATUS.md) and [docs/KNOWN_LIMITATIONS.md](./docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
 
 - [docs/PROJECT_CONTEXT.md](./docs/PROJECT_CONTEXT.md)
-- [docs/CURRENT_STATUS.md](./docs/CURRENT_STATUS.md)
+- [docs/OPERATIONS_RUNBOOK.md](./docs/OPERATIONS_RUNBOOK.md)
 - [docs/architecture/SYSTEM_OVERVIEW.md](./docs/architecture/SYSTEM_OVERVIEW.md)
-
-Work proceeds **one phase at a time**.

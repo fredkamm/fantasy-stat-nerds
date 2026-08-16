@@ -115,8 +115,8 @@ describe("enrichLeaguesWithParticipation", () => {
 
     expect(leagues[0]?.seasonsParticipated).toBe(2);
     expect(leagues[0]?.leagueAgeYears).toBe(2);
-    expect(client.getLeague).toHaveBeenCalledWith(prevId);
-    expect(client.getLeagueRosters).toHaveBeenCalledWith(prevId);
+    expect(vi.mocked(client.getLeague).mock.calls[0]?.[0]).toBe(prevId);
+    expect(vi.mocked(client.getLeagueRosters).mock.calls[0]?.[0]).toBe(prevId);
   });
 
   it("does not count seasons where the manager had no roster", async () => {

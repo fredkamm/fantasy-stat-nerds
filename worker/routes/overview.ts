@@ -2,6 +2,10 @@ import type { PublicApiError } from "../../shared/api/discovery";
 import { SleeperClient, toPublicSleeperError } from "../sleeper";
 import { buildLeagueOverview } from "../league/overview";
 import { withJsonCache } from "../http/cachedJson";
+import {
+  isWorkerResourceLimitError,
+  WORKER_RESOURCE_LIMIT_MESSAGE,
+} from "../http/resourceLimit";
 
 function json(data: unknown, status = 200, cacheable = false): Response {
   return Response.json(data, {
@@ -55,6 +59,15 @@ export async function handleLeagueOverview(
       const result = await buildLeagueOverview(client, leagueId);
       return json(result, 200, true);
     } catch (error) {
+      if (isWorkerResourceLimitError(error)) {
+        return json(
+          {
+            error: "unavailable",
+            message: WORKER_RESOURCE_LIMIT_MESSAGE,
+          } satisfies PublicApiError,
+          503,
+        );
+      }
       return sleeperErrorResponse(error);
     }
   });

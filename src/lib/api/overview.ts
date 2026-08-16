@@ -1,5 +1,6 @@
 import type { LeagueOverviewResponse } from "../../../shared/api/overview";
 import type { PublicApiError } from "../../../shared/api/discovery";
+import { readResponseJson } from "./readJson";
 
 export class OverviewApiError extends Error {
   readonly code: string;
@@ -45,19 +46,28 @@ async function fetchLeagueOverviewNetwork(
   leagueId: string,
 ): Promise<LeagueOverviewResponse> {
   const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}/overview`);
-  const json: unknown = await response.json();
-  if (!response.ok) {
-    const err = json as PublicApiError;
+  try {
+    const json: unknown = await readResponseJson(response);
+    if (!response.ok) {
+      const err = json as PublicApiError;
+      throw new OverviewApiError(
+        typeof err.error === "string" ? err.error : "unknown",
+        typeof err.message === "string" ? err.message : `Request failed (${response.status})`,
+        response.status,
+      );
+    }
+    if (!isOverviewResponse(json)) {
+      throw new OverviewApiError("malformed", "Response failed validation", 502);
+    }
+    return json;
+  } catch (error) {
+    if (error instanceof OverviewApiError) throw error;
     throw new OverviewApiError(
-      typeof err.error === "string" ? err.error : "unknown",
-      typeof err.message === "string" ? err.message : `Request failed (${response.status})`,
-      response.status,
+      "unavailable",
+      error instanceof Error ? error.message : "Could not assemble league overview.",
+      response.status || 502,
     );
   }
-  if (!isOverviewResponse(json)) {
-    throw new OverviewApiError("malformed", "Response failed validation", 502);
-  }
-  return json;
 }
 
 export function clearLeagueOverviewCache(leagueId?: string): void {

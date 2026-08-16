@@ -20,10 +20,11 @@ const payload = {
 
 describe("fetchLeagueOverview cache", () => {
   it("reuses a completed overview without a second network call", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => payload,
-    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(payload), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await fetchLeagueOverview("100");
@@ -34,8 +35,7 @@ describe("fetchLeagueOverview cache", () => {
   });
 
   it("shares one in-flight request", async () => {
-    let resolveFetch: (value: { ok: boolean; json: () => Promise<unknown> }) => void =
-      () => {};
+    let resolveFetch: (value: Response) => void = () => {};
     const fetchMock = vi.fn().mockReturnValue(
       new Promise((resolve) => {
         resolveFetch = resolve;
@@ -45,10 +45,11 @@ describe("fetchLeagueOverview cache", () => {
 
     const first = fetchLeagueOverview("100");
     const second = fetchLeagueOverview("100");
-    resolveFetch({
-      ok: true,
-      json: async () => payload,
-    });
+    resolveFetch(
+      new Response(JSON.stringify(payload), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
     await Promise.all([first, second]);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -26,10 +26,12 @@ Assemble league history / calculate statistics in memory
 Return / render results (including unavailable / limited / partial states)
 ```
 
-## League history assembly (Phase 06)
+## League history assembly
+
+History is assembled inside product routes (overview, H2H, seasons, drafts, manager). There is no separate public dump endpoint.
 
 ```text
-GET /api/leagues/:leagueId/history?groups=...
+GET /api/leagues/:leagueId/overview (and other league routes)
         |
         v
 Walk previous_league_id (visited set, cycle + max-length guards)
