@@ -45,6 +45,8 @@ const overview: LeagueOverviewResponse = {
     medianWins: [],
     playoffWins: [],
     playoffLosses: [],
+    highestScores: [],
+    seasonScoring: [],
   },
   leagueMedianEnabled: false,
   seasonTimeline: [],

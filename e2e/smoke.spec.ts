@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("home route is username-first", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Fantasy Stat Nerds" })).toBeVisible();
-  await expect(page.getByLabel("Sleeper username")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Username" })).toBeVisible();
 });
 
 test("username lookup navigates to stable user id route", async ({ page }) => {
@@ -47,8 +47,8 @@ test("username lookup navigates to stable user id route", async ({ page }) => {
   });
 
   await page.goto("/");
-  await page.getByLabel("Sleeper username").fill("statnerd42");
-  await page.getByRole("button", { name: "Look up user" }).click();
+  await page.getByRole("textbox", { name: "Username" }).fill("statnerd42");
+  await page.getByRole("button", { name: "Find leagues" }).click();
   await expect(page).toHaveURL(/\/users\/191269850474094592/);
 });
 

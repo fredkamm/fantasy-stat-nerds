@@ -137,6 +137,10 @@ describe("buildLeagueOverview", () => {
     expect(result.leaderboards.playoffLosses.map((row) => row.managerId).sort()).toEqual(
       ["mike", "tony"].sort(),
     );
+    expect(result.leaderboards.highestScores[0]?.managerId).toBe("mike");
+    expect(result.leaderboards.highestScores[0]?.value).toBe(120);
+    expect(result.leaderboards.seasonScoring[0]?.managerId).toBe("mike");
+    expect(result.leaderboards.seasonScoring[0]?.value).toBe(120);
 
     const mike = result.managers.find((m) => m.managerId === "mike");
     expect(mike?.membershipStatus).toBe("current");

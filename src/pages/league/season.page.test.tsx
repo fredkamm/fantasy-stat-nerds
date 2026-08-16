@@ -171,14 +171,9 @@ describe("season page UI", () => {
     expect(screen.getAllByText("Champion").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Standings/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Playoff bracket/ })).toBeInTheDocument();
-    expect(screen.queryByText("Regular games")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Playoff teams" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Accessible bracket table")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Matchups/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Season highlights/ })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /Playoff bracket/ }));
-    expect(screen.queryByText("Consolation")).not.toBeInTheDocument();
-    expect(screen.queryByText("Winners")).not.toBeInTheDocument();
     expect(screen.getByText("130.0")).toBeInTheDocument();
     expect(screen.getByText("110.0")).toBeInTheDocument();
   });

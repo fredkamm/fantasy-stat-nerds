@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { Flag, Medal, Scale, Swords, TrendingDown, Trophy } from "lucide-react";
-import type {
-  FinishLeaderboardEntry,
-  LeagueOverviewResponse,
-  WinsLeaderboardEntry,
-} from "../../../shared/api/overview";
+import { ChartColumn, Flag, Flame, Medal, Scale, Swords, TrendingDown, Trophy } from "lucide-react";
+import type { LeagueOverviewResponse } from "../../../shared/api/overview";
 import { countLabel } from "../../lib/format/count";
-import { formatRecord } from "../../lib/format/record";
-import { formatSeasonSpan } from "../../lib/format/seasons";
 import { SectionHeader } from "../ui/SectionHeader";
 import { FinishHighlight } from "./FinishHighlight";
 import { LeaderboardCard } from "./LeaderboardCard";
+import {
+  finishRows,
+  highScoreRows,
+  seasonScoringRows,
+  winsRows,
+} from "./overviewBoardRows";
 
 type BoardId =
   | "championships"
@@ -18,7 +18,9 @@ type BoardId =
   | "careerWins"
   | "medianWins"
   | "playoffWins"
-  | "playoffLosses";
+  | "playoffLosses"
+  | "highestScores"
+  | "seasonScoring";
 
 export function LeagueOverviewContent({
   overview,
@@ -141,6 +143,30 @@ export function LeagueOverviewContent({
       </section>
 
       <section>
+        <SectionHeader title="Scoring" />
+        <div className="flex flex-col gap-2">
+          <LeaderboardCard
+            {...board("highestScores")}
+            title="Highest scores"
+            icon={Flame}
+            iconTone="warning"
+            rows={highScoreRows(overview.leaderboards.highestScores)}
+            empty="No scored games yet."
+            valueClass="text-(--warning)"
+          />
+          <LeaderboardCard
+            {...board("seasonScoring")}
+            title="Avg points per season"
+            icon={ChartColumn}
+            iconTone="accent"
+            rows={seasonScoringRows(overview.leaderboards.seasonScoring)}
+            empty="No season scoring yet."
+            valueClass="text-(--accent)"
+          />
+        </div>
+      </section>
+
+      <section>
         <SectionHeader title="Playoffs" />
         <div className="flex flex-col gap-2">
           <LeaderboardCard
@@ -169,26 +195,6 @@ export function LeagueOverviewContent({
       </section>
     </div>
   );
-}
-
-function winsRows(
-  entries: WinsLeaderboardEntry[],
-  detail: (entry: WinsLeaderboardEntry) => string,
-) {
-  return entries.map((entry) => ({
-    ...entry,
-    display: formatRecord(entry.record),
-    detail: detail(entry),
-  }));
-}
-
-function finishRows(entries: FinishLeaderboardEntry[]) {
-  return entries
-    .filter((entry) => entry.value > 0)
-    .map((entry) => ({
-      ...entry,
-      detail: formatSeasonSpan(entry.seasons) || undefined,
-    }));
 }
 
 function titlesFor(overview: LeagueOverviewResponse, managerId: string): number {

@@ -175,6 +175,8 @@ describe("PlayoffsPage", () => {
         medianWins: [],
         playoffWins: [],
         playoffLosses: [],
+        highestScores: [],
+        seasonScoring: [],
       },
       leagueMedianEnabled: false,
       seasonTimeline: [],

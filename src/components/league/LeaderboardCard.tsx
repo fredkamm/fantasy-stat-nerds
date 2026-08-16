@@ -65,7 +65,7 @@ export function LeaderboardCard({
         <ol className="divide-y divide-(--border)">
           {rows.map((row, index) => (
             <LeaderboardRow
-              key={row.managerId}
+              key={`${row.managerId}-${index}-${row.detail ?? ""}`}
               rank={index + 1}
               leagueId={leagueId}
               managerId={row.managerId}

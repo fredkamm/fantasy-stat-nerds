@@ -17,6 +17,7 @@ export {
   leagueMedianEnabled,
 } from "./statSheet";
 export { computeNotableMatchups, computeHighestWeekScore } from "./notable";
+export { topSingleGameScores, averageSeasonPointsFor } from "./scoring";
 export {
   scoreRivalry,
   enrichRivalrySeries,

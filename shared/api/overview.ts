@@ -42,6 +42,15 @@ export type FinishLeaderboardEntry = LeaderboardEntry & {
   seasons: string[];
 };
 
+export type HighScoreLeaderboardEntry = LeaderboardEntry & {
+  week: number;
+  season: string | null;
+};
+
+export type ScoringAverageEntry = LeaderboardEntry & {
+  seasons: number;
+};
+
 export type RivalryPreview = {
   managerAId: string;
   managerBId: string;
@@ -103,6 +112,8 @@ export type LeagueOverviewResponse = {
     medianWins: WinsLeaderboardEntry[];
     playoffWins: WinsLeaderboardEntry[];
     playoffLosses: WinsLeaderboardEntry[];
+    highestScores: HighScoreLeaderboardEntry[];
+    seasonScoring: ScoringAverageEntry[];
   };
   /** True when any connected season has Sleeper league_average_match enabled. */
   leagueMedianEnabled: boolean;

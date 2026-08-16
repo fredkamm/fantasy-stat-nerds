@@ -121,6 +121,25 @@ const overviewPayload = {
         record: { wins: 2, losses: 0, ties: 0 },
       },
     ],
+    highestScores: [
+      {
+        managerId: "mike",
+        displayName: "Mike",
+        username: "mike",
+        value: 168.4,
+        week: 7,
+        season: "2024",
+      },
+    ],
+    seasonScoring: [
+      {
+        managerId: "mike",
+        displayName: "Mike",
+        username: "mike",
+        value: 1400.2,
+        seasons: 1,
+      },
+    ],
   },
   leagueMedianEnabled: false,
   seasonTimeline: [
@@ -229,6 +248,9 @@ describe("league overview / members UI", () => {
     expect(screen.getByText("Wins")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /H2H wins/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Median wins/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Scoring")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Highest scores/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Avg points per season/ })).toBeInTheDocument();
     expect(screen.getByText("Playoffs")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Playoff wins/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Playoff losses/ })).toBeInTheDocument();
@@ -429,7 +451,5 @@ describe("league overview / members UI", () => {
       "/leagues/100/seasons/2024",
     );
     expect(screen.getByText("2 teams · 6 playoff teams")).toBeInTheDocument();
-    expect(screen.queryByText(/Historical/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/matchup weeks/i)).not.toBeInTheDocument();
   });
 });

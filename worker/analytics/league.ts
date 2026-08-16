@@ -3,6 +3,7 @@ import type { LeagueAggregateStats } from "../../shared/domain/stats";
 import { winningPercentage } from "../../shared/domain/stats";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
 import { iterCountableSides } from "./sides";
+import { topSingleGameScores } from "./scoring";
 import {
   computeLeagueManagerSheets,
   type LeagueSheetManager,
@@ -64,17 +65,7 @@ export function computeLeagueAggregateStats(
       : null;
   }
 
-  let highestSingleGameScore: LeagueAggregateStats["highestSingleGameScore"] = null;
-  for (const side of iterCountableSides(matchups)) {
-    if (!highestSingleGameScore || side.score > highestSingleGameScore.score) {
-      highestSingleGameScore = {
-        managerId: side.entry.managerId,
-        score: side.score,
-        week: side.matchup.week,
-        season: side.matchup.season,
-      };
-    }
-  }
+  const topScore = topSingleGameScores(matchups, 1)[0] ?? null;
 
   return {
     championshipsByManager,
@@ -85,7 +76,14 @@ export function computeLeagueAggregateStats(
     playoffWinsByManager,
     playoffLossesByManager,
     playoffWinPercentageByManager,
-    highestSingleGameScore,
+    highestSingleGameScore: topScore
+      ? {
+          managerId: topScore.managerId,
+          score: topScore.score,
+          week: topScore.week,
+          season: topScore.season,
+        }
+      : null,
     availability: available(),
   };
 }

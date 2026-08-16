@@ -10,9 +10,6 @@ export function SiteHeader() {
         >
           Fantasy Stat Nerds
         </Link>
-        <p className="hidden text-sm text-(--text-secondary) sm:block">
-          Historical Sleeper analytics
-        </p>
       </div>
     </header>
   );
