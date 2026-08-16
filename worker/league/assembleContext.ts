@@ -61,7 +61,6 @@ export type LeagueAnalyticsContext = {
   membership: LeagueMembershipResolutionDto | null;
   allMatchups: NormalizedMatchup[];
   winnersBracketBySeason: Map<string, PlayoffBracketMatch[]>;
-  losersBracketBySeason: Map<string, PlayoffBracketMatch[]>;
   /** Sleeper settings.playoff_teams when present. */
   playoffTeamsBySeason: Map<string, number | null>;
   /** Sleeper settings.league_average_match === 1 when present. */
@@ -153,7 +152,6 @@ export async function assembleLeagueAnalyticsContext(
   const membershipInputs: MembershipSeasonInput[] = [];
   const allMatchups: NormalizedMatchup[] = [];
   const winnersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
-  const losersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
   const playoffTeamsBySeason = new Map<string, number | null>();
   const leagueAverageMatchBySeason = new Map<string, boolean>();
   const rostersBySeason = new Map<string, SeasonRoster[]>();
@@ -256,9 +254,6 @@ export async function assembleLeagueAnalyticsContext(
       seasonsWithPlayoffs += 1;
       totalPlayoffGames += loaded.winnersBracket.length + (loaded.losersBracket?.length ?? 0);
     }
-    if (loaded.losersBracket && loaded.losersBracket.length > 0) {
-      losersBracketBySeason.set(league.leagueSeasonId, loaded.losersBracket);
-    }
     playoffTeamsBySeason.set(
       league.leagueSeasonId,
       readSettingsNumber(league.settings, "playoff_teams"),
@@ -292,7 +287,6 @@ export async function assembleLeagueAnalyticsContext(
     membership,
     allMatchups,
     winnersBracketBySeason,
-    losersBracketBySeason,
     playoffTeamsBySeason,
     leagueAverageMatchBySeason,
     tipRosters,

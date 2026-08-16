@@ -16,7 +16,7 @@ export {
   computeLeagueManagerSheets,
   leagueMedianEnabled,
 } from "./statSheet";
-export { computeNotableMatchups } from "./notable";
+export { computeNotableMatchups, computeHighestWeekScore } from "./notable";
 export {
   scoreRivalry,
   enrichRivalrySeries,

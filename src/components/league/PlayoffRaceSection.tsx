@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import type {
   PlayoffImplicationTeamDto,
   PlayoffImplicationsResponse,
@@ -6,9 +5,9 @@ import type {
 } from "../../../shared/api/playoffImplications";
 import { Badge } from "../ui/Badge";
 import { EmptyState } from "../ui/EmptyState";
-import { SectionHeader } from "../ui/SectionHeader";
 import { managerLabel } from "../../lib/format/managerLabel";
 import { formatRecord } from "../../lib/format/record";
+import { ManagerName } from "./ManagerName";
 
 function statusLabel(status: PlayoffQualificationStatus): string {
   switch (status) {
@@ -53,6 +52,17 @@ function seedRange(row: PlayoffImplicationTeamDto): string {
   return row.seedRangeTiebreakDependent ? `${band}*` : band;
 }
 
+function RaceHeading({ description }: { description?: string }) {
+  return (
+    <div className="space-y-1">
+      <h2 className="font-display text-xl font-semibold text-(--text-primary)">Playoff race</h2>
+      {description ? (
+        <p className="max-w-prose text-sm text-(--text-secondary)">{description}</p>
+      ) : null}
+    </div>
+  );
+}
+
 type Props = {
   leagueId: string;
   data: PlayoffImplicationsResponse | null;
@@ -64,10 +74,7 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
   if (loading) {
     return (
       <section className="space-y-3">
-        <SectionHeader
-          title="Playoff race"
-          description="Current-season qualification implications."
-        />
+        <RaceHeading />
         <p className="text-sm text-(--text-secondary)">Calculating implications…</p>
       </section>
     );
@@ -76,10 +83,7 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
   if (error) {
     return (
       <section className="space-y-3">
-        <SectionHeader
-          title="Playoff race"
-          description="Current-season qualification implications."
-        />
+        <RaceHeading />
         <EmptyState title="Implications unavailable" description={error} />
       </section>
     );
@@ -90,10 +94,7 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
   if (data.support === "unsupported") {
     return (
       <section className="space-y-3">
-        <SectionHeader
-          title="Playoff race"
-          description="Current-season qualification implications."
-        />
+        <RaceHeading />
         <EmptyState
           title="Not available for this league format"
           description={
@@ -107,8 +108,7 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
 
   return (
     <section className="space-y-4">
-      <SectionHeader
-        title="Playoff race"
+      <RaceHeading
         description={
           data.playoffSlots != null
             ? `Top ${data.playoffSlots} qualify · record-based · remaining scores not projected`
@@ -126,50 +126,61 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
         </p>
       ) : null}
 
-      <div className="overflow-x-auto rounded-lg border border-(--border)">
-        <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-(--border) text-(--text-secondary)">
-            <tr>
-              <th className="px-3 py-2">Pos</th>
-              <th className="px-3 py-2">Manager</th>
-              <th className="px-3 py-2">Record</th>
-              <th className="px-3 py-2">Left</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Seed range</th>
+      <table className="w-full table-fixed border-collapse text-left text-sm">
+        <caption className="sr-only">Playoff race</caption>
+        <thead>
+          <tr className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+            <th className="pb-1 font-semibold" scope="col">
+              Pos
+            </th>
+            <th className="pb-1 font-semibold" scope="col">
+              Manager
+            </th>
+            <th className="pb-1 font-semibold" scope="col">
+              Record
+            </th>
+            <th className="pb-1 font-semibold" scope="col">
+              Left
+            </th>
+            <th className="pb-1 font-semibold" scope="col">
+              Status
+            </th>
+            <th className="pb-1 text-right font-semibold" scope="col">
+              Seed
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.teams.map((row) => (
+            <tr
+              key={row.manager.rosterSlotId ?? row.manager.managerId ?? managerLabel(row.manager)}
+              className="border-t border-(--border)"
+            >
+              <td className="py-3 pr-3 text-(--text-secondary)">{row.position ?? "—"}</td>
+              <td className="py-3 pr-3 font-medium">
+                {row.manager.managerId ? (
+                  <ManagerName
+                    leagueId={leagueId}
+                    managerId={row.manager.managerId}
+                    displayName={row.manager.displayName}
+                    username={row.manager.username}
+                  />
+                ) : (
+                  managerLabel(row.manager)
+                )}
+              </td>
+              <td className="py-3 pr-3 font-mono font-semibold tabular-nums">
+                {formatRecord(row.record.wins, row.record.losses, row.record.ties)}
+              </td>
+              <td className="py-3 pr-3">{row.gamesRemaining}</td>
+              <td className="py-3 pr-3">
+                <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
+              </td>
+              <td className="py-3 text-right font-mono tabular-nums">{seedRange(row)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {data.teams.map((row) => (
-              <tr
-                key={row.manager.rosterSlotId ?? row.manager.managerId ?? managerLabel(row.manager)}
-                className="border-b border-(--border)"
-              >
-                <td className="px-3 py-2 text-(--text-secondary)">{row.position ?? "—"}</td>
-                <td className="px-3 py-2 font-medium">
-                  {row.manager.managerId ? (
-                    <Link
-                      to={`/leagues/${leagueId}/managers/${row.manager.managerId}`}
-                      className="text-(--accent)"
-                    >
-                      {managerLabel(row.manager)}
-                    </Link>
-                  ) : (
-                    managerLabel(row.manager)
-                  )}
-                </td>
-                <td className="px-3 py-2">
-                  {formatRecord(row.record.wins, row.record.losses, row.record.ties)}
-                </td>
-                <td className="px-3 py-2">{row.gamesRemaining}</td>
-                <td className="px-3 py-2">
-                  <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
-                </td>
-                <td className="px-3 py-2">{seedRange(row)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
 
       {data.teams.some((t) => t.seedRangeTiebreakDependent) ? (
         <p className="text-xs text-(--text-secondary)">
@@ -180,12 +191,14 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
 
       {data.whatMattersThisWeek.length > 0 ? (
         <div className="space-y-2">
-          <h4 className="font-semibold">What matters this week</h4>
-          <ul className="space-y-2">
+          <h3 className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+            What matters this week
+          </h3>
+          <ul className="divide-y divide-(--border) rounded-md border border-(--border)">
             {data.whatMattersThisWeek.map((item) => (
               <li
                 key={`${item.week}-${item.home.rosterSlotId}-${item.away.rosterSlotId}`}
-                className="rounded-md border border-(--border) bg-(--surface) px-3 py-2 text-sm"
+                className="px-3 py-2.5 text-sm"
               >
                 <p className="font-medium">
                   {managerLabel(item.home)} vs {managerLabel(item.away)}

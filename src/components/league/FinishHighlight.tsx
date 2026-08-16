@@ -12,6 +12,7 @@ export function FinishHighlight({
   leagueId,
   empty,
   detail,
+  showSeason = true,
 }: {
   label: string;
   icon: LucideIcon;
@@ -20,7 +21,15 @@ export function FinishHighlight({
   leagueId: string;
   empty: string;
   detail?: string;
+  showSeason?: boolean;
 }) {
+  const subtitle = [
+    showSeason ? (finish?.season ?? "Unknown season") : null,
+    detail,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(" · ");
+
   return (
     <Card className="space-y-3 sm:p-5">
       <div className="flex items-center gap-3">
@@ -39,10 +48,7 @@ export function FinishHighlight({
               username={finish.username}
             />
           </p>
-          <p className="text-sm text-(--text-secondary)">
-            {finish.season ?? "Unknown season"}
-            {detail ? ` · ${detail}` : ""}
-          </p>
+          {subtitle ? <p className="text-sm text-(--text-secondary)">{subtitle}</p> : null}
         </div>
       ) : (
         <p className="text-sm text-(--text-secondary)">{empty}</p>

@@ -19,6 +19,7 @@ export type SeasonListItem = {
   season: string | null;
   leagueSeasonId: string;
   name: string | null;
+  status: string | null;
   isCurrentSeason: boolean;
   leagueSize: number | null;
   playoffSize: number | null;
@@ -51,7 +52,12 @@ export type SeasonsHubResponse = {
 
 export type SeasonStandingRow = {
   manager: SeasonManagerRef;
+  /** Regular-season head-to-head vs other managers. */
   regularSeason: RecordPreview;
+  /** Extra weekly results vs league median; null when this season does not use median. */
+  medianRecord: RecordPreview | null;
+  /** H2H plus median when median is on; otherwise the same as regularSeason. */
+  overallRecord: RecordPreview;
   pointsFor: number;
   pointsAgainst: number;
   playoffAppearance: boolean;
@@ -67,6 +73,8 @@ export type SeasonBracketGameDto = {
   bracket: "winners" | "losers";
   team1: SeasonManagerRef | null;
   team2: SeasonManagerRef | null;
+  team1Score: number | null;
+  team2Score: number | null;
   winner: SeasonManagerRef | null;
   loser: SeasonManagerRef | null;
   isChampionship: boolean;
@@ -84,35 +92,14 @@ export type SeasonMatchupSideDto = {
   rosterSlotId: number | null;
 };
 
-export type SeasonWeekMatchupDto = {
-  week: number;
-  matchupPairId: number | null;
-  stage: string;
-  kind: string;
-  completed: boolean;
-  countsAsGame: boolean;
-  home: SeasonMatchupSideDto | null;
-  away: SeasonMatchupSideDto | null;
-  outcomeForHome: string;
-  margin: number | null;
-  detailPath: string;
-};
-
-export type SeasonWeekGroupDto = {
-  week: number;
-  stage: string;
-  matchups: SeasonWeekMatchupDto[];
-};
-
 export type SeasonNotableDto = {
+  id: string;
   label: string;
-  week: number;
-  matchupPairId: number | null;
-  homeLabel: string;
-  awayLabel: string;
-  homeScore: number;
-  awayScore: number;
-  detailPath: string;
+  highlight: number;
+  managerLabel: string;
+  managerId: string | null;
+  detail: string;
+  detailPath: string | null;
 };
 
 export type SeasonDetailResponse = {
@@ -121,19 +108,14 @@ export type SeasonDetailResponse = {
   summary: {
     regularSeasonGames: number;
     playoffGames: number;
-    consolationGames: number;
   };
   standings: SeasonStandingRow[];
-  playoffTeams: SeasonManagerRef[];
   champion: SeasonManagerRef | null;
   runnerUp: SeasonManagerRef | null;
   bracket: {
     available: boolean;
     winnersRounds: SeasonBracketRoundDto[];
-    losersRounds: SeasonBracketRoundDto[];
-    table: SeasonBracketGameDto[];
   };
-  weeks: SeasonWeekGroupDto[];
   notables: SeasonNotableDto[];
   warnings: string[];
   partialData: boolean;

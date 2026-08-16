@@ -131,6 +131,7 @@ function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
     }),
     getWinnersBracket: vi.fn().mockResolvedValue([
       { r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
+      { r: 1, m: 2, t1: 1, t2: 2, w: 2, l: 1, p: 3 },
     ]),
     getLosersBracket: vi.fn().mockResolvedValue([]),
     getNflState: vi.fn().mockResolvedValue({
@@ -247,14 +248,40 @@ describe("season explorer services", () => {
     expect(hub.playoffLeaderboard.at(-1)?.manager.managerId).toBe("333333333");
   });
 
-  it("builds season detail with standings, bracket, and weeks", async () => {
+  it("builds season detail with standings and bracket", async () => {
     const detail = await buildSeasonDetail(createClient(), "100", "2024");
     expect(detail.champion?.managerId).toBe("111111111");
     expect(detail.standings[0]?.manager.managerId).toBe("111111111");
     expect(detail.bracket.available).toBe(true);
-    expect(detail.bracket.table.some((g) => g.isChampionship)).toBe(true);
-    expect(detail.weeks.length).toBeGreaterThan(0);
+    expect(detail.bracket.winnersRounds.some((round) => round.games.some((g) => g.isChampionship))).toBe(true);
+    expect(detail.bracket.winnersRounds.flatMap((round) => round.games)).toHaveLength(1);
+    expect(detail.bracket.winnersRounds[0]?.games[0]?.team1Score).toBe(130);
+    expect(detail.bracket.winnersRounds[0]?.games[0]?.team2Score).toBe(110);
     expect(detail.notables.length).toBeGreaterThan(0);
+    expect(detail.standings[0]?.medianRecord).toBeNull();
+    expect(detail.standings[0]?.overallRecord).toEqual(detail.standings[0]?.regularSeason);
+  });
+
+  it("includes median and overall records when league median is on", async () => {
+    const client = createClient({
+      getLeague: vi.fn().mockResolvedValue(
+        leagueDto({
+          league_id: "100",
+          settings: {
+            start_week: 1,
+            playoff_week_start: 2,
+            playoff_teams: 2,
+            type: 2,
+            league_average_match: 1,
+          },
+        }),
+      ),
+    });
+    const detail = await buildSeasonDetail(client, "100", "2024");
+    const mike = detail.standings.find((row) => row.manager.managerId === "111111111");
+    expect(mike?.regularSeason).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(mike?.medianRecord).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(mike?.overallRecord).toEqual({ wins: 2, losses: 0, ties: 0 });
   });
 
   it("does not crash when bracket is missing", async () => {
@@ -266,7 +293,6 @@ describe("season explorer services", () => {
     expect(detail.bracket.available).toBe(false);
     expect(detail.champion).toBeNull();
     expect(detail.standings.length).toBe(2);
-    expect(detail.weeks.length).toBeGreaterThan(0);
   });
 
   it("builds matchup detail with H2H context and player scoring", async () => {

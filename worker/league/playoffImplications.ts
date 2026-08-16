@@ -23,7 +23,7 @@ import {
   DEFAULT_WEEK_CONCURRENCY,
   type LeagueAnalyticsContext,
 } from "./assembleContext";
-import { SeasonNotFoundError } from "./seasons";
+import { resolveSeasonSummary } from "./seasonResolve";
 import { labelFactory, seasonManagerRef, teamNameFor } from "./managerLabels";
 
 function franchiseFor(
@@ -39,27 +39,6 @@ function franchiseFor(
     membership.managers.find((m) => m.managerId === managerId)?.seasons.find((s) => s.franchiseId)
       ?.franchiseId ?? null
   );
-}
-
-function resolveSeason(
-  ctx: LeagueAnalyticsContext,
-  seasonParam: string,
-) {
-  const raw = seasonParam.trim();
-  if (!raw) throw new SeasonNotFoundError("Season is required.");
-  if (raw === "current") {
-    const current =
-      ctx.seasons.find((s) => s.isCurrentSeason) ??
-      ctx.seasons[ctx.seasons.length - 1] ??
-      null;
-    if (!current) throw new SeasonNotFoundError("No seasons found for this league.");
-    return current;
-  }
-  const bySeason = ctx.seasons.find((s) => s.season === raw);
-  if (bySeason) return bySeason;
-  const byId = ctx.seasons.find((s) => s.leagueSeasonId === raw);
-  if (byId) return byId;
-  throw new SeasonNotFoundError(`Season ${raw} was not found in this league history.`);
 }
 
 function emptyResponse(
@@ -149,7 +128,7 @@ export async function buildPlayoffImplications(
   seasonParam: string,
 ): Promise<PlayoffImplicationsResponse> {
   const ctx = await assembleLeagueAnalyticsContext(client, leagueId);
-  const season = resolveSeason(ctx, seasonParam);
+  const season = resolveSeasonSummary(ctx, seasonParam);
   const labelFor = labelFactory(ctx.membership);
 
   if (!season.isCurrentSeason) {

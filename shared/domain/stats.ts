@@ -35,6 +35,14 @@ export function emptyRecord(): RecordLine {
   return { wins: 0, losses: 0, ties: 0 };
 }
 
+export function combineRecords(a: RecordLine, b: RecordLine): RecordLine {
+  return {
+    wins: a.wins + b.wins,
+    losses: a.losses + b.losses,
+    ties: a.ties + b.ties,
+  };
+}
+
 export function winningPercentage(record: RecordLine): number | null {
   const games = record.wins + record.losses + record.ties;
   if (games === 0) return null;
@@ -135,8 +143,7 @@ export type LeagueAggregateStats = {
 export type NotableMatchups = {
   closestGame: NormalizedMatchup | null;
   largestMargin: NormalizedMatchup | null;
-  highestCombinedScore: NormalizedMatchup | null;
-  highestLosingScore: NormalizedMatchup | null;
+  highestWinningScore: NormalizedMatchup | null;
   lowestWinningScore: NormalizedMatchup | null;
 };
 

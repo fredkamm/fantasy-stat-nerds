@@ -244,8 +244,7 @@ describe("hand-calculated manager / H2H engine", () => {
     const notable = computeNotableMatchups(matchups);
     expect(notable.closestGame?.week).toBe(2); // tie margin 0
     expect(notable.largestMargin?.week).toBe(3); // |0-80|=80
-    expect(notable.highestCombinedScore?.week).toBe(15); // 239.99
-    expect(notable.highestLosingScore?.week).toBe(15); // 119.99
+    expect(notable.highestWinningScore?.week).toBe(15);
     expect(notable.lowestWinningScore?.week).toBe(3); // 80
   });
 

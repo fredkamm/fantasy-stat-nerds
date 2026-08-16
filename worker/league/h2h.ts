@@ -64,7 +64,7 @@ function meetingDto(meeting: SeriesNotableMeeting, leagueId: string): H2hMeeting
   const evidencePath =
     meeting.matchupPairId != null
       ? `${seasonPath}/matchups/${meeting.week}/${meeting.matchupPairId}`
-      : `${seasonPath}?week=${meeting.week}`;
+      : seasonPath;
   return {
     season: meeting.season,
     week: meeting.week,

@@ -54,7 +54,7 @@ function isDetail(value: unknown): value is SeasonDetailResponse {
     typeof record.season === "object" &&
     record.season !== null &&
     Array.isArray(record.standings) &&
-    Array.isArray(record.weeks)
+    Array.isArray(record.notables)
   );
 }
 

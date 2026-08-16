@@ -24,23 +24,19 @@ export function computeNotableMatchups(matchups: NormalizedMatchup[]): NotableMa
     return {
       closestGame: null,
       largestMargin: null,
-      highestCombinedScore: null,
-      highestLosingScore: null,
+      highestWinningScore: null,
       lowestWinningScore: null,
     };
   }
 
   let closestGame = games[0]!;
   let largestMargin = games[0]!;
-  let highestCombinedScore = games[0]!;
-  let highestLosingScore = games[0]!;
+  let highestWinningScore = games[0]!;
   let lowestWinningScore = games[0]!;
 
   for (const game of games) {
     const { a, b } = scores(game);
     const margin = Math.abs(a - b);
-    const combined = a + b;
-    const losing = Math.min(a, b);
     const winning = Math.max(a, b);
 
     const closest = scores(closestGame);
@@ -49,11 +45,8 @@ export function computeNotableMatchups(matchups: NormalizedMatchup[]): NotableMa
     const largest = scores(largestMargin);
     if (margin > Math.abs(largest.a - largest.b)) largestMargin = game;
 
-    const highCombined = scores(highestCombinedScore);
-    if (combined > highCombined.a + highCombined.b) highestCombinedScore = game;
-
-    const highLosing = scores(highestLosingScore);
-    if (losing > Math.min(highLosing.a, highLosing.b)) highestLosingScore = game;
+    const highWinning = scores(highestWinningScore);
+    if (winning > Math.max(highWinning.a, highWinning.b)) highestWinningScore = game;
 
     const lowWinning = scores(lowestWinningScore);
     if (winning < Math.max(lowWinning.a, lowWinning.b)) lowestWinningScore = game;
@@ -62,8 +55,35 @@ export function computeNotableMatchups(matchups: NormalizedMatchup[]): NotableMa
   return {
     closestGame,
     largestMargin,
-    highestCombinedScore,
-    highestLosingScore,
+    highestWinningScore,
     lowestWinningScore,
   };
+}
+
+export type HighestWeekScore = {
+  managerId: string | null;
+  score: number;
+  week: number;
+  matchup: NormalizedMatchup;
+};
+
+export function computeHighestWeekScore(
+  matchups: NormalizedMatchup[],
+): HighestWeekScore | null {
+  let best: HighestWeekScore | null = null;
+  for (const matchup of matchups) {
+    if (!matchup.countsAsGame) continue;
+    for (const side of [matchup.home, matchup.away]) {
+      if (!side || side.points.kind !== "value") continue;
+      if (best == null || side.points.value > best.score) {
+        best = {
+          managerId: side.managerId,
+          score: side.points.value,
+          week: matchup.week,
+          matchup,
+        };
+      }
+    }
+  }
+  return best;
 }
