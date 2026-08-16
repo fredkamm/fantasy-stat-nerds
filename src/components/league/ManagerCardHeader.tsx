@@ -3,9 +3,6 @@ import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { ManagerAvatar } from "./ManagerAvatar";
 
-export const managerCardClassName =
-  "group relative p-3 transition hover:border-(--accent) hover:shadow-glow focus-within:border-(--accent) sm:p-4";
-
 export function ManagerCardHeader({
   rank,
   avatarUrl,

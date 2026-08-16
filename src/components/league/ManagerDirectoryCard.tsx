@@ -5,7 +5,8 @@ import { formatRecord } from "../../lib/format/record";
 import { formatLeagueAge, formatSeasonSpan } from "../../lib/format/seasons";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
-import { ManagerCardHeader, managerCardClassName } from "./ManagerCardHeader";
+import { interactiveCardClassName } from "../ui/interactiveCard";
+import { ManagerCardHeader } from "./ManagerCardHeader";
 import { ManagerStatRail } from "./ManagerStatRail";
 
 export function ManagerDirectoryCard({
@@ -18,7 +19,7 @@ export function ManagerDirectoryCard({
   const title = managerTitle(manager);
 
   return (
-    <Card as="article" className={managerCardClassName}>
+    <Card as="article" padded={false} className={interactiveCardClassName}>
       <ManagerCardHeader
         avatarUrl={manager.avatarUrl}
         displayName={manager.displayName}
@@ -27,7 +28,7 @@ export function ManagerDirectoryCard({
         subtitle={managerSubtitle(manager)}
       />
 
-      <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1 pb-0.5 scrollbar-none">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <Badge tone={manager.membershipStatus === "current" ? "success" : "neutral"}>
           {manager.membershipStatus === "current" ? "Current" : "Alumni"}
         </Badge>
@@ -42,19 +43,18 @@ export function ManagerDirectoryCard({
         ) : null}
       </div>
 
-      <div className="mt-3">
-        <ManagerStatRail
-          items={[
-            { label: "H2H", value: formatRecord(manager.careerRecord) },
-            ...(manager.medianRecord
-              ? [{ label: "Median", value: formatRecord(manager.medianRecord) }]
-              : []),
-            { label: "Playoffs", value: formatRecord(manager.playoffRecord) },
-            { label: "Missed PO", value: manager.missedPlayoffs },
-            { label: "Titles", value: manager.championships },
-          ]}
-        />
-      </div>
+      <ManagerStatRail
+        className="mt-3"
+        items={[
+          { label: "H2H", value: formatRecord(manager.careerRecord) },
+          ...(manager.medianRecord
+            ? [{ label: "Median", value: formatRecord(manager.medianRecord) }]
+            : []),
+          { label: "Playoffs", value: formatRecord(manager.playoffRecord) },
+          { label: "Missed PO", value: manager.missedPlayoffs },
+          { label: "Titles", value: manager.championships },
+        ]}
+      />
 
       <Link
         to={`/leagues/${leagueId}/managers/${manager.managerId}`}

@@ -31,28 +31,32 @@ export function FinishHighlight({
     .join(" · ");
 
   return (
-    <Card className="space-y-3 sm:p-5">
+    <Card padded={false} className="p-3 sm:p-4">
       <div className="flex items-center gap-3">
         <IconWell icon={icon} tone={iconTone} />
-        <p className="text-xs font-semibold tracking-[0.14em] text-(--text-secondary) uppercase">
-          {label}
-        </p>
-      </div>
-      {finish?.managerId ? (
-        <div className="space-y-1">
-          <p className="font-display text-2xl font-semibold tracking-tight text-(--text-primary)">
-            <ManagerName
-              leagueId={leagueId}
-              managerId={finish.managerId}
-              displayName={finish.displayName}
-              username={finish.username}
-            />
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold tracking-[0.14em] text-(--text-secondary) uppercase">
+            {label}
           </p>
-          {subtitle ? <p className="text-sm text-(--text-secondary)">{subtitle}</p> : null}
+          {finish?.managerId ? (
+            <>
+              <p className="font-display truncate text-lg font-semibold tracking-tight text-(--text-primary)">
+                <ManagerName
+                  leagueId={leagueId}
+                  managerId={finish.managerId}
+                  displayName={finish.displayName}
+                  username={finish.username}
+                />
+              </p>
+              {subtitle ? (
+                <p className="truncate text-sm text-(--text-secondary)">{subtitle}</p>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm text-(--text-secondary)">{empty}</p>
+          )}
         </div>
-      ) : (
-        <p className="text-sm text-(--text-secondary)">{empty}</p>
-      )}
+      </div>
     </Card>
   );
 }

@@ -1,8 +1,9 @@
 import { Badge } from "../ui/Badge";
 import { Breadcrumb } from "./Breadcrumb";
 import { focusUserLeaguesPath } from "../../lib/discovery/focusUser";
+import { countLabel } from "../../lib/format/count";
 import { leagueTypeTone, type LeagueTypeLabel } from "../../lib/format/leagueType";
-import { formatLeagueAge, formatSeasonSpan } from "../../lib/format/seasons";
+import { formatSeasonSpan } from "../../lib/format/seasons";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 type LeagueHeaderProps = {
@@ -37,19 +38,16 @@ export function LeagueHeader({ name, season, leagueType }: LeagueHeaderProps) {
         />
         <h1 className="font-display text-3xl font-semibold tracking-tight">{name}</h1>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {leagueType ? (
           <Badge tone={leagueTypeTone(leagueType)}>{leagueType}</Badge>
         ) : (
           <Badge>Format unknown</Badge>
         )}
-        <Badge tone="accent">{seasonLabel}</Badge>
         {overview ? (
-          <>
-            <Badge>{formatLeagueAge(overview.seasonsTracked)}</Badge>
-            <Badge>{overview.membershipCounts.current} members</Badge>
-          </>
+          <Badge>{countLabel(overview.membershipCounts.current, "team")}</Badge>
         ) : null}
+        <Badge tone="accent">{seasonLabel}</Badge>
       </div>
     </div>
   );

@@ -40,6 +40,7 @@ function toLeagueCard(
     fromAdjacentSeason: options?.fromAdjacentSeason ?? false,
     seasonsParticipated: null,
     leagueAgeYears: null,
+    championships: null,
     receptionScoring: mapReceptionScoring(league.scoringSettings),
     isSuperflex: mapSuperflex(league.rosterPositions),
     isTePremium: mapTePremium(league.scoringSettings),

@@ -60,6 +60,7 @@ describe("username discovery UI", () => {
               fromAdjacentSeason: false,
               seasonsParticipated: null,
               leagueAgeYears: null,
+              championships: null,
               receptionScoring: null,
               isSuperflex: null,
               isTePremium: null,
@@ -139,6 +140,7 @@ describe("username discovery UI", () => {
               fromAdjacentSeason: false,
               seasonsParticipated: 2,
               leagueAgeYears: 4,
+              championships: 2,
               receptionScoring: "PPR",
               isSuperflex: true,
               isTePremium: true,
@@ -186,8 +188,9 @@ describe("username discovery UI", () => {
       "true",
     );
     expect(screen.getByRole("heading", { name: "Dynasty League" })).toBeInTheDocument();
-    expect(screen.getByText("2nd year")).toBeInTheDocument();
     expect(screen.getByText("4 seasons")).toBeInTheDocument();
+    expect(screen.getByText("Titles")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("PPR")).toBeInTheDocument();
     expect(screen.getByText("SF")).toBeInTheDocument();
     expect(screen.getByText("TEP")).toBeInTheDocument();
@@ -242,6 +245,7 @@ describe("username discovery UI", () => {
               fromAdjacentSeason: false,
               seasonsParticipated: 3,
               leagueAgeYears: 5,
+              championships: 1,
               receptionScoring: "PPR",
               isSuperflex: true,
               isTePremium: true,
@@ -260,6 +264,7 @@ describe("username discovery UI", () => {
               fromAdjacentSeason: false,
               seasonsParticipated: 1,
               leagueAgeYears: 1,
+              championships: 0,
               receptionScoring: "Standard",
               isSuperflex: false,
               isTePremium: false,
@@ -292,8 +297,6 @@ describe("username discovery UI", () => {
       await screen.findByRole("heading", { name: "Dynasty League" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Redraft League" })).toBeInTheDocument();
-
-    expect(screen.getByText(/^2 leagues$/)).toBeInTheDocument();
 
     const redraftChip = screen.getByRole("button", { name: /^Redraft/ });
     await user.click(redraftChip);

@@ -29,34 +29,36 @@ export function ManagerHero({
   const isCurrent = membershipStatus === "current";
 
   return (
-    <header className="flex items-start gap-4">
-      <ManagerAvatar
-        url={avatarUrl}
-        displayName={displayName}
-        username={username}
-        size="lg"
-      />
-      <div className="min-w-0 flex-1 space-y-2">
-        <h2 className="font-display text-2xl font-semibold tracking-tight text-(--text-primary) sm:text-3xl">
-          {title}
-        </h2>
-        {subtitle ? (
-          <p className="truncate text-sm text-(--text-secondary)">{subtitle}</p>
-        ) : null}
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 scrollbar-none">
-          <Badge tone={isCurrent ? "success" : "neutral"}>
-            {isCurrent ? "Current" : "Alumni"}
-          </Badge>
-          {championships > 0 ? (
-            <Badge tone="warning">{countLabel(championships, "title")}</Badge>
-          ) : null}
-          {seasonsParticipated.length > 0 ? (
-            <Badge tone="neutral">{formatLeagueAge(seasonsParticipated.length)}</Badge>
-          ) : null}
-          {seasonsParticipated.length > 0 ? (
-            <Badge tone="neutral">{formatSeasonSpan(seasonsParticipated)}</Badge>
+    <header className="space-y-3">
+      <div className="flex items-center gap-3 sm:gap-4">
+        <ManagerAvatar
+          url={avatarUrl}
+          displayName={displayName}
+          username={username}
+          size="lg"
+        />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display truncate text-2xl font-semibold tracking-tight text-(--text-primary) sm:text-3xl">
+            {title}
+          </h2>
+          {subtitle ? (
+            <p className="truncate text-sm text-(--text-secondary)">{subtitle}</p>
           ) : null}
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge tone={isCurrent ? "success" : "neutral"}>
+          {isCurrent ? "Current" : "Alumni"}
+        </Badge>
+        {championships > 0 ? (
+          <Badge tone="warning">{countLabel(championships, "title")}</Badge>
+        ) : null}
+        {seasonsParticipated.length > 0 ? (
+          <>
+            <Badge tone="neutral">{formatLeagueAge(seasonsParticipated.length)}</Badge>
+            <Badge tone="neutral">{formatSeasonSpan(seasonsParticipated)}</Badge>
+          </>
+        ) : null}
       </div>
     </header>
   );

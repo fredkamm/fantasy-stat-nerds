@@ -24,7 +24,6 @@
   --info: #7eb0d4;
   --info-soft: rgb(126 176 212 / 0.14);
   --focus-ring: #45c7b8;
-  --overlay: rgb(4 7 11 / 0.72);
   --grid-line: rgb(69 199 184 / 0.045);
 }
 
@@ -43,12 +42,6 @@
   --shadow-glow: 0 0 0 1px rgb(69 199 184 / 0.35), 0 8px 28px rgb(69 199 184 / 0.14);
 
   --container-content: 72rem;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
 }
 
 html {
@@ -106,6 +99,10 @@ body {
   min-height: 100vh;
 }
 
-.font-display {
-  font-family: var(--font-display);
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

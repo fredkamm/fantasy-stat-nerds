@@ -28,6 +28,7 @@ const overview: LeagueOverviewResponse = {
     fromAdjacentSeason: false,
     seasonsParticipated: null,
     leagueAgeYears: null,
+    championships: null,
     receptionScoring: null,
     isSuperflex: null,
     isTePremium: null,

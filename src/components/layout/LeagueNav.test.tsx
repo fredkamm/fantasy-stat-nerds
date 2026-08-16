@@ -56,6 +56,15 @@ describe("LeagueNav", () => {
     expect(screen.queryByRole("button", { name: "Go to" })).not.toBeInTheDocument();
   });
 
+  it("outlines the compact trigger instead of filling it", () => {
+    mockOverflow(true);
+    renderNav();
+
+    const trigger = screen.getByRole("button", { name: "Overview" });
+    expect(trigger.className).toContain("ring-inset");
+    expect(trigger.className).not.toContain("shadow-glow");
+  });
+
   it("collapses into a dropdown when the tab row overflows", async () => {
     const user = userEvent.setup();
     mockOverflow(true);

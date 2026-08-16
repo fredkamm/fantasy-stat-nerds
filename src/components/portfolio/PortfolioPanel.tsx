@@ -4,17 +4,15 @@ import { Link } from "react-router";
 import type { PortfolioShare } from "../../../shared/api/portfolio";
 import { cn } from "../../lib/cn";
 import { formatPct } from "../../lib/format/record";
-import { Badge } from "../ui/Badge";
+import { Badge, type BadgeTone } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { EmptyState } from "../ui/EmptyState";
-import { FilterBar } from "../ui/FilterBar";
 import { Pagination } from "../ui/Pagination";
 import { ResponsiveTable } from "../ui/ResponsiveTable";
 
 type SortKey = "shares" | "name" | "position";
-type BadgeTone = "neutral" | "accent" | "success" | "warning" | "info";
 
 const PAGE_SIZE = 25;
 
@@ -40,8 +38,6 @@ const POSITION_TONE: Record<string, BadgeTone> = {
 
 type PortfolioPanelProps = {
   leaguesDiscovered: number;
-  uniquePlayers: number;
-  leaguesWithRoster: number;
   coverageDisclosure: string | null;
   shares: PortfolioShare[];
 };
@@ -62,8 +58,6 @@ function comparePositions(a: string, b: string): number {
 
 export function PortfolioPanel({
   leaguesDiscovered,
-  uniquePlayers,
-  leaguesWithRoster,
   coverageDisclosure,
   shares,
 }: PortfolioPanelProps) {
@@ -144,71 +138,74 @@ export function PortfolioPanel({
   const filtersActive = position !== "all" || minShares !== "1";
   const status = filtersActive
     ? `${filtered.length} of ${shares.length} players`
-    : `${shares.length} players`;
+    : undefined;
   const rangeSummary =
     filtered.length === 0
       ? undefined
       : `${start + 1}-${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} players`;
 
+  const sortLabel = SORT_LABEL[sort];
+
   return (
     <section className="space-y-4" aria-labelledby="portfolio-heading">
-      <div className="space-y-1">
-        <h2 id="portfolio-heading" className="font-display text-xl font-semibold">
-          Current player portfolio
-        </h2>
-        <p className="text-sm text-(--text-secondary)">
-          <span className="font-mono text-(--text-primary)">{uniquePlayers}</span> unique
-          players on your rosters in{" "}
-          <span className="font-mono text-(--text-primary)">{leaguesWithRoster}</span> of{" "}
-          <span className="font-mono text-(--text-primary)">{leaguesDiscovered}</span>{" "}
-          current leagues. One league counts as one share.
+      <h2 id="portfolio-heading" className="font-display text-xl font-semibold">
+        Current player portfolio
+      </h2>
+      {coverageDisclosure ? (
+        <p className="text-sm text-(--warning)" role="status">
+          {coverageDisclosure}
         </p>
-        {coverageDisclosure ? (
-          <p className="text-sm text-(--warning)" role="status">
-            {coverageDisclosure}
+      ) : null}
+
+      <div className="space-y-2">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+          <div className="min-w-0 w-full flex-1">
+            <ChipToggleGroup
+              label="Position"
+              value={position}
+              onChange={(value) => {
+                setPosition(value);
+                resetView();
+              }}
+              options={positionOptions}
+            />
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="min-w-0 flex-1 lg:flex-none">
+              <ChipToggleGroup
+                label="Minimum shares"
+                value={minShares}
+                onChange={(value) => {
+                  setMinShares(value);
+                  resetView();
+                }}
+                options={MIN_SHARE_OPTIONS.map((value) => ({ value, label: `${value}+` }))}
+              />
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-full min-h-touch w-11 shrink-0 px-0 lg:h-auto lg:w-auto lg:min-h-10 lg:px-3"
+              aria-label={`Sort: ${sortLabel}`}
+              onClick={() => {
+                setSort((prev) => {
+                  const index = SORT_CYCLE.indexOf(prev);
+                  return SORT_CYCLE[(index + 1) % SORT_CYCLE.length] ?? "shares";
+                });
+                resetView();
+              }}
+            >
+              <ArrowDownUp aria-hidden className="size-4 text-(--text-secondary)" />
+              <span className="sr-only lg:not-sr-only">{sortLabel}</span>
+            </Button>
+          </div>
+        </div>
+        {status ? (
+          <p className="text-sm text-(--text-secondary)" role="status">
+            {status}
           </p>
         ) : null}
       </div>
-
-      <FilterBar
-        status={status}
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setSort((prev) => {
-                const index = SORT_CYCLE.indexOf(prev);
-                return SORT_CYCLE[(index + 1) % SORT_CYCLE.length] ?? "shares";
-              });
-              resetView();
-            }}
-          >
-            <ArrowDownUp aria-hidden className="size-4 text-(--text-secondary)" />
-            <span className="sr-only">Sort: </span>
-            {SORT_LABEL[sort]}
-          </Button>
-        }
-      >
-        <ChipToggleGroup
-          label="Position"
-          value={position}
-          onChange={(value) => {
-            setPosition(value);
-            resetView();
-          }}
-          options={positionOptions}
-        />
-        <ChipToggleGroup
-          label="Minimum shares"
-          value={minShares}
-          onChange={(value) => {
-            setMinShares(value);
-            resetView();
-          }}
-          options={MIN_SHARE_OPTIONS.map((value) => ({ value, label: `${value}+` }))}
-        />
-      </FilterBar>
 
       {filtered.length === 0 ? (
         <EmptyState
@@ -364,43 +361,51 @@ function PortfolioPlayerCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const name = playerLabel(share);
+
   return (
-    <Card as="article" className="space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h3 className="truncate font-semibold text-(--text-primary)">
-            {playerLabel(share)}
-          </h3>
-          <div className="flex flex-wrap items-center gap-2">
+    <Card
+      as="article"
+      padded={false}
+      className="group p-3 transition hover:border-(--accent) hover:shadow-glow"
+    >
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-label={`Leagues for ${name}`}
+        onClick={onToggle}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-semibold text-(--text-primary)">{name}</h3>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             {share.position ? (
               <Badge tone={POSITION_TONE[share.position] ?? "neutral"}>
                 {share.position}
               </Badge>
             ) : null}
             {share.team ? (
-              <span className="font-mono text-xs text-(--text-secondary)">
-                {share.team}
-              </span>
+              <span className="font-mono text-xs text-(--text-secondary)">{share.team}</span>
             ) : null}
-            {share.metadataMissing ? (
-              <Badge tone="warning">Metadata missing</Badge>
-            ) : null}
+            {share.metadataMissing ? <Badge tone="warning">Metadata missing</Badge> : null}
           </div>
         </div>
-        <Badge tone="accent">
-          {share.shareCount}/{leaguesDiscovered}
-        </Badge>
-      </div>
-      <p className="font-mono text-sm text-(--text-secondary)">
-        {formatPct(share.portfolioPercentage)} of current leagues
-      </p>
-      <LeagueDisclosureButton
-        count={share.leagues.length}
-        expanded={expanded}
-        playerName={playerLabel(share)}
-        onToggle={onToggle}
-      />
-      {expanded ? <LeagueLinkList share={share} /> : null}
+        <span className="font-mono text-sm font-medium tabular-nums text-(--text-primary)">
+          {share.shareCount}
+          <span className="text-(--text-secondary)">/{leaguesDiscovered}</span>
+        </span>
+        <span
+          className="flex size-8 shrink-0 items-center justify-center rounded-md text-(--text-secondary) transition group-hover:bg-(--accent-soft) group-hover:text-(--accent)"
+          aria-hidden
+        >
+          <ChevronDown className={cn("size-5 transition-transform", expanded && "rotate-180")} />
+        </span>
+      </button>
+      {expanded ? (
+        <div className="mt-3 border-t border-(--border) pt-3">
+          <LeagueLinkList share={share} />
+        </div>
+      ) : null}
     </Card>
   );
 }

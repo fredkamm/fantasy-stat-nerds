@@ -36,6 +36,11 @@ export type DiscoveryLeagueCard = {
    */
   leagueAgeYears: number | null;
   /**
+   * Titles this manager won in this league's previous_league_id chain.
+   * Null when not computed for this response.
+   */
+  championships: number | null;
+  /**
    * Reception scoring from scoring_settings.rec when it maps cleanly.
    * Null when missing or a non-standard custom value.
    */

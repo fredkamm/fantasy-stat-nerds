@@ -27,6 +27,7 @@ const summary: LeagueSummaryResponse = {
     fromAdjacentSeason: false,
     seasonsParticipated: null,
     leagueAgeYears: null,
+    championships: null,
     receptionScoring: null,
     isSuperflex: null,
     isTePremium: null,

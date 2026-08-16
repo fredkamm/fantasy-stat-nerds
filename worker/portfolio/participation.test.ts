@@ -38,6 +38,7 @@ function card(overrides: Partial<DiscoveryLeagueCard> & Pick<DiscoveryLeagueCard
     fromAdjacentSeason: false,
     seasonsParticipated: null,
     leagueAgeYears: null,
+    championships: null,
     receptionScoring: null,
     isSuperflex: null,
     isTePremium: null,
@@ -54,6 +55,7 @@ function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
     ) => mapWithConcurrency(items, concurrency, mapper),
     getLeague: vi.fn(),
     getLeagueRosters: vi.fn(),
+    getWinnersBracket: vi.fn().mockResolvedValue([]),
     ...overrides,
   } as unknown as SleeperClient;
 }
@@ -74,6 +76,7 @@ describe("enrichLeaguesWithParticipation", () => {
     );
     expect(leagues[0]?.seasonsParticipated).toBe(1);
     expect(leagues[0]?.leagueAgeYears).toBe(1);
+    expect(leagues[0]?.championships).toBe(0);
     expect(client.getLeague).not.toHaveBeenCalled();
   });
 
@@ -115,6 +118,7 @@ describe("enrichLeaguesWithParticipation", () => {
 
     expect(leagues[0]?.seasonsParticipated).toBe(2);
     expect(leagues[0]?.leagueAgeYears).toBe(2);
+    expect(leagues[0]?.championships).toBe(0);
     expect(vi.mocked(client.getLeague).mock.calls[0]?.[0]).toBe(prevId);
     expect(vi.mocked(client.getLeagueRosters).mock.calls[0]?.[0]).toBe(prevId);
   });
@@ -157,5 +161,26 @@ describe("enrichLeaguesWithParticipation", () => {
 
     expect(leagues[0]?.seasonsParticipated).toBe(1);
     expect(leagues[0]?.leagueAgeYears).toBe(2);
+    expect(leagues[0]?.championships).toBe(0);
+  });
+
+  it("counts a championship when the manager's roster won the title game", async () => {
+    const tipId = "111";
+    const tipRosters = normalizeRosters(
+      [roster({ roster_id: 1, owner_id: "user-1", players: ["4046"] })],
+      { leagueSeasonId: tipId, season: "2025" },
+    );
+    const client = createClient({
+      getWinnersBracket: vi.fn().mockResolvedValue([
+        { r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
+      ]),
+    });
+    const leagues = await enrichLeaguesWithParticipation(
+      client,
+      "user-1",
+      [card({ leagueSeasonId: tipId })],
+      new Map([[tipId, tipRosters]]),
+    );
+    expect(leagues[0]?.championships).toBe(1);
   });
 });

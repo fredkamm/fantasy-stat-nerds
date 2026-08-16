@@ -56,9 +56,6 @@ export function LeagueNav({ leagueId }: LeagueNavProps) {
           links={links}
           pathname={location.pathname}
           currentLabel={current?.label ?? "Go to"}
-          currentRelated={
-            current != null && isLeagueNavPathRelated(location.pathname, base, current)
-          }
         />
       ) : (
         <ul className={segmentedTabListClassName}>
@@ -89,13 +86,11 @@ function LeagueNavDropdown({
   links,
   pathname,
   currentLabel,
-  currentRelated,
 }: {
   base: string;
   links: LeagueNavLink[];
   pathname: string;
   currentLabel: string;
-  currentRelated: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -133,7 +128,7 @@ function LeagueNavDropdown({
           aria-controls={menuId}
           onClick={() => setOpen((value) => !value)}
           className={cn(
-            segmentedTabTriggerClassName(!currentRelated, currentRelated),
+            segmentedTabTriggerClassName(false, true),
             "w-full justify-between gap-3 px-4",
           )}
         >

@@ -5,32 +5,19 @@ export type ManagerStatRailItem = {
   value: string | number;
 };
 
-const colClass: Record<number, string> = {
-  2: "sm:grid-cols-2",
-  3: "sm:grid-cols-3",
-  4: "sm:grid-cols-4",
-  5: "sm:grid-cols-5",
-  6: "sm:grid-cols-6",
-};
-
-export function ManagerStatRail({ items }: { items: ManagerStatRailItem[] }) {
-  const cols = items.length;
+export function ManagerStatRail({
+  items,
+  className,
+}: {
+  items: ManagerStatRailItem[];
+  className?: string;
+}) {
   return (
-    <dl
-      className={cn(
-        "divide-y divide-(--border) overflow-hidden rounded-md border border-(--border) bg-(--surface-elevated) sm:grid sm:divide-x sm:divide-y-0",
-        colClass[cols] ?? "sm:grid-cols-4",
-      )}
-    >
+    <dl className={cn("flex flex-wrap gap-x-5 gap-y-2", className)}>
       {items.map((item) => (
-        <div
-          key={item.label}
-          className="flex items-baseline justify-between gap-4 px-3 py-2.5 sm:block sm:px-3 sm:py-2 sm:text-left"
-        >
-          <dt className="text-sm text-(--text-secondary) sm:text-[11px] sm:font-semibold sm:tracking-[0.12em] sm:uppercase">
-            {item.label}
-          </dt>
-          <dd className="font-mono text-base font-semibold tabular-nums text-(--text-primary) sm:mt-0.5 sm:text-sm">
+        <div key={item.label} className="min-w-0">
+          <dt className="text-xs font-medium text-(--text-secondary)">{item.label}</dt>
+          <dd className="text-sm font-semibold tabular-nums text-(--text-primary)">
             {item.value}
           </dd>
         </div>

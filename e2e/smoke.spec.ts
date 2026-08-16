@@ -36,6 +36,7 @@ test("username lookup navigates to stable user id route", async ({ page }) => {
             fromAdjacentSeason: false,
             seasonsParticipated: null,
             leagueAgeYears: null,
+            championships: null,
             receptionScoring: null,
             isSuperflex: null,
             isTePremium: null,

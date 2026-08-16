@@ -27,6 +27,16 @@ function parseProfileTab(raw: string | null): ProfileTab {
   return raw === "portfolio" ? "portfolio" : "leagues";
 }
 
+function totalChampionships(leagues: DiscoveryLeagueCard[]): number | null {
+  if (leagues.length === 0) return null;
+  let total = 0;
+  for (const league of leagues) {
+    if (league.championships == null) return null;
+    total += league.championships;
+  }
+  return total;
+}
+
 function StatChip({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-2 rounded-md border border-(--border) bg-(--surface-elevated) px-3 py-1.5">
@@ -201,6 +211,7 @@ function UserProfileLoaded({ userId }: { userId: string }) {
   const title = shell.user.displayName || shell.user.username || shell.user.managerId;
   const handle = shell.user.username ? `@${shell.user.username}` : shell.user.managerId;
   const leagueCount = shell.leagues.length;
+  const titles = totalChampionships(shell.leagues);
 
   const leaguesPanel = <LeaguesPanel leagues={shell.leagues} notes={shell.notes} />;
 
@@ -219,8 +230,6 @@ function UserProfileLoaded({ userId }: { userId: string }) {
     portfolioPanel = (
       <PortfolioPanel
         leaguesDiscovered={portfolio.coverage.leaguesDiscovered}
-        uniquePlayers={portfolio.summary.uniquePlayers}
-        leaguesWithRoster={portfolio.summary.leaguesWithRoster}
         coverageDisclosure={portfolio.coverage.disclosure}
         shares={portfolio.shares}
       />
@@ -241,7 +250,7 @@ function UserProfileLoaded({ userId }: { userId: string }) {
           className="pointer-events-none absolute -top-28 -right-20 size-72 rounded-full bg-(--accent-soft) blur-3xl"
           aria-hidden
         />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+        <div className="relative flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
           <div className="w-fit shrink-0 rounded-full bg-(--accent-soft) p-1 ring-1 ring-(--accent)">
             {shell.user.avatarUrl ? (
               <img
@@ -261,7 +270,7 @@ function UserProfileLoaded({ userId }: { userId: string }) {
             )}
           </div>
 
-          <div className="min-w-0 flex-1 space-y-3">
+          <div className="min-w-0 w-full flex-1 space-y-3">
             <div className="min-w-0 space-y-1">
               <h1 className="font-display truncate text-3xl font-semibold tracking-tight text-(--text-primary) sm:text-4xl">
                 {title}
@@ -270,11 +279,14 @@ function UserProfileLoaded({ userId }: { userId: string }) {
                 {handle}
               </p>
             </div>
-            <dl className="flex flex-wrap gap-2">
+            <dl className="flex flex-wrap justify-center gap-2 sm:justify-start">
               <StatChip
                 label={leagueCount === 1 ? "League" : "Leagues"}
                 value={String(leagueCount)}
               />
+              {titles != null ? (
+                <StatChip label={titles === 1 ? "Title" : "Titles"} value={String(titles)} />
+              ) : null}
             </dl>
           </div>
         </div>

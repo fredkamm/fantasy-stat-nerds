@@ -34,6 +34,17 @@ function tipIdKey(league: DiscoveryLeagueCard): bigint {
   }
 }
 
+function LeagueNotes({ notes }: { notes: string[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <ul className="space-y-1 rounded-md border border-l-2 border-(--border) border-l-(--accent) bg-(--surface) px-4 py-3 text-sm text-(--text-secondary)">
+      {notes.map((note) => (
+        <li key={note}>{note}</li>
+      ))}
+    </ul>
+  );
+}
+
 function compareLeagues(
   a: DiscoveryLeagueCard,
   b: DiscoveryLeagueCard,
@@ -104,13 +115,7 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
   if (leagues.length === 0) {
     return (
       <div className="space-y-4">
-        {notes.length > 0 ? (
-          <ul className="space-y-1 rounded-md border border-l-2 border-(--border) border-l-(--accent) bg-(--surface) px-4 py-3 text-sm text-(--text-secondary)">
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        ) : null}
+        <LeagueNotes notes={notes} />
         <EmptyState
           title="No NFL leagues found"
           description="This user has no leagues for the current Sleeper NFL season (and no prior-season fallback)."
@@ -123,17 +128,11 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
   const leagueNoun = leagues.length === 1 ? "league" : "leagues";
   const status = filtersActive
     ? `${filtered.length} of ${leagues.length} ${leagueNoun}`
-    : `${leagues.length} ${leagueNoun}`;
+    : undefined;
 
   return (
     <div className="space-y-4">
-      {notes.length > 0 ? (
-        <ul className="space-y-1 rounded-md border border-l-2 border-(--border) border-l-(--accent) bg-(--surface) px-4 py-3 text-sm text-(--text-secondary)">
-          {notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-      ) : null}
+      <LeagueNotes notes={notes} />
 
       <FilterBar
         status={status}
@@ -141,11 +140,14 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
           <Button
             variant="secondary"
             size="sm"
+            className="h-full min-h-touch w-11 px-0 sm:h-auto sm:w-auto sm:min-h-10 sm:px-3"
+            aria-label={sort === "newest" ? "Sort: Newest first" : "Sort: Oldest first"}
             onClick={() => setSort((prev) => (prev === "newest" ? "oldest" : "newest"))}
           >
             <ArrowDownUp aria-hidden className="size-4 text-(--text-secondary)" />
-            <span className="sr-only">Sort: </span>
-            {sort === "newest" ? "Newest first" : "Oldest first"}
+            <span className="sr-only sm:not-sr-only">
+              {sort === "newest" ? "Newest first" : "Oldest first"}
+            </span>
           </Button>
         }
       >

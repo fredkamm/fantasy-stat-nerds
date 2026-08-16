@@ -4,7 +4,6 @@ import { ManagerDirectoryCard } from "../../components/league/ManagerDirectoryCa
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { SectionHeader } from "../../components/ui/SectionHeader";
 import { WarningList } from "../../components/ui/WarningList";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
@@ -49,8 +48,6 @@ export function LeagueMembersPage() {
 
   return (
     <div className="space-y-8">
-      <SectionHeader title="Leaguemates" />
-
       <WarningList warnings={warnings} />
 
       <MemberSection title="Current" managers={current} leagueId={leagueId} empty="No current members." />

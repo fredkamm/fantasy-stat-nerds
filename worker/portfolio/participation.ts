@@ -1,10 +1,12 @@
 import type { DiscoveryLeagueCard } from "../../shared/api/discovery";
 import type { SeasonRoster } from "../../shared/domain/league";
-import { normalizeLeague } from "../normalize";
-import { normalizeRosters } from "../normalize/roster";
 import { isUsablePreviousLeagueId, MAX_LEAGUE_CHAIN_LENGTH } from "../history/bounds";
-import { createMemoizedSleeper } from "../history/memoizedClient";
 import { RequestMemo } from "../history/memo";
+import { createMemoizedSleeper, type MemoizedSleeper } from "../history/memoizedClient";
+import { normalizeLeague } from "../normalize";
+import { findChampionshipGame } from "../normalize/bracketPath";
+import { normalizeBracketGames } from "../normalize/matchup";
+import { normalizeRosters } from "../normalize/roster";
 import type { SleeperClient } from "../sleeper/client";
 
 const PARTICIPATION_LEAGUE_CONCURRENCY = 3;
@@ -12,6 +14,7 @@ const PARTICIPATION_LEAGUE_CONCURRENCY = 3;
 export type LeagueChainStats = {
   seasonsParticipated: number | null;
   leagueAgeYears: number | null;
+  championships: number | null;
 };
 
 function rosterIncludesManager(rosters: SeasonRoster[], managerId: string): boolean {
@@ -21,24 +24,57 @@ function rosterIncludesManager(rosters: SeasonRoster[], managerId: string): bool
   );
 }
 
+function managerRosterSlotIds(rosters: SeasonRoster[], managerId: string): Set<number> {
+  const ids = new Set<number>();
+  for (const roster of rosters) {
+    if (roster.managerId === managerId || roster.coOwnerIds.includes(managerId)) {
+      ids.add(roster.rosterSlotId);
+    }
+  }
+  return ids;
+}
+
+async function wonChampionship(
+  sleeper: MemoizedSleeper,
+  leagueSeasonId: string,
+  managerId: string,
+  rosters: SeasonRoster[],
+): Promise<boolean> {
+  const slotIds = managerRosterSlotIds(rosters, managerId);
+  if (slotIds.size === 0) return false;
+  try {
+    const dtos = await sleeper.getWinnersBracket(leagueSeasonId);
+    const games = normalizeBracketGames(dtos, {
+      leagueSeasonId,
+      bracket: "winners",
+    });
+    const final = findChampionshipGame(games);
+    return final?.winnerRosterSlotId != null && slotIds.has(final.winnerRosterSlotId);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Walk the previous_league_id chain once:
  * - leagueAgeYears = seasons successfully walked (league age)
  * - seasonsParticipated = seasons where this manager owned a roster
+ * - championships = seasons this manager's roster won the title
  */
 export async function measureLeagueChainForManager(
-  sleeper: ReturnType<typeof createMemoizedSleeper>,
+  sleeper: MemoizedSleeper,
   managerId: string,
   tip: Pick<DiscoveryLeagueCard, "leagueSeasonId" | "season" | "previousLeagueSeasonId">,
   tipRosters: SeasonRoster[] | null,
 ): Promise<LeagueChainStats> {
   let cursor: string | null = tip.leagueSeasonId.trim();
   if (!cursor) {
-    return { seasonsParticipated: null, leagueAgeYears: null };
+    return { seasonsParticipated: null, leagueAgeYears: null, championships: null };
   }
 
   const visited = new Set<string>();
   let participated = 0;
+  let titles = 0;
   let walked = 0;
 
   while (cursor && walked < MAX_LEAGUE_CHAIN_LENGTH) {
@@ -66,6 +102,9 @@ export async function measureLeagueChainForManager(
 
       if (rosterIncludesManager(rosters, managerId)) {
         participated += 1;
+        if (await wonChampionship(sleeper, cursor, managerId, rosters)) {
+          titles += 1;
+        }
       }
 
       cursor = isUsablePreviousLeagueId(previousId) ? previousId : null;
@@ -75,12 +114,13 @@ export async function measureLeagueChainForManager(
   }
 
   if (walked === 0) {
-    return { seasonsParticipated: null, leagueAgeYears: null };
+    return { seasonsParticipated: null, leagueAgeYears: null, championships: null };
   }
 
   return {
     seasonsParticipated: participated,
     leagueAgeYears: walked,
+    championships: titles,
   };
 }
 
@@ -117,6 +157,7 @@ export async function enrichLeaguesWithParticipation(
       ...league,
       seasonsParticipated: stats?.seasonsParticipated ?? null,
       leagueAgeYears: stats?.leagueAgeYears ?? null,
+      championships: stats?.championships ?? null,
     };
   });
 }

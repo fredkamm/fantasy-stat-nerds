@@ -6,7 +6,8 @@ import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity"
 import { formatPct, formatRecord } from "../../lib/format/record";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
-import { ManagerCardHeader, managerCardClassName } from "./ManagerCardHeader";
+import { interactiveCardClassName } from "../ui/interactiveCard";
+import { ManagerCardHeader } from "./ManagerCardHeader";
 import { ManagerStatRail } from "./ManagerStatRail";
 
 export function PlayoffHistoryCard({
@@ -31,7 +32,7 @@ export function PlayoffHistoryCard({
   const winPct = !blank && row.sampleMet ? formatPct(row.playoffWinningPercentage) : "—";
 
   return (
-    <Card as="article" className={managerCardClassName}>
+    <Card as="article" padded={false} className={interactiveCardClassName}>
       <ManagerCardHeader
         rank={rank}
         avatarUrl={card?.avatarUrl}
@@ -42,7 +43,7 @@ export function PlayoffHistoryCard({
         trailing={managerId ? undefined : null}
       />
 
-      <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1 pb-0.5 scrollbar-none">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {card ? (
           <Badge tone={card.membershipStatus === "current" ? "success" : "neutral"}>
             {card.membershipStatus === "current" ? "Current" : "Alumni"}
@@ -59,24 +60,23 @@ export function PlayoffHistoryCard({
         ) : null}
       </div>
 
-      <div className="mt-3">
-        <ManagerStatRail
-          items={[
-            {
-              label: "App%",
-              value: blank
-                ? "—"
-                : `${formatPct(row.playoffAppearancePercentage)} (${row.playoffAppearances})`,
-            },
-            { label: "Games", value: blank ? "—" : row.playoffGames },
-            {
-              label: "Record",
-              value: formatRecord(row.playoffWins, row.playoffLosses, row.playoffTies),
-            },
-            { label: "Win%", value: winPct },
-          ]}
-        />
-      </div>
+      <ManagerStatRail
+        className="mt-3"
+        items={[
+          {
+            label: "App%",
+            value: blank
+              ? "—"
+              : `${formatPct(row.playoffAppearancePercentage)} (${row.playoffAppearances})`,
+          },
+          { label: "Games", value: blank ? "—" : row.playoffGames },
+          {
+            label: "Record",
+            value: formatRecord(row.playoffWins, row.playoffLosses, row.playoffTies),
+          },
+          { label: "Win%", value: winPct },
+        ]}
+      />
 
       {managerId ? (
         <Link

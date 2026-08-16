@@ -7,12 +7,13 @@ import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity"
 import { formatRecord } from "../../lib/format/record";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
+import { interactiveCardClassName } from "../ui/interactiveCard";
 import { EmptyState } from "../ui/EmptyState";
 import { ErrorState } from "../ui/ErrorState";
 import { FilterBar } from "../ui/FilterBar";
 import { LoadingState } from "../ui/LoadingState";
 import { Select, type SelectOption } from "../ui/Select";
-import { ManagerCardHeader, managerCardClassName } from "./ManagerCardHeader";
+import { ManagerCardHeader } from "./ManagerCardHeader";
 import { ManagerStatRail } from "./ManagerStatRail";
 import { MembershipSection } from "./MembershipSection";
 
@@ -73,7 +74,7 @@ export function H2hBoardPanel({
 
   return (
     <section className="space-y-4">
-      <FilterBar status={data ? countLabel(data.rows.length, "opponent") : " "}>
+      <FilterBar status={data ? countLabel(data.rows.length, "opponent") : undefined}>
         <Select
           label="Focus manager"
           className="w-full sm:w-56"
@@ -167,7 +168,7 @@ function BoardRow({
   const title = managerTitle(row.opponent);
 
   return (
-    <Card as="article" className={managerCardClassName}>
+    <Card as="article" padded={false} className={interactiveCardClassName}>
       <button type="button" onClick={onSelect} className="flex w-full flex-col gap-3 text-left">
         <ManagerCardHeader
           avatarUrl={card?.avatarUrl}
