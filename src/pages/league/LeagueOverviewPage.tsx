@@ -3,6 +3,7 @@ import { LeagueOverviewContent } from "../../components/league/LeagueOverviewCon
 import { Badge } from "../../components/ui/Badge";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
+import { WarningList } from "../../components/ui/WarningList";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 export function LeagueOverviewPage() {
@@ -28,13 +29,7 @@ export function LeagueOverviewPage() {
 
       {!loading && !error && overview ? (
         <div className="space-y-6">
-          {overview.warnings.length > 0 ? (
-            <ul className="space-y-1 rounded-md border border-l-2 border-(--border) border-l-(--warning) bg-(--surface) px-4 py-3 text-sm text-(--warning)">
-              {overview.warnings.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
-          ) : null}
+          <WarningList warnings={overview.warnings} />
 
           {overview.partialData ? <Badge tone="warning">Partial history</Badge> : null}
 

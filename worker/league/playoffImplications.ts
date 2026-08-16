@@ -3,7 +3,6 @@
  */
 
 import type { PlayoffImplicationsResponse } from "../../shared/api/playoffImplications";
-import type { SeasonManagerRef } from "../../shared/api/seasons";
 import type { LeagueMembershipResolutionDto } from "../../shared/api/membership";
 import type { NormalizedMatchup } from "../../shared/domain/matchup";
 import {
@@ -25,49 +24,7 @@ import {
   type LeagueAnalyticsContext,
 } from "./assembleContext";
 import { SeasonNotFoundError } from "./seasons";
-
-type LabelFn = (managerId: string | null | undefined) => {
-  displayName: string | null;
-  username: string | null;
-};
-
-function labelFactory(membership: LeagueMembershipResolutionDto | null): LabelFn {
-  return (managerId) => {
-    if (!managerId) return { displayName: null, username: null };
-    const manager = membership?.managers.find((m) => m.managerId === managerId);
-    return {
-      displayName: manager?.currentDisplayName ?? null,
-      username: manager?.currentUsername ?? null,
-    };
-  };
-}
-
-function managerRef(
-  managerId: string | null | undefined,
-  labelFor: LabelFn,
-  extras?: Partial<SeasonManagerRef>,
-): SeasonManagerRef {
-  const labels = labelFor(managerId);
-  return {
-    managerId: managerId ?? null,
-    displayName: labels.displayName,
-    username: labels.username,
-    rosterSlotId: extras?.rosterSlotId ?? null,
-    franchiseId: extras?.franchiseId ?? null,
-    teamName: extras?.teamName ?? null,
-  };
-}
-
-function teamNameFor(
-  membership: LeagueMembershipResolutionDto | null,
-  managerId: string | null,
-  leagueSeasonId: string,
-): string | null {
-  if (!managerId || !membership) return null;
-  const manager = membership.managers.find((m) => m.managerId === managerId);
-  const snap = manager?.seasons.find((s) => s.leagueSeasonId === leagueSeasonId);
-  return snap?.teamName ?? null;
-}
+import { labelFactory, seasonManagerRef, teamNameFor } from "./managerLabels";
 
 function franchiseFor(
   membership: LeagueMembershipResolutionDto | null,
@@ -398,7 +355,7 @@ export async function buildPlayoffImplications(
     const managerId = rosterToManager.get(row.rosterSlotId) ?? null;
     const input = teams.find((t) => t.rosterSlotId === row.rosterSlotId)!;
     return {
-      manager: managerRef(managerId, labelFor, {
+      manager: seasonManagerRef(managerId, labelFor, {
         rosterSlotId: row.rosterSlotId,
         franchiseId: franchiseFor(ctx.membership, managerId, row.rosterSlotId),
         teamName: teamNameFor(ctx.membership, managerId, season.leagueSeasonId),
@@ -430,12 +387,12 @@ export async function buildPlayoffImplications(
     const awayId = rosterToManager.get(item.awayRosterSlotId) ?? null;
     return {
       week: item.week,
-      home: managerRef(homeId, labelFor, {
+      home: seasonManagerRef(homeId, labelFor, {
         rosterSlotId: item.homeRosterSlotId,
         franchiseId: franchiseFor(ctx.membership, homeId, item.homeRosterSlotId),
         teamName: teamNameFor(ctx.membership, homeId, season.leagueSeasonId),
       }),
-      away: managerRef(awayId, labelFor, {
+      away: seasonManagerRef(awayId, labelFor, {
         rosterSlotId: item.awayRosterSlotId,
         franchiseId: franchiseFor(ctx.membership, awayId, item.awayRosterSlotId),
         teamName: teamNameFor(ctx.membership, awayId, season.leagueSeasonId),

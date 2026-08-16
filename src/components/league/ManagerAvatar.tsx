@@ -1,0 +1,52 @@
+import { cn } from "../../lib/cn";
+import { initials } from "../../lib/format/managerLabel";
+
+const sizes = {
+  sm: { box: "size-10 sm:size-12", text: "text-sm", dim: 48 },
+  md: { box: "size-12 sm:size-16", text: "text-sm sm:text-lg", dim: 64 },
+  lg: { box: "size-16 sm:size-20", text: "text-xl sm:text-2xl", dim: 80 },
+} as const;
+
+export function ManagerAvatar({
+  url,
+  displayName,
+  username,
+  size = "sm",
+  className,
+}: {
+  url: string | null | undefined;
+  displayName: string | null;
+  username: string | null;
+  size?: keyof typeof sizes;
+  className?: string;
+}) {
+  const spec = sizes[size];
+  if (url) {
+    return (
+      <img
+        src={url}
+        alt=""
+        className={cn(
+          "shrink-0 rounded-full object-cover ring-1 ring-(--border)",
+          spec.box,
+          className,
+        )}
+        width={spec.dim}
+        height={spec.dim}
+      />
+    );
+  }
+  return (
+    <div
+      className={cn(
+        "font-display flex shrink-0 items-center justify-center rounded-full bg-(--accent-soft) font-semibold text-(--accent) ring-1 ring-(--border)",
+        spec.box,
+        spec.text,
+        className,
+      )}
+      aria-hidden
+    >
+      {initials(displayName, username)}
+    </div>
+  );
+}

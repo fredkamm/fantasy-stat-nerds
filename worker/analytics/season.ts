@@ -26,6 +26,7 @@ export function computeManagerSeasonStats(
     winnersBracket?: PlayoffBracketMatch[];
     losersBracket?: PlayoffBracketMatch[];
     rosterSlotId?: number | null;
+    role?: "primary" | "co_owner";
   },
 ): ManagerSeasonStats {
   const sides = sidesForManager(matchups, managerId);
@@ -35,7 +36,11 @@ export function computeManagerSeasonStats(
   let pointsAgainst = 0;
   let playoffAppearance = false;
   const winners = options?.winnersBracket ?? [];
-  const rosterIds = managerRosterIds(managerId, matchups, options?.rosterSlotId);
+  const rosterIds = managerRosterIds(
+    managerId,
+    matchups,
+    options?.role === "co_owner" ? null : options?.rosterSlotId,
+  );
 
   for (const side of sides) {
     if (side.stage === "playoffs") {
@@ -109,6 +114,7 @@ export function countMissedPlayoffs(input: {
     const stats = computeManagerSeasonStats(seasonMatchups, input.managerId, {
       winnersBracket: winners,
       rosterSlotId: snapshot?.rosterSlotId,
+      role: snapshot?.role,
     });
     if (!stats.playoffAppearance) missed += 1;
   }

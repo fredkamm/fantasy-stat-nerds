@@ -1,9 +1,11 @@
 import { useParams } from "react-router";
+import { MembershipSection } from "../../components/league/MembershipSection";
 import { ManagerDirectoryCard } from "../../components/league/ManagerDirectoryCard";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
+import { WarningList } from "../../components/ui/WarningList";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 import { includeInMemberDirectory } from "../../../shared/domain/membership";
@@ -49,16 +51,10 @@ export function LeagueMembersPage() {
     <div className="space-y-8">
       <SectionHeader title="Leaguemates" />
 
-      {warnings.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-(--warning)">
-          {warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
-          ))}
-        </ul>
-      ) : null}
+      <WarningList warnings={warnings} />
 
-      <MemberSection title={`Current (${current.length})`} managers={current} leagueId={leagueId} empty="No current members." />
-      <MemberSection title={`Alumni (${former.length})`} managers={former} leagueId={leagueId} empty="No alumni." />
+      <MemberSection title="Current" managers={current} leagueId={leagueId} empty="No current members." />
+      <MemberSection title="Alumni" managers={former} leagueId={leagueId} empty="No alumni." />
     </div>
   );
 }
@@ -75,19 +71,14 @@ function MemberSection({
   empty: string;
 }) {
   return (
-    <section className="space-y-3">
-      <h3 className="font-semibold text-(--text-primary)">{title}</h3>
-      {managers.length === 0 ? (
-        <p className="text-sm text-(--text-secondary)">{empty}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {managers.map((manager) => (
-            <li key={manager.managerId}>
-              <ManagerDirectoryCard manager={manager} leagueId={leagueId} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <MembershipSection title={title} count={managers.length} empty={empty}>
+      <ul className="flex flex-col gap-2">
+        {managers.map((manager) => (
+          <li key={manager.managerId}>
+            <ManagerDirectoryCard manager={manager} leagueId={leagueId} />
+          </li>
+        ))}
+      </ul>
+    </MembershipSection>
   );
 }

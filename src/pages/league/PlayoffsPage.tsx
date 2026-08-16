@@ -1,19 +1,30 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
-import type { SeasonsHubResponse } from "../../../shared/api/seasons";
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router";
+import type { DirectoryManagerCard } from "../../../shared/api/overview";
+import type { PlayoffLeaderboardRow, SeasonsHubResponse } from "../../../shared/api/seasons";
+import { MembershipSection } from "../../components/league/MembershipSection";
+import { PlayoffHistoryCard } from "../../components/league/PlayoffHistoryCard";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
+import { FilterBar } from "../../components/ui/FilterBar";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SectionHeader } from "../../components/ui/SectionHeader";
+import { WarningList } from "../../components/ui/WarningList";
 import { fetchSeasonsHub, SeasonsApiError } from "../../lib/api/seasons";
-import { managerLabel } from "../../lib/format/managerLabel";
-import { formatPct, formatRecord } from "../../lib/format/record";
+import { countLabel } from "../../lib/format/count";
+import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 export function PlayoffsPage() {
   const { leagueId = "" } = useParams();
+  const { overview } = useLeagueOverview();
   const [data, setData] = useState<SeasonsHubResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const cards = useMemo(
+    () => new Map((overview?.managers ?? []).map((manager) => [manager.managerId, manager])),
+    [overview],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -44,11 +55,24 @@ export function PlayoffsPage() {
   if (error) return <ErrorState title="Playoff history unavailable" message={error} />;
   if (!data) return null;
 
+  const entries = data.playoffLeaderboard.map((row) => ({
+    row,
+    card: row.manager.managerId ? cards.get(row.manager.managerId) : undefined,
+  }));
+  const current = entries
+    .filter((entry) => entry.card?.membershipStatus !== "former")
+    .map((entry, index) => ({ ...entry, rank: index + 1 }));
+  const alumni = entries
+    .filter((entry) => entry.card?.membershipStatus === "former")
+    .map((entry) => ({ ...entry, rank: undefined }));
+  const grouped = cards.size > 0;
+  const ungrouped = entries.map((entry, index) => ({ ...entry, rank: index + 1 }));
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <SectionHeader
         title="Playoff history"
-        description={`Win% highlighted at ${data.playoffSampleMinimum}+ playoff games.`}
+        description="Winners-bracket games only — consolation does not count."
       />
 
       {data.playoffLeaderboard.length === 0 ? (
@@ -57,60 +81,60 @@ export function PlayoffsPage() {
           description="No playoff appearances were found in this league history."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-(--border)">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-(--border) text-(--text-secondary)">
-              <tr>
-                <th className="px-3 py-2">Manager</th>
-                <th className="px-3 py-2">App%</th>
-                <th className="px-3 py-2">Games</th>
-                <th className="px-3 py-2">W-L-T</th>
-                <th className="px-3 py-2">Win%</th>
-                <th className="px-3 py-2">Titles</th>
-                <th className="px-3 py-2">Second</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.playoffLeaderboard.map((row) => (
-                <tr
-                  key={row.manager.managerId ?? row.manager.displayName ?? "row"}
-                  className="border-b border-(--border)"
-                >
-                  <td className="px-3 py-2 font-medium">
-                    {row.manager.managerId ? (
-                      <Link to={`/leagues/${leagueId}/managers/${row.manager.managerId}`}>
-                        {managerLabel(row.manager)}
-                      </Link>
-                    ) : (
-                      managerLabel(row.manager)
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    {formatPct(row.playoffAppearancePercentage)}
-                    {row.playoffAppearances > 0 ? (
-                      <span className="ml-1 text-xs text-(--text-secondary)">
-                        ({row.playoffAppearances})
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-2">{row.playoffGames}</td>
-                  <td className="px-3 py-2">
-                    {formatRecord(row.playoffWins, row.playoffLosses, row.playoffTies)}
-                  </td>
-                  <td className="px-3 py-2">
-                    {row.sampleMet ? formatPct(row.playoffWinningPercentage) : "—"}
-                    {!row.sampleMet && row.playoffGames > 0 ? (
-                      <span className="ml-1 text-xs text-(--text-secondary)">(small sample)</span>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-2">{row.championships}</td>
-                  <td className="px-3 py-2">{row.runnerUpFinishes}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <FilterBar status={countLabel(data.playoffLeaderboard.length, "manager")}>
+            <p className="text-sm text-(--text-secondary)">
+              Win% shown at {data.playoffSampleMinimum}+ games
+            </p>
+          </FilterBar>
+          <WarningList warnings={data.warnings} />
+          {grouped ? (
+            <div className="space-y-8">
+              <PlayoffList title="Current" entries={current} leagueId={leagueId} />
+              <PlayoffList title="Alumni" entries={alumni} leagueId={leagueId} />
+            </div>
+          ) : (
+            <PlayoffList entries={ungrouped} leagueId={leagueId} />
+          )}
+        </>
       )}
     </div>
+  );
+}
+
+type RankedRow = {
+  row: PlayoffLeaderboardRow;
+  rank?: number;
+  card: DirectoryManagerCard | undefined;
+};
+
+function PlayoffList({
+  title,
+  entries,
+  leagueId,
+}: {
+  title?: string;
+  entries: RankedRow[];
+  leagueId: string;
+}) {
+  const list = (
+    <ul className="flex flex-col gap-2">
+      {entries.map((entry) => (
+        <li key={entry.row.manager.managerId ?? `${entry.rank ?? title ?? "row"}`}>
+          <PlayoffHistoryCard
+            leagueId={leagueId}
+            rank={entry.rank}
+            row={entry.row}
+            card={entry.card}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+  if (!title) return list;
+  return (
+    <MembershipSection title={title} count={entries.length}>
+      {list}
+    </MembershipSection>
   );
 }

@@ -20,33 +20,7 @@ import {
   assembleLeagueDraftContext,
   type LeagueDraftContext,
 } from "./assembleContext";
-
-type LabelFn = (managerId: string | null | undefined) => {
-  displayName: string | null;
-  username: string | null;
-};
-
-function labelFactory(membership: LeagueMembershipResolutionDto | null): LabelFn {
-  return (managerId) => {
-    if (!managerId) return { displayName: null, username: null };
-    const manager = membership?.managers.find((m) => m.managerId === managerId);
-    return {
-      displayName: manager?.currentDisplayName ?? null,
-      username: manager?.currentUsername ?? null,
-    };
-  };
-}
-
-function teamNameFor(
-  membership: LeagueMembershipResolutionDto | null,
-  managerId: string | null,
-  leagueSeasonId: string | null,
-): string | null {
-  if (!managerId || !membership || !leagueSeasonId) return null;
-  const manager = membership.managers.find((m) => m.managerId === managerId);
-  const snap = manager?.seasons.find((s) => s.leagueSeasonId === leagueSeasonId);
-  return snap?.teamName ?? null;
-}
+import { labelFactory, type LabelFn, teamNameFor } from "./managerLabels";
 
 function managerIdForRoster(
   rostersBySeason: Map<string, SeasonRoster[]>,

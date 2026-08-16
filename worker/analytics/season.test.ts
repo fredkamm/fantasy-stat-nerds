@@ -103,6 +103,18 @@ describe("countMissedPlayoffs", () => {
     ).toBe(0);
   });
 
+  it("does not treat a co-owner roster slot on the championship path as an appearance", () => {
+    const winners = [champ("2024", 1, 2)];
+    const matchups = week("2024", 1, [dto(1, 1, 100), dto(2, 1, 90)]);
+    expect(
+      computeManagerSeasonStats(matchups, sam, {
+        winnersBracket: winners,
+        rosterSlotId: 1,
+        role: "co_owner",
+      }).playoffAppearance,
+    ).toBe(false);
+  });
+
   it("treats a bye on the championship path as an appearance, not a miss", () => {
     const winners = [champ("2024", 1, 2)];
     const matchups = week("2024", 1, [dto(1, 1, 100), dto(2, 1, 90)]);

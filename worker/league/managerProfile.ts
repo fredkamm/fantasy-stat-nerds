@@ -72,12 +72,13 @@ export async function buildManagerProfile(
     const snapshot = manager.seasons.find(
       (s) => s.leagueSeasonId === seasonSummary.leagueSeasonId,
     );
-    if (!participated && !snapshot) continue;
+    if (!participated && snapshot?.role !== "primary") continue;
 
     const winners = ctx.winnersBracketBySeason.get(seasonSummary.leagueSeasonId);
     const stats = computeManagerSeasonStats(seasonMatchups, managerId, {
       winnersBracket: winners,
       rosterSlotId: snapshot?.rosterSlotId,
+      role: snapshot?.role,
     });
 
     seasonHistory.push({

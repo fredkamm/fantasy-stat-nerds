@@ -1,7 +1,6 @@
 import type {
   MatchupDetailResponse,
   MatchupPlayerScoreDto,
-  PlayoffLeaderboardRow,
   SeasonBracketGameDto,
   SeasonBracketRoundDto,
   SeasonDetailResponse,
@@ -17,10 +16,8 @@ import type {
 import type { AssembledSeasonSummary } from "../../shared/api/history";
 import type { LeagueMembershipResolutionDto } from "../../shared/api/membership";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
-import { winningPercentage } from "../../shared/domain/stats";
 import {
   computeHeadToHead,
-  computeLeagueManagerSheets,
   computeManagerSeasonStats,
   computeNotableMatchups,
   findChampionshipGame,
@@ -31,10 +28,13 @@ import {
   assembleLeagueAnalyticsContext,
   type LeagueAnalyticsContext,
 } from "./assembleContext";
-import { leagueSheetInputFrom } from "./sheetInput";
+import { labelFactory, type LabelFn, seasonManagerRef, teamNameFor } from "./managerLabels";
+import {
+  buildPlayoffLeaderboard,
+  PLAYOFF_SAMPLE_MINIMUM,
+} from "./playoffLeaderboard";
 
-/** Minimum countable playoff-stage games for sample disclosure. */
-export const PLAYOFF_SAMPLE_MINIMUM = 3;
+export { PLAYOFF_SAMPLE_MINIMUM };
 
 export class SeasonNotFoundError extends Error {
   constructor(message: string) {
@@ -48,38 +48,6 @@ export class MatchupNotFoundError extends Error {
     super(message);
     this.name = "MatchupNotFoundError";
   }
-}
-
-type LabelFn = (managerId: string | null | undefined) => {
-  displayName: string | null;
-  username: string | null;
-};
-
-function labelFactory(membership: LeagueMembershipResolutionDto | null): LabelFn {
-  return (managerId) => {
-    if (!managerId) return { displayName: null, username: null };
-    const manager = membership?.managers.find((m) => m.managerId === managerId);
-    return {
-      displayName: manager?.currentDisplayName ?? null,
-      username: manager?.currentUsername ?? null,
-    };
-  };
-}
-
-function managerRef(
-  managerId: string | null | undefined,
-  labelFor: LabelFn,
-  extras?: Partial<SeasonManagerRef>,
-): SeasonManagerRef {
-  const labels = labelFor(managerId);
-  return {
-    managerId: managerId ?? null,
-    displayName: labels.displayName,
-    username: labels.username,
-    rosterSlotId: extras?.rosterSlotId ?? null,
-    franchiseId: extras?.franchiseId ?? null,
-    teamName: extras?.teamName ?? null,
-  };
 }
 
 function rosterOwnerMap(
@@ -98,17 +66,6 @@ function rosterOwnerMap(
     }
   }
   return map;
-}
-
-function teamNameFor(
-  membership: LeagueMembershipResolutionDto | null,
-  managerId: string | null,
-  leagueSeasonId: string,
-): string | null {
-  if (!managerId || !membership) return null;
-  const manager = membership.managers.find((m) => m.managerId === managerId);
-  const snap = manager?.seasons.find((s) => s.leagueSeasonId === leagueSeasonId);
-  return snap?.teamName ?? null;
 }
 
 function scoreValue(entry: NormalizedMatchup["home"]): number | null {
@@ -176,7 +133,7 @@ function buildChampionRefs(
   return {
     champion:
       final.winnerRosterSlotId != null
-        ? managerRef(champOwner?.managerId ?? null, labelFor, {
+        ? seasonManagerRef(champOwner?.managerId ?? null, labelFor, {
             rosterSlotId: final.winnerRosterSlotId,
             franchiseId: champOwner?.franchiseId ?? null,
             teamName: teamNameFor(
@@ -188,7 +145,7 @@ function buildChampionRefs(
         : null,
     runnerUp:
       final.loserRosterSlotId != null
-        ? managerRef(runnerOwner?.managerId ?? null, labelFor, {
+        ? seasonManagerRef(runnerOwner?.managerId ?? null, labelFor, {
             rosterSlotId: final.loserRosterSlotId,
             franchiseId: runnerOwner?.franchiseId ?? null,
             teamName: teamNameFor(
@@ -235,57 +192,6 @@ function toListItem(
   };
 }
 
-function buildPlayoffLeaderboard(
-  ctx: LeagueAnalyticsContext,
-  labelFor: LabelFn,
-): PlayoffLeaderboardRow[] {
-  const sheets = computeLeagueManagerSheets(leagueSheetInputFrom(ctx));
-  const rows: PlayoffLeaderboardRow[] = [];
-
-  for (const manager of ctx.membership?.managers ?? []) {
-    const sheet = sheets.get(manager.managerId);
-    if (!sheet) continue;
-    const playoffGames = sheet.playoff.wins + sheet.playoff.losses + sheet.playoff.ties;
-    if (
-      sheet.playoffAppearances === 0 &&
-      playoffGames === 0 &&
-      sheet.championships === 0 &&
-      sheet.runnerUpFinishes === 0
-    ) {
-      continue;
-    }
-
-    rows.push({
-      manager: managerRef(manager.managerId, labelFor, {
-        teamName: null,
-      }),
-      playoffAppearances: sheet.playoffAppearances,
-      playoffAppearancePercentage:
-        sheet.seasonsParticipated > 0
-          ? sheet.playoffAppearances / sheet.seasonsParticipated
-          : null,
-      playoffGames,
-      playoffWins: sheet.playoff.wins,
-      playoffLosses: sheet.playoff.losses,
-      playoffTies: sheet.playoff.ties,
-      playoffWinningPercentage: winningPercentage(sheet.playoff),
-      championships: sheet.championships,
-      runnerUpFinishes: sheet.runnerUpFinishes,
-      sampleMet: playoffGames >= PLAYOFF_SAMPLE_MINIMUM,
-    });
-  }
-
-  rows.sort(
-    (a, b) =>
-      b.championships - a.championships ||
-      b.playoffWins - a.playoffWins ||
-      (b.playoffAppearancePercentage ?? -1) - (a.playoffAppearancePercentage ?? -1) ||
-      b.playoffAppearances - a.playoffAppearances ||
-      (b.playoffWinningPercentage ?? -1) - (a.playoffWinningPercentage ?? -1),
-  );
-  return rows;
-}
-
 export async function buildSeasonsHub(
   client: SleeperClient,
   leagueId: string,
@@ -311,7 +217,7 @@ function sideDto(
 ): SeasonMatchupSideDto | null {
   if (!entry) return null;
   return {
-    manager: managerRef(entry.managerId, labelFor, {
+    manager: seasonManagerRef(entry.managerId, labelFor, {
       rosterSlotId: entry.rosterSlotId,
       franchiseId: entry.franchiseId,
       teamName: teamNameFor(membership, entry.managerId, leagueSeasonId),
@@ -332,7 +238,7 @@ function bracketGameDto(
   const refFor = (rosterId: number | null): SeasonManagerRef | null => {
     if (rosterId == null) return null;
     const owner = owners.get(rosterId);
-    return managerRef(owner?.managerId ?? null, labelFor, {
+    return seasonManagerRef(owner?.managerId ?? null, labelFor, {
       rosterSlotId: rosterId,
       franchiseId: owner?.franchiseId ?? null,
       teamName: teamNameFor(membership, owner?.managerId ?? null, leagueSeasonId),
@@ -492,7 +398,7 @@ export async function buildSeasonDetail(
         winnersBracket: winners,
       });
       return {
-        manager: managerRef(managerId, labelFor, {
+        manager: seasonManagerRef(managerId, labelFor, {
           teamName: teamNameFor(ctx.membership, managerId, summary.leagueSeasonId),
         }),
         regularSeason: stats.record,

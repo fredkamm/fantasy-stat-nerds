@@ -1,9 +1,9 @@
 import type { H2hManagerOption, RivalryScoreDto } from "../../../shared/api/h2h";
 import { cn } from "../../lib/cn";
 import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
-import { initials } from "../../lib/format/managerLabel";
 import { formatRecord } from "../../lib/format/record";
 import { Badge } from "../ui/Badge";
+import { ManagerAvatar } from "./ManagerAvatar";
 
 export type H2hVersusSide = H2hManagerOption & {
   avatarUrl?: string | null;
@@ -77,22 +77,12 @@ function VersusManager({
         align === "right" && "flex-row-reverse text-right",
       )}
     >
-      {manager.avatarUrl ? (
-        <img
-          src={manager.avatarUrl}
-          alt=""
-          className="size-12 shrink-0 rounded-full object-cover ring-1 ring-(--border) sm:size-16"
-          width={64}
-          height={64}
-        />
-      ) : (
-        <div
-          className="font-display flex size-12 shrink-0 items-center justify-center rounded-full bg-(--accent-soft) text-sm font-semibold text-(--accent) ring-1 ring-(--border) sm:size-16 sm:text-lg"
-          aria-hidden
-        >
-          {initials(manager.displayName, manager.username)}
-        </div>
-      )}
+      <ManagerAvatar
+        url={manager.avatarUrl}
+        displayName={manager.displayName}
+        username={manager.username}
+        size="md"
+      />
       <div className="min-w-0">
         <p className="font-display truncate text-base font-semibold text-(--text-primary) sm:text-lg">
           {title}

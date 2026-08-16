@@ -161,6 +161,92 @@ describe("season explorer services", () => {
     expect(hub).not.toHaveProperty("seasons");
   });
 
+  it("includes current managers who have not made the playoffs", async () => {
+    const client = createClient({
+      getLeague: vi.fn().mockResolvedValue(
+        leagueDto({ league_id: "100", total_rosters: 3 }),
+      ),
+      getLeagueUsers: vi.fn().mockResolvedValue([
+        {
+          user_id: "111111111",
+          username: "mike",
+          display_name: "Mike",
+          avatar: "av1",
+          is_owner: true,
+          is_bot: false,
+          metadata: { team_name: "Mike FC" },
+        },
+        {
+          user_id: "222222222",
+          username: "tony",
+          display_name: "Tony",
+          avatar: null,
+          is_owner: false,
+          is_bot: false,
+          metadata: { team_name: "Tony FC" },
+        },
+        {
+          user_id: "333333333",
+          username: "pat",
+          display_name: "Pat",
+          avatar: null,
+          is_owner: false,
+          is_bot: false,
+          metadata: { team_name: "Pat FC" },
+        },
+      ]),
+      getLeagueRosters: vi.fn().mockResolvedValue([
+        {
+          roster_id: 1,
+          owner_id: "111111111",
+          league_id: "100",
+          players: ["4046"],
+          starters: ["4046"],
+          reserve: null,
+          taxi: null,
+          keepers: null,
+          co_owners: null,
+          settings: null,
+          metadata: null,
+        },
+        {
+          roster_id: 2,
+          owner_id: "222222222",
+          league_id: "100",
+          players: ["6794"],
+          starters: ["6794"],
+          reserve: null,
+          taxi: null,
+          keepers: null,
+          co_owners: null,
+          settings: null,
+          metadata: null,
+        },
+        {
+          roster_id: 3,
+          owner_id: "333333333",
+          league_id: "100",
+          players: ["1234"],
+          starters: ["1234"],
+          reserve: null,
+          taxi: null,
+          keepers: null,
+          co_owners: null,
+          settings: null,
+          metadata: null,
+        },
+      ]),
+    });
+
+    const hub = await buildSeasonsHub(client, "100");
+    const pat = hub.playoffLeaderboard.find((row) => row.manager.managerId === "333333333");
+    expect(pat).toBeTruthy();
+    expect(pat?.playoffGames).toBe(0);
+    expect(pat?.playoffAppearances).toBe(0);
+    expect(pat?.championships).toBe(0);
+    expect(hub.playoffLeaderboard.at(-1)?.manager.managerId).toBe("333333333");
+  });
+
   it("builds season detail with standings, bracket, and weeks", async () => {
     const detail = await buildSeasonDetail(createClient(), "100", "2024");
     expect(detail.champion?.managerId).toBe("111111111");

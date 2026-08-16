@@ -93,12 +93,13 @@ function buildSheet(
       (row) => row.leagueSeasonId === season.leagueSeasonId,
     );
     const participated = managerHasCountableGames(seasonMatchups, manager.managerId);
-    if (!participated && !snapshot) continue;
+    if (!participated && snapshot?.role !== "primary") continue;
     seasonsParticipated += 1;
 
     const stats = computeManagerSeasonStats(seasonMatchups, manager.managerId, {
       winnersBracket: input.winnersBracketBySeason.get(season.leagueSeasonId),
       rosterSlotId: snapshot?.rosterSlotId,
+      role: snapshot?.role,
     });
     if (stats.playoffAppearance) playoffAppearances += 1;
     if (stats.championship) {

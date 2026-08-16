@@ -1,10 +1,12 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { PlayoffsPage } from "./PlayoffsPage";
+import { LeagueOverviewContext } from "../../lib/league/leagueOverviewContextObject";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
 import type { LeagueSummaryResponse } from "../../../shared/api/discovery";
+import type { DirectoryManagerCard, LeagueOverviewResponse } from "../../../shared/api/overview";
 
 afterEach(() => {
   cleanup();
@@ -59,6 +61,26 @@ const hubPayload = {
       runnerUpFinishes: 0,
       sampleMet: false,
     },
+    {
+      manager: {
+        managerId: "333333333",
+        displayName: "Pat",
+        username: "pat",
+        rosterSlotId: null,
+        franchiseId: null,
+        teamName: null,
+      },
+      playoffAppearances: 0,
+      playoffAppearancePercentage: 0,
+      playoffGames: 0,
+      playoffWins: 0,
+      playoffLosses: 0,
+      playoffTies: 0,
+      playoffWinningPercentage: null,
+      championships: 0,
+      runnerUpFinishes: 0,
+      sampleMet: false,
+    },
   ],
   playoffSampleMinimum: 3,
   warnings: [],
@@ -66,15 +88,25 @@ const hubPayload = {
   requestSummary: { totalCalls: 1, uniqueKeys: 1, dedupedHits: 0, entries: [] },
 };
 
-function Wrapper({ children }: { children: ReactNode }) {
+function Wrapper({
+  children,
+  overview = null,
+}: {
+  children: ReactNode;
+  overview?: LeagueOverviewResponse | null;
+}) {
   return (
-    <LeagueSummaryProvider value={summary}>
-      <MemoryRouter initialEntries={["/leagues/100/playoffs"]}>
-        <Routes>
-          <Route path="/leagues/:leagueId/playoffs" element={children} />
-        </Routes>
-      </MemoryRouter>
-    </LeagueSummaryProvider>
+    <LeagueOverviewContext.Provider
+      value={{ overview, error: null, loading: false, reload: () => {} }}
+    >
+      <LeagueSummaryProvider value={summary}>
+        <MemoryRouter initialEntries={["/leagues/100/playoffs"]}>
+          <Routes>
+            <Route path="/leagues/:leagueId/playoffs" element={children} />
+          </Routes>
+        </MemoryRouter>
+      </LeagueSummaryProvider>
+    </LeagueOverviewContext.Provider>
   );
 }
 
@@ -95,9 +127,95 @@ describe("PlayoffsPage", () => {
     );
 
     expect(await screen.findByText("Playoff history")).toBeTruthy();
-    expect(screen.getByText("App%")).toBeTruthy();
-    expect(screen.getByText("Mike")).toBeTruthy();
-    expect(screen.getByText("100%")).toBeTruthy();
+    expect(screen.getAllByText("App%").length).toBe(2);
+    expect(screen.getByRole("link", { name: "Open Mike profile" })).toBeTruthy();
+    expect(screen.getByText("100% (1)")).toBeTruthy();
     expect(screen.getByText("1-0")).toBeTruthy();
+    expect(screen.getByText("Small sample")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Pat profile" })).toBeTruthy();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("ranks current managers 1–N and leaves alumni unranked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...hubPayload,
+          playoffLeaderboard: [hubPayload.playoffLeaderboard[1], hubPayload.playoffLeaderboard[0]],
+        }),
+      }),
+    );
+
+    const directory = (overrides: Partial<DirectoryManagerCard> & Pick<DirectoryManagerCard, "managerId" | "displayName" | "username" | "membershipStatus">): DirectoryManagerCard => ({
+      avatarUrl: null,
+      teamName: null,
+      seasons: ["2024"],
+      careerRecord: { wins: 0, losses: 0, ties: 0 },
+      medianRecord: null,
+      playoffRecord: { wins: 0, losses: 0, ties: 0 },
+      missedPlayoffs: 0,
+      championships: 0,
+      coOwnerSeasons: [],
+      ...overrides,
+    });
+
+    const overview: LeagueOverviewResponse = {
+      league: summary.league,
+      seasonsTracked: 1,
+      currentSeasonStatus: "complete",
+      membershipCounts: { current: 1, former: 1 },
+      playoffHistory: { seasonsWithPlayoffs: 1, totalPlayoffGames: 1 },
+      latestChampion: null,
+      latestRunnerUp: null,
+      leaderboards: {
+        championships: [],
+        runnerUps: [],
+        careerWins: [],
+        medianWins: [],
+        playoffWins: [],
+        playoffLosses: [],
+      },
+      leagueMedianEnabled: false,
+      seasonTimeline: [],
+      managers: [
+        directory({
+          managerId: "111111111",
+          displayName: "Mike",
+          username: "mike",
+          membershipStatus: "current",
+        }),
+        directory({
+          managerId: "333333333",
+          displayName: "Pat",
+          username: "pat",
+          membershipStatus: "former",
+        }),
+      ],
+      franchises: [],
+      vacantRosters: [],
+      warnings: [],
+      partialData: false,
+      analyticsAvailable: true,
+      requestSummary: hubPayload.requestSummary,
+      chainStoppedReason: null,
+    };
+
+    render(
+      <Wrapper overview={overview}>
+        <PlayoffsPage />
+      </Wrapper>,
+    );
+
+    expect(await screen.findByText("Current (1)")).toBeTruthy();
+    const current = screen.getByText("Current (1)").closest("section");
+    const alumni = screen.getByText("Alumni (1)").closest("section");
+    expect(current).toBeTruthy();
+    expect(alumni).toBeTruthy();
+    expect(within(current!).getByLabelText("Rank 1")).toBeTruthy();
+    expect(within(current!).getByText("Mike")).toBeTruthy();
+    expect(within(alumni!).getByText("Pat")).toBeTruthy();
+    expect(within(alumni!).queryByLabelText(/Rank /)).toBeNull();
   });
 });

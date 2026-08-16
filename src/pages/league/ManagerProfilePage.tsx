@@ -7,7 +7,7 @@ import { ManagerRivalsCard } from "../../components/league/ManagerRivalsCard";
 import { ManagerRosterCard } from "../../components/league/ManagerRosterCard";
 import { ManagerSeasonsCard } from "../../components/league/ManagerSeasonsCard";
 import { ManagerStatRail } from "../../components/league/ManagerStatRail";
-import { ErrorState } from "../../components/ui/ErrorState";
+import { WarningList } from "../../components/ui/WarningList";
 import { LoadingState } from "../../components/ui/LoadingState";
 import {
   fetchManagerProfile,
@@ -123,13 +123,7 @@ function ManagerProfileLoaded({
         seasonsParticipated={data.seasonsParticipated}
       />
 
-      {data.warnings.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-(--warning)">
-          {data.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
-          ))}
-        </ul>
-      ) : null}
+      <WarningList warnings={data.warnings} />
 
       <ManagerStatRail items={railItems} />
 

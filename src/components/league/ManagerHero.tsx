@@ -1,8 +1,8 @@
-import { initials } from "../../lib/format/managerLabel";
-import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
 import { countLabel } from "../../lib/format/count";
+import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
 import { formatLeagueAge, formatSeasonSpan } from "../../lib/format/seasons";
 import { Badge } from "../ui/Badge";
+import { ManagerAvatar } from "./ManagerAvatar";
 
 export function ManagerHero({
   displayName,
@@ -30,22 +30,12 @@ export function ManagerHero({
 
   return (
     <header className="flex items-start gap-4">
-      {avatarUrl ? (
-        <img
-          src={avatarUrl}
-          alt=""
-          className="size-16 shrink-0 rounded-full object-cover ring-1 ring-(--border) sm:size-20"
-          width={80}
-          height={80}
-        />
-      ) : (
-        <div
-          className="font-display flex size-16 shrink-0 items-center justify-center rounded-full bg-(--accent-soft) text-xl font-semibold text-(--accent) ring-1 ring-(--border) sm:size-20 sm:text-2xl"
-          aria-hidden
-        >
-          {initials(displayName, username)}
-        </div>
-      )}
+      <ManagerAvatar
+        url={avatarUrl}
+        displayName={displayName}
+        username={username}
+        size="lg"
+      />
       <div className="min-w-0 flex-1 space-y-2">
         <h2 className="font-display text-2xl font-semibold tracking-tight text-(--text-primary) sm:text-3xl">
           {title}
