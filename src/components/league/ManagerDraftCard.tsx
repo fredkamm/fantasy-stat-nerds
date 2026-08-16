@@ -184,7 +184,7 @@ function MostRosteredPanel({ players }: { players: MostRosteredPlayer[] }) {
 function StatSlot({ lead, name, meta }: { lead: string; name: string; meta: string }) {
   return (
     <div className="flex w-40 shrink-0 items-baseline gap-2 sm:w-auto sm:min-w-0">
-      <p className="w-10 shrink-0 font-mono text-sm font-semibold tabular-nums text-(--accent)">
+      <p className="w-10 shrink-0 font-stat text-sm font-semibold text-(--accent)">
         {lead}
       </p>
       <div className="min-w-0">

@@ -50,7 +50,7 @@ export function SeasonTimelineCard({
           {status ? <Badge tone={live ? "success" : "neutral"}>{status}</Badge> : null}
         </div>
         {meta.length > 0 ? (
-          <p className="shrink-0 font-mono text-sm tabular-nums text-(--text-secondary)">
+          <p className="shrink-0 font-stat text-sm text-(--text-secondary)">
             {meta.join(" · ")}
           </p>
         ) : null}

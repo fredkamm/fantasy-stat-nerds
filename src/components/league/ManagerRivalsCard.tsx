@@ -164,7 +164,7 @@ function ExtremeTile({
       <p className="mt-1.5 truncate font-medium text-(--text-primary)">{name}</p>
       <p
         className={cn(
-          "mt-1 font-mono text-sm font-semibold tabular-nums",
+          "mt-1 font-stat text-sm font-semibold",
           seriesRecordClass(item),
         )}
       >
@@ -253,7 +253,7 @@ function SeriesRow({
       </div>
       <p
         className={cn(
-          "shrink-0 font-mono text-sm font-semibold tabular-nums",
+          "shrink-0 font-stat text-sm font-semibold",
           seriesRecordClass(item),
         )}
       >

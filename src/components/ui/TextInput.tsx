@@ -18,14 +18,14 @@ export function TextInput({
   const inputId = id ?? props.name ?? label.replace(/\s+/g, "-").toLowerCase();
 
   return (
-    <div className="flex w-full flex-col gap-1.5 text-sm">
-      <label className="font-medium text-(--text-primary)" htmlFor={inputId}>
+    <div className="flex w-full flex-col gap-1.5">
+      <label className="text-sm font-medium text-(--text-primary)" htmlFor={inputId}>
         {label}
       </label>
       <input
         id={inputId}
         className={cn(
-          "min-h-touch w-full rounded-md border border-(--border) bg-(--surface) px-3",
+          "min-h-touch w-full rounded-md border border-(--border) bg-(--surface) px-3 text-base",
           "text-(--text-primary) placeholder:text-(--text-secondary)",
           error && "border-(--danger)",
           className,
@@ -37,12 +37,12 @@ export function TextInput({
         {...props}
       />
       {hint && !error ? (
-        <p id={`${inputId}-hint`} className="text-(--text-secondary)">
+        <p id={`${inputId}-hint`} className="text-sm text-(--text-secondary)">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${inputId}-error`} className="text-(--danger)" role="alert">
+        <p id={`${inputId}-error`} className="text-sm text-(--danger)" role="alert">
           {error}
         </p>
       ) : null}

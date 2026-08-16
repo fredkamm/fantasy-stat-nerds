@@ -147,7 +147,7 @@ function MeetingTableRow({
           </p>
         </Link>
       </th>
-      <td className="py-3 pr-3 align-middle font-mono text-sm font-semibold tabular-nums text-(--text-primary)">
+      <td className="py-3 pr-3 align-middle font-stat text-sm font-semibold text-(--text-primary)">
         {meeting.managerAScore.toFixed(1)} – {meeting.managerBScore.toFixed(1)}
         <span className="mt-0.5 block text-xs font-normal text-(--text-secondary)">
           {nameA} vs {nameB}

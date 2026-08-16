@@ -43,7 +43,7 @@ function StatChip({ label, value }: { label: string; value: string }) {
       <dt className="text-xs font-medium tracking-[0.12em] text-(--text-secondary) uppercase">
         {label}
       </dt>
-      <dd className="font-mono text-sm font-semibold text-(--text-primary)">{value}</dd>
+      <dd className="font-stat text-sm font-semibold text-(--text-primary)">{value}</dd>
     </div>
   );
 }
@@ -275,7 +275,7 @@ function UserProfileLoaded({ userId }: { userId: string }) {
               <h1 className="font-display truncate text-3xl font-semibold tracking-tight text-(--text-primary) sm:text-4xl">
                 {title}
               </h1>
-              <p className="truncate font-mono text-sm text-(--text-secondary)">
+              <p className="truncate font-stat text-sm text-(--text-secondary)">
                 {handle}
               </p>
             </div>

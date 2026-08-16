@@ -95,7 +95,7 @@ function DraftedStat({
       {player ? (
         <p className="font-display truncate text-sm font-semibold text-(--text-primary)">
           {playerDisplayName(player.fullName, player.playerId)}
-          <span className="font-mono text-xs font-semibold text-(--text-secondary)">
+          <span className="font-stat text-xs font-semibold text-(--text-secondary)">
             {" "}
             ({player.timesDrafted})
           </span>

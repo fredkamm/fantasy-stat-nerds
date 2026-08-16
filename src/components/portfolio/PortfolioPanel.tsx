@@ -259,7 +259,7 @@ export function PortfolioPanel({
                           <PlayerIdentity share={share} />
                         </td>
                         <td className="px-3 py-2 whitespace-nowrap">
-                          <span className="font-mono font-medium text-(--text-primary)">
+                          <span className="font-stat font-medium text-(--text-primary)">
                             {share.shareCount}
                           </span>
                           <span className="text-(--text-secondary)">
@@ -267,7 +267,7 @@ export function PortfolioPanel({
                             of {leaguesDiscovered}
                           </span>
                         </td>
-                        <td className="px-3 py-2 font-mono whitespace-nowrap">
+                        <td className="px-3 py-2 font-stat whitespace-nowrap">
                           {formatPct(share.portfolioPercentage)}
                         </td>
                         <td className="px-3 py-2 text-right">
@@ -314,7 +314,7 @@ function PlayerIdentity({ share }: { share: PortfolioShare }) {
         <Badge tone={POSITION_TONE[share.position] ?? "neutral"}>{share.position}</Badge>
       ) : null}
       {share.team ? (
-        <span className="font-mono text-xs text-(--text-secondary)">{share.team}</span>
+        <span className="font-stat text-xs text-(--text-secondary)">{share.team}</span>
       ) : null}
       {share.metadataMissing ? <Badge tone="warning">Metadata missing</Badge> : null}
     </div>
@@ -340,7 +340,7 @@ function LeagueDisclosureButton({
       onClick={onToggle}
       className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-sm text-(--text-secondary) transition hover:bg-(--surface-elevated) hover:text-(--text-primary)"
     >
-      <span className="font-mono">{count}</span>
+      <span className="font-stat">{count}</span>
       {count === 1 ? "league" : "leagues"}
       <ChevronDown
         aria-hidden
@@ -385,12 +385,12 @@ function PortfolioPlayerCard({
               </Badge>
             ) : null}
             {share.team ? (
-              <span className="font-mono text-xs text-(--text-secondary)">{share.team}</span>
+              <span className="font-stat text-xs text-(--text-secondary)">{share.team}</span>
             ) : null}
             {share.metadataMissing ? <Badge tone="warning">Metadata missing</Badge> : null}
           </div>
         </div>
-        <span className="font-mono text-sm font-medium tabular-nums text-(--text-primary)">
+        <span className="font-stat text-sm font-medium text-(--text-primary)">
           {share.shareCount}
           <span className="text-(--text-secondary)">/{leaguesDiscovered}</span>
         </span>

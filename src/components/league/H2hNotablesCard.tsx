@@ -136,7 +136,7 @@ function NotableTile({
         </p>
         <p
           className={cn(
-            "shrink-0 font-mono text-sm font-semibold tabular-nums",
+            "shrink-0 font-stat text-sm font-semibold",
             tone === "success" && "text-(--success)",
             tone === "danger" && "text-(--danger)",
             tone === "warning" && "text-(--warning)",

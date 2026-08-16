@@ -135,13 +135,13 @@ function SeasonTableRow({ leagueId, row }: { leagueId: string; row: ManagerSeaso
           <SeasonIdentity row={row} />
         </Link>
       </th>
-      <td className="py-3 pr-3 align-middle font-mono text-sm font-semibold tabular-nums text-(--text-primary)">
+      <td className="py-3 pr-3 align-middle font-stat text-sm font-semibold text-(--text-primary)">
         {h2h}
       </td>
-      <td className="py-3 pr-3 align-middle font-mono text-sm font-semibold tabular-nums text-(--text-primary)">
+      <td className="py-3 pr-3 align-middle font-stat text-sm font-semibold text-(--text-primary)">
         {pf}
       </td>
-      <td className="py-3 pr-3 align-middle font-mono text-sm font-semibold tabular-nums text-(--text-primary)">
+      <td className="py-3 pr-3 align-middle font-stat text-sm font-semibold text-(--text-primary)">
         {playoffs}
       </td>
       <td className="py-3 align-middle text-right">
@@ -178,7 +178,7 @@ function Stat({
       <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
         {label}
       </p>
-      <p className="font-mono text-sm font-semibold tabular-nums text-(--text-primary)">{value}</p>
+      <p className="font-stat text-sm font-semibold text-(--text-primary)">{value}</p>
     </div>
   );
 }

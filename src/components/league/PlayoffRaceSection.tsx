@@ -169,14 +169,14 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
                   managerLabel(row.manager)
                 )}
               </td>
-              <td className="py-3 pr-3 font-mono font-semibold tabular-nums">
+              <td className="py-3 pr-3 font-stat font-semibold">
                 {formatRecord(row.record.wins, row.record.losses, row.record.ties)}
               </td>
               <td className="py-3 pr-3">{row.gamesRemaining}</td>
               <td className="py-3 pr-3">
                 <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
               </td>
-              <td className="py-3 text-right font-mono tabular-nums">{seedRange(row)}</td>
+              <td className="py-3 text-right font-stat">{seedRange(row)}</td>
             </tr>
           ))}
         </tbody>

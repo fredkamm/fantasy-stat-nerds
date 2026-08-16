@@ -49,7 +49,7 @@ export function Pagination({
           <ChevronLeft aria-hidden className="size-4" />
           Previous
         </Button>
-        <span className="px-1 font-mono text-sm text-(--text-secondary)">
+        <span className="px-1 font-stat text-sm text-(--text-secondary)">
           {page} / {pageCount}
         </span>
         <Button

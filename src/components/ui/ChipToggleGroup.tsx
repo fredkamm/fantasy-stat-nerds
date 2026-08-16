@@ -44,7 +44,7 @@ export function ChipToggleGroup<T extends string>({
             >
               {option.label}
               {option.count != null ? (
-                <span className="font-mono text-xs opacity-80">{option.count}</span>
+                <span className="font-stat text-xs opacity-80">{option.count}</span>
               ) : null}
             </button>
           );

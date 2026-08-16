@@ -29,7 +29,7 @@
 
 @theme inline {
   --font-sans: "Public Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", monospace;
+  --font-mono: ui-monospace, "Cascadia Code", monospace;
   --font-display: "Space Grotesk", "Public Sans", "Segoe UI", ui-sans-serif, sans-serif;
 
   --radius-sm: 0.375rem;
@@ -107,6 +107,19 @@ body {
     color: var(--accent);
     text-decoration: none;
   }
+
+  /* iOS zooms the page on focus when form controls are under 16px. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+/** Numbers and records: body sans with lining figures. Change here to restyle every stat. */
+@utility font-stat {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 @utility scrollbar-none {

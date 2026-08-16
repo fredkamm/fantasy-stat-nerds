@@ -26,7 +26,7 @@ export function LeaderboardRow({
 }) {
   return (
     <li className="flex items-start gap-3 py-3">
-      <span className="w-5 shrink-0 pt-0.5 text-right font-mono text-xs text-(--text-secondary)">
+      <span className="w-5 shrink-0 pt-0.5 text-right font-stat text-xs text-(--text-secondary)">
         {rank}
       </span>
       <div className="min-w-0 flex-1">

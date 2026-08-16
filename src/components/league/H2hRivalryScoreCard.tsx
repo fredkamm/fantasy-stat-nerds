@@ -8,7 +8,7 @@ export function H2hRivalryScoreCard({ rivalry }: { rivalry: H2hSeriesResponse["r
           <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
             Weighted score
           </dt>
-          <dd className="font-mono text-lg font-semibold tabular-nums text-(--text-primary)">
+          <dd className="font-stat text-lg font-semibold text-(--text-primary)">
             {rivalry.weightedScore.toFixed(2)}
           </dd>
         </div>
@@ -16,7 +16,7 @@ export function H2hRivalryScoreCard({ rivalry }: { rivalry: H2hSeriesResponse["r
           <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
             Min meetings
           </dt>
-          <dd className="font-mono text-lg font-semibold tabular-nums text-(--text-primary)">
+          <dd className="font-stat text-lg font-semibold text-(--text-primary)">
             {rivalry.minMeetings}
           </dd>
         </div>

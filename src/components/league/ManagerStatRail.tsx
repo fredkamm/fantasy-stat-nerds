@@ -17,7 +17,7 @@ export function ManagerStatRail({
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
           <dt className="text-xs font-medium text-(--text-secondary)">{item.label}</dt>
-          <dd className="text-sm font-semibold tabular-nums text-(--text-primary)">
+          <dd className="font-stat text-sm font-semibold text-(--text-primary)">
             {item.value}
           </dd>
         </div>

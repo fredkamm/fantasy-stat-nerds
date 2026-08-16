@@ -119,7 +119,7 @@ function TeamRow({
       </span>
       <span
         className={cn(
-          "shrink-0 font-mono text-sm tabular-nums",
+          "shrink-0 font-stat text-sm",
           won && "font-semibold text-(--accent)",
           lost && "text-(--text-secondary)",
           score == null && "text-(--text-secondary)",

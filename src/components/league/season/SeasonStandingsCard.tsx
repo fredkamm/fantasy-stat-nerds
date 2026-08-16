@@ -195,23 +195,23 @@ function StandingTableRow({
       <th className="py-3 pr-3 align-middle font-normal" scope="row">
         <ManagerCell leagueId={leagueId} row={row} subtitle={subtitle} />
       </th>
-      <td className="py-3 pr-3 align-middle font-mono text-base font-semibold tabular-nums text-(--text-primary)">
+      <td className="py-3 pr-3 align-middle font-stat text-base font-semibold text-(--text-primary)">
         {formatRecord(medianOn ? row.overallRecord : row.regularSeason)}
       </td>
       {medianOn ? (
         <>
-          <td className="py-3 pr-3 align-middle font-mono text-sm tabular-nums text-(--text-secondary)">
+          <td className="py-3 pr-3 align-middle font-stat text-sm text-(--text-secondary)">
             {formatRecord(row.regularSeason)}
           </td>
-          <td className="py-3 pr-3 align-middle font-mono text-sm tabular-nums text-(--text-secondary)">
+          <td className="py-3 pr-3 align-middle font-stat text-sm text-(--text-secondary)">
             {formatRecord(row.medianRecord ?? { wins: 0, losses: 0, ties: 0 })}
           </td>
         </>
       ) : null}
-      <td className="py-3 pr-3 align-middle font-mono text-sm tabular-nums text-(--text-secondary)">
+      <td className="py-3 pr-3 align-middle font-stat text-sm text-(--text-secondary)">
         {row.pointsFor.toFixed(1)}
       </td>
-      <td className="py-3 pr-3 align-middle font-mono text-sm tabular-nums text-(--text-secondary)">
+      <td className="py-3 pr-3 align-middle font-stat text-sm text-(--text-secondary)">
         {row.pointsAgainst.toFixed(1)}
       </td>
       <td className="py-3 align-middle text-right">
@@ -263,7 +263,7 @@ function Stat({
       <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
         {label}
       </p>
-      <p className="font-mono text-sm font-semibold tabular-nums text-(--text-primary)">{value}</p>
+      <p className="font-stat text-sm font-semibold text-(--text-primary)">{value}</p>
     </div>
   );
 }
