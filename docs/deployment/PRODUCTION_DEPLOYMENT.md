@@ -20,7 +20,8 @@ Preview version without promoting production:
 npm run deploy:preview
 ```
 
-Default URL: `https://fantasy-stat-nerds.<subdomain>.workers.dev`
+Public URL: `https://fantasystatnerds.com`  
+Workers.dev backup: `https://fantasy-stat-nerds.<subdomain>.workers.dev`
 
 ## Verify
 

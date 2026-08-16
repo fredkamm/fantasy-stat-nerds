@@ -17,6 +17,12 @@
   "observability": {
     "enabled": true,
   },
+  "routes": [
+    {
+      "pattern": "fantasystatnerds.com",
+      "custom_domain": true,
+    },
+  ],
   // League overview fans out many Sleeper fetches. Workers Free (50 subrequests /
   // 10ms CPU) is not enough; use Workers Paid. Optionally raise CPU after upgrading:
   // "limits": { "cpu_ms": 300000 },
