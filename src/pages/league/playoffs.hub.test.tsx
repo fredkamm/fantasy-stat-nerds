@@ -126,9 +126,8 @@ describe("PlayoffsPage", () => {
       </Wrapper>,
     );
 
-    expect(await screen.findByText("Playoff history")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Open Mike profile" })).toBeTruthy();
     expect(screen.getAllByText("App%").length).toBe(2);
-    expect(screen.getByRole("link", { name: "Open Mike profile" })).toBeTruthy();
     expect(screen.getByText("100% (1)")).toBeTruthy();
     expect(screen.getByText("1-0")).toBeTruthy();
     expect(screen.getByText("Small sample")).toBeTruthy();

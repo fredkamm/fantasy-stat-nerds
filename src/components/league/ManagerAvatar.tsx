@@ -2,6 +2,7 @@ import { cn } from "../../lib/cn";
 import { initials } from "../../lib/format/managerLabel";
 
 const sizes = {
+  xs: { box: "size-8 sm:size-9", text: "text-xs", dim: 36 },
   sm: { box: "size-10 sm:size-12", text: "text-sm", dim: 48 },
   md: { box: "size-12 sm:size-16", text: "text-sm sm:text-lg", dim: 64 },
   lg: { box: "size-16 sm:size-20", text: "text-xl sm:text-2xl", dim: 80 },

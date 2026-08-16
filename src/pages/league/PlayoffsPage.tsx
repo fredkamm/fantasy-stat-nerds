@@ -6,12 +6,9 @@ import { MembershipSection } from "../../components/league/MembershipSection";
 import { PlayoffHistoryCard } from "../../components/league/PlayoffHistoryCard";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
-import { FilterBar } from "../../components/ui/FilterBar";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { SectionHeader } from "../../components/ui/SectionHeader";
 import { WarningList } from "../../components/ui/WarningList";
 import { fetchSeasonsHub, SeasonsApiError } from "../../lib/api/seasons";
-import { countLabel } from "../../lib/format/count";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 export function PlayoffsPage() {
@@ -70,11 +67,6 @@ export function PlayoffsPage() {
 
   return (
     <div className="space-y-8">
-      <SectionHeader
-        title="Playoff history"
-        description="Winners-bracket games only — consolation does not count."
-      />
-
       {data.playoffLeaderboard.length === 0 ? (
         <EmptyState
           title="No playoff history"
@@ -82,11 +74,6 @@ export function PlayoffsPage() {
         />
       ) : (
         <>
-          <FilterBar status={countLabel(data.playoffLeaderboard.length, "manager")}>
-            <p className="text-sm text-(--text-secondary)">
-              Win% shown at {data.playoffSampleMinimum}+ games
-            </p>
-          </FilterBar>
           <WarningList warnings={data.warnings} />
           {grouped ? (
             <div className="space-y-8">

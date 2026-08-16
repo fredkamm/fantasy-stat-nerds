@@ -74,9 +74,12 @@ export async function loadSeasonGroups(input: {
   nflState: NflState | null;
   isCurrentSeason: boolean;
   concurrency?: number;
+  /** Draft traded-pick endpoints; skip until future pick lineage ships. */
+  includeTradedPicks?: boolean;
 }): Promise<SeasonGroupPayload> {
   const { sleeper, league, groups, nflState, isCurrentSeason } = input;
   const concurrency = input.concurrency ?? DEFAULT_WEEK_CONCURRENCY;
+  const includeTradedPicks = input.includeTradedPicks ?? true;
   const warnings: string[] = [];
   const groupsLoaded: HistoryEndpointGroup[] = [];
 
@@ -195,41 +198,36 @@ export async function loadSeasonGroups(input: {
         concurrency,
         async (draft) => {
           if (!draft.draftId) return { picks: [] as DraftPick[], traded: [] as TradedPick[] };
-          const [picksResult, tradedResult] = await Promise.allSettled([
-            sleeper.getDraftPicks(draft.draftId),
-            sleeper.getDraftTradedPicks(draft.draftId),
-          ]);
-          if (picksResult.status === "rejected") {
-            warnings.push(
-              `draft picks failed for ${draft.draftId}: ${errorMessage(picksResult.reason)}`,
-            );
+          let picks: DraftPick[] = [];
+          try {
+            picks = normalizeDraftPicks(await sleeper.getDraftPicks(draft.draftId));
+          } catch (error) {
+            warnings.push(`draft picks failed for ${draft.draftId}: ${errorMessage(error)}`);
           }
-          if (tradedResult.status === "rejected") {
-            warnings.push(
-              `draft traded picks failed for ${draft.draftId}: ${errorMessage(tradedResult.reason)}`,
-            );
+          let traded: TradedPick[] = [];
+          if (includeTradedPicks) {
+            try {
+              traded = normalizeTradedPicks(await sleeper.getDraftTradedPicks(draft.draftId));
+            } catch (error) {
+              warnings.push(
+                `draft traded picks failed for ${draft.draftId}: ${errorMessage(error)}`,
+              );
+            }
           }
-          return {
-            picks:
-              picksResult.status === "fulfilled"
-                ? normalizeDraftPicks(picksResult.value)
-                : [],
-            traded:
-              tradedResult.status === "fulfilled"
-                ? normalizeTradedPicks(tradedResult.value)
-                : [],
-          };
+          return { picks, traded };
         },
       );
       let leagueTraded: TradedPick[] = [];
-      try {
-        leagueTraded = normalizeTradedPicks(
-          await sleeper.getLeagueTradedPicks(league.leagueSeasonId),
-        );
-      } catch (error) {
-        warnings.push(
-          `league traded picks failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
-        );
+      if (includeTradedPicks) {
+        try {
+          leagueTraded = normalizeTradedPicks(
+            await sleeper.getLeagueTradedPicks(league.leagueSeasonId),
+          );
+        } catch (error) {
+          warnings.push(
+            `league traded picks failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
+          );
+        }
       }
       payload.drafts = drafts;
       payload.draftPicks = picksNested.flatMap((entry) => entry.picks);

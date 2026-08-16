@@ -47,6 +47,7 @@ export function ManagerCardHeader({
         url={avatarUrl}
         displayName={displayName}
         username={username}
+        size="sm"
         className="transition group-hover:ring-(--accent)"
       />
       <div className="min-w-0 flex-1">
@@ -54,7 +55,7 @@ export function ManagerCardHeader({
           {title}
         </TitleTag>
         {subtitle ? (
-          <p className="truncate text-xs text-(--text-secondary) sm:text-sm">{subtitle}</p>
+          <p className="truncate text-xs text-(--text-secondary)">{subtitle}</p>
         ) : null}
       </div>
       {trailing === undefined ? (

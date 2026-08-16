@@ -1,157 +1,31 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
-import type {
-  DraftManagerRef,
-  DraftsHubResponse,
-  ManagerDraftHistoryDto,
-  PickLineageDto,
-} from "../../../shared/api/draft";
-import { Badge } from "../../components/ui/Badge";
-import { Button } from "../../components/ui/Button";
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router";
+import type { DraftsHubResponse, ManagerDraftHistoryDto } from "../../../shared/api/draft";
+import type { DirectoryManagerCard } from "../../../shared/api/overview";
+import { includeInMemberDirectory } from "../../../shared/domain/membership";
+import { FuturePickLineageSection } from "../../components/league/FuturePickLineageSection";
+import { ManagerDraftHistoryCard } from "../../components/league/ManagerDraftHistoryCard";
+import { MembershipSection } from "../../components/league/MembershipSection";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { PageHeader } from "../../components/ui/PageHeader";
-import { SectionHeader } from "../../components/ui/SectionHeader";
+import { WarningList } from "../../components/ui/WarningList";
 import { DraftApiError, fetchDraftsHub } from "../../lib/api/draft";
+import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { managerLabel } from "../../lib/format/managerLabel";
-
-function ManagerLink({
-  leagueId,
-  manager,
-}: {
-  leagueId: string;
-  manager: DraftManagerRef;
-}) {
-  const label = managerLabel(manager);
-  if (!manager.managerId) return <span>{label}</span>;
-  return <Link to={`/leagues/${leagueId}/managers/${manager.managerId}`}>{label}</Link>;
-}
-
-function mostDraftedLabel(row: ManagerDraftHistoryDto): string {
-  const top = row.mostFrequentlyDraftedPlayers[0];
-  if (!top) return "—";
-  return `${top.fullName ?? top.playerId} (${top.timesDrafted})`;
-}
-
-function ManagerDraftTable({
-  leagueId,
-  rows,
-}: {
-  leagueId: string;
-  rows: ManagerDraftHistoryDto[];
-}) {
-  if (rows.length === 0) {
-    return <p className="text-sm text-(--text-secondary)">No managers in this group.</p>;
-  }
-
-  return (
-    <>
-      <div className="hidden overflow-x-auto rounded-lg border border-(--border) md:block">
-        <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-(--border) text-(--text-secondary)">
-            <tr>
-              <th className="px-3 py-2">Manager</th>
-              <th className="px-3 py-2">Most drafted</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.manager.managerId ?? managerLabel(row.manager)}
-                className="border-b border-(--border)"
-              >
-                <td className="px-3 py-2 font-medium">
-                  <ManagerLink leagueId={leagueId} manager={row.manager} />
-                </td>
-                <td className="px-3 py-2">{mostDraftedLabel(row)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <ul className="space-y-3 md:hidden">
-        {rows.map((row) => (
-          <li
-            key={row.manager.managerId ?? managerLabel(row.manager)}
-            className="rounded-lg border border-(--border) bg-(--surface) p-4"
-          >
-            <p className="font-medium">
-              <ManagerLink leagueId={leagueId} manager={row.manager} />
-            </p>
-            {row.mostFrequentlyDraftedPlayers[0] ? (
-              <p className="mt-1 text-sm text-(--text-secondary)">
-                Most drafted: {mostDraftedLabel(row)}
-              </p>
-            ) : (
-              <p className="mt-1 text-sm text-(--text-secondary)">No draft picks found</p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function LineageCard({
-  leagueId,
-  row,
-}: {
-  leagueId: string;
-  row: PickLineageDto;
-}) {
-  return (
-    <li className="rounded-lg border border-(--border) bg-(--surface) p-4 text-sm">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="font-medium text-(--text-primary)">
-          {row.season} · Round {row.round}
-        </span>
-        {row.unresolved ? <Badge tone="warning">Unresolved</Badge> : null}
-        {!row.unresolved && !row.selectedPlayer ? (
-          <Badge tone="accent">Future pick</Badge>
-        ) : null}
-      </div>
-      <p className="text-(--text-secondary)">
-        Originally <ManagerLink leagueId={leagueId} manager={row.originalFranchise} />
-      </p>
-      {row.transfers.length > 0 ? (
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-(--text-secondary)">
-          {row.transfers.map((t, i) => (
-            <li key={`${t.from.rosterSlotId}-${t.to.rosterSlotId}-${i}`}>
-              <ManagerLink leagueId={leagueId} manager={t.from} />
-              {" → "}
-              <ManagerLink leagueId={leagueId} manager={t.to} />
-            </li>
-          ))}
-        </ol>
-      ) : null}
-      {row.finalDraftingFranchise ? (
-        <p className="mt-2 text-(--text-secondary)">
-          Final drafting franchise:{" "}
-          <ManagerLink leagueId={leagueId} manager={row.finalDraftingFranchise} />
-        </p>
-      ) : null}
-      {row.selectedPlayer?.fullName || row.selectedPlayer?.playerId ? (
-        <p className="mt-2 text-(--text-primary)">
-          Selected{" "}
-          {row.selectedPlayer.fullName || row.selectedPlayer.playerId}
-          {row.selectedPlayer.position ? ` (${row.selectedPlayer.position})` : ""}
-          {row.selectedPickNo != null ? ` · pick ${row.selectedPickNo}` : ""}
-        </p>
-      ) : null}
-      {row.unresolved && row.unresolvedReason ? (
-        <p className="mt-2 text-xs text-(--warning)">{row.unresolvedReason}</p>
-      ) : null}
-    </li>
-  );
-}
+import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 export function DraftPage() {
   const { leagueId = "" } = useParams();
+  const { overview } = useLeagueOverview();
   const [data, setData] = useState<DraftsHubResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showAlumni, setShowAlumni] = useState(false);
+
+  const cards = useMemo(
+    () => new Map((overview?.managers ?? []).map((manager) => [manager.managerId, manager])),
+    [overview],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -180,92 +54,101 @@ export function DraftPage() {
   if (error) return <ErrorState title="Draft history unavailable" message={error} />;
   if (!data) return null;
 
-  const current = data.managerDraftHistory.filter((row) => row.membershipStatus === "current");
-  const alumni = data.managerDraftHistory.filter((row) => row.membershipStatus !== "current");
+  const isDynasty = data.league.leagueType === "Dynasty";
 
   return (
-    <div className="space-y-10">
-      <PageHeader
-        title="Draft history"
-        description="Manager draft aggregates and future pick lineage from Sleeper data for this league only."
-      />
-
-      <section className="space-y-6">
-        <SectionHeader
-          title="Manager draft history"
-          description="Each manager’s most frequently drafted player in this league history."
-        />
-
-        {data.managerDraftHistory.length === 0 ? (
-          <EmptyState
-            title="No managers found"
-            description="No league managers were resolved for this history."
-          />
-        ) : (
-          <>
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-(--text-secondary)">
-                Current members ({current.length})
-              </h3>
-              <ManagerDraftTable leagueId={leagueId} rows={current} />
-            </div>
-
-            {alumni.length > 0 ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="text-sm font-semibold text-(--text-secondary)">
-                    Alumni ({alumni.length})
-                  </h3>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setShowAlumni((open) => !open)}
-                    aria-expanded={showAlumni}
-                  >
-                    {showAlumni ? "Hide alumni" : "Show alumni"}
-                  </Button>
-                </div>
-                {showAlumni ? (
-                  <ManagerDraftTable leagueId={leagueId} rows={alumni} />
-                ) : (
-                  <p className="text-sm text-(--text-secondary)">
-                    Former managers are hidden. Show alumni to include them.
-                  </p>
-                )}
-              </div>
-            ) : null}
-          </>
-        )}
-      </section>
-
-      <section>
-        <SectionHeader
-          title="Future pick lineage"
-          description="Traded-pick chains that have not yet produced a selected player. Unresolved hops are labeled — never invented."
-        />
-        {data.futurePickLineage.length === 0 ? (
-          <EmptyState
-            title="No future pick movement"
-            description="No unused traded picks were found for this league history."
-          />
-        ) : (
-          <ul className="space-y-3">
-            {data.futurePickLineage.map((row) => (
-              <LineageCard
-                key={`${row.season}-${row.round}-${row.originalFranchise.rosterSlotId}`}
-                leagueId={leagueId}
-                row={row}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {data.warnings.length > 0 ? (
-        <p className="text-xs text-(--text-secondary)">
-          Notes: {data.warnings.join(" · ")}
-        </p>
-      ) : null}
+    <div className="space-y-8">
+      <WarningList warnings={data.warnings} />
+      {isDynasty ? (
+        <FuturePickLineageSection leagueId={leagueId} rows={data.futurePickLineage} />
+      ) : (
+        <ManagerDraftLists data={data} leagueId={leagueId} cards={cards} />
+      )}
     </div>
+  );
+}
+
+function ManagerDraftLists({
+  data,
+  leagueId,
+  cards,
+}: {
+  data: DraftsHubResponse;
+  leagueId: string;
+  cards: Map<string, DirectoryManagerCard>;
+}) {
+  const listed = data.managerDraftHistory.filter((row) => includeDraftRow(row, cards));
+  const withIds = listed.map((row) => ({ ...row, managerId: row.manager.managerId ?? "" }));
+  const focusUserId = readFocusUserId();
+  const current = pinFocusManager(
+    withIds.filter((row) => row.membershipStatus === "current"),
+    focusUserId,
+  );
+  const alumni = pinFocusManager(
+    withIds.filter((row) => row.membershipStatus !== "current"),
+    focusUserId,
+  );
+
+  if (listed.length === 0) {
+    return (
+      <EmptyState
+        title="No managers found"
+        description="No league managers were resolved for this history."
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <DraftGroup title="Current" rows={current} leagueId={leagueId} cards={cards} />
+      <DraftGroup title="Alumni" rows={alumni} leagueId={leagueId} cards={cards} />
+    </div>
+  );
+}
+
+function includeDraftRow(
+  row: ManagerDraftHistoryDto,
+  cards: Map<string, DirectoryManagerCard>,
+): boolean {
+  const id = row.manager.managerId;
+  const card = id ? cards.get(id) : undefined;
+  if (card) {
+    return includeInMemberDirectory({
+      membershipStatus: card.membershipStatus,
+      primarySeasons: card.seasons,
+    });
+  }
+  return row.membershipStatus !== "former" || row.seasonsInLeague > 0;
+}
+
+function DraftGroup({
+  title,
+  rows,
+  leagueId,
+  cards,
+}: {
+  title: string;
+  rows: ManagerDraftHistoryDto[];
+  leagueId: string;
+  cards: Map<string, DirectoryManagerCard>;
+}) {
+  return (
+    <MembershipSection
+      title={title}
+      count={rows.length}
+      empty={title === "Current" ? "No current members." : "No alumni."}
+    >
+      <ul className="flex flex-col gap-2">
+        {rows.map((row) => (
+          <li key={row.manager.managerId ?? managerLabel(row.manager)}>
+            <ManagerDraftHistoryCard
+              leagueId={leagueId}
+              row={row}
+              card={row.manager.managerId ? cards.get(row.manager.managerId) : undefined}
+            />
+          </li>
+        ))}
+      </ul>
+    </MembershipSection>
   );
 }

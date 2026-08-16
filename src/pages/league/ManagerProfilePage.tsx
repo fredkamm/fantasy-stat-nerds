@@ -7,8 +7,9 @@ import { ManagerRivalsCard } from "../../components/league/ManagerRivalsCard";
 import { ManagerRosterCard } from "../../components/league/ManagerRosterCard";
 import { ManagerSeasonsCard } from "../../components/league/ManagerSeasonsCard";
 import { ManagerStatRail } from "../../components/league/ManagerStatRail";
-import { WarningList } from "../../components/ui/WarningList";
+import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
+import { WarningList } from "../../components/ui/WarningList";
 import {
   fetchManagerProfile,
   ManagerProfileApiError,

@@ -365,6 +365,7 @@ export async function assembleLeagueDraftContext(
   options?: {
     concurrency?: number;
     seasonConcurrency?: number;
+    includeTradedPicks?: boolean;
   },
 ): Promise<LeagueDraftContext> {
   const memo = new RequestMemo();
@@ -417,6 +418,7 @@ export async function assembleLeagueDraftContext(
         nflState,
         isCurrentSeason,
         concurrency,
+        includeTradedPicks: options?.includeTradedPicks ?? false,
       });
 
       return { league, isTip, isCurrentSeason, loaded };

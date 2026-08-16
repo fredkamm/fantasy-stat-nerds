@@ -13,6 +13,7 @@ import {
   NO_FIRST_ROUND_PICK_LABEL,
 } from "../../lib/format/draftPick";
 import { lastName, playerDisplayName, playerMetaLabel } from "../../lib/format/playerName";
+import { useLeagueSummary } from "../../lib/league/useLeagueSummary";
 import { Badge } from "../ui/Badge";
 import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { CollapsibleCard } from "../ui/CollapsibleCard";
@@ -39,6 +40,9 @@ export function ManagerDraftCard({
   onToggle: () => void;
 }) {
   const [view, setView] = useState<DraftView>("firstRound");
+  const { league } = useLeagueSummary();
+  const hubLabel =
+    league.leagueType === "Dynasty" ? "Future pick lineage" : "Most drafted";
 
   return (
     <CollapsibleCard
@@ -80,7 +84,7 @@ export function ManagerDraftCard({
           to={`/leagues/${leagueId}/draft`}
           className="min-h-touch inline-flex items-center gap-1.5 text-sm font-semibold"
         >
-          League drafts
+          {hubLabel}
           <span aria-hidden>&rarr;</span>
         </Link>
       </div>

@@ -4,7 +4,9 @@ import type {
   ManagerDraftHistoryDto,
   PickLineageDto,
 } from "../../shared/api/draft";
+import { FUTURE_PICK_LINEAGE_ENABLED } from "../../shared/api/draft";
 import type { LeagueMembershipResolutionDto } from "../../shared/api/membership";
+import { includeInMemberDirectory } from "../../shared/domain/membership";
 import type { Player, TradedPick } from "../../shared/domain/player";
 import type { PlayerId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
@@ -197,9 +199,14 @@ async function loadCatalog(
 export async function buildDraftsHub(
   client: SleeperClient,
   leagueId: string,
-  options?: { concurrency?: number; seasonConcurrency?: number },
+  options?: { concurrency?: number; seasonConcurrency?: number; includeLineage?: boolean },
 ): Promise<DraftsHubResponse> {
-  const ctx = await assembleLeagueDraftContext(client, leagueId, options);
+  const includeLineage = options?.includeLineage ?? FUTURE_PICK_LINEAGE_ENABLED;
+  const ctx = await assembleLeagueDraftContext(client, leagueId, {
+    concurrency: options?.concurrency,
+    seasonConcurrency: options?.seasonConcurrency,
+    includeTradedPicks: includeLineage,
+  });
   const warnings = [...ctx.warnings];
   const playersById = await loadCatalog(client, warnings);
   const labelFor = labelFactory(ctx.membership);
@@ -207,17 +214,16 @@ export async function buildDraftsHub(
   const seasonIdForSeason = (season: string): string | null =>
     ctx.seasons.find((s) => s.season === season)?.leagueSeasonId ?? null;
 
-  const traded = dedupeTradedPicks([...ctx.draftTradedPicks, ...ctx.leagueTradedPicks]);
-  const lineages = buildPickLineages({
-    tradedPicks: traded,
-    draftPicks: ctx.draftPicks,
-    drafts: ctx.drafts,
-    playersById,
-  });
-
-  const futurePickLineage = lineages
-    .filter((l) => l.selectedPlayer == null)
-    .map((l) => toLineageDto(l, ctx, labelFor, seasonIdForSeason));
+  const futurePickLineage: PickLineageDto[] = includeLineage
+    ? buildPickLineages({
+        tradedPicks: dedupeTradedPicks([...ctx.draftTradedPicks, ...ctx.leagueTradedPicks]),
+        draftPicks: ctx.draftPicks,
+        drafts: ctx.drafts,
+        playersById,
+      })
+        .filter((l) => l.selectedPlayer == null)
+        .map((l) => toLineageDto(l, ctx, labelFor, seasonIdForSeason))
+    : [];
 
   const pickStatsByManager = new Map(
     buildManagerDraftPickStats({
@@ -229,18 +235,23 @@ export async function buildDraftsHub(
   );
 
   const membershipManagers = ctx.membership?.managers ?? [];
+  const membersById = new Map(membershipManagers.map((m) => [m.managerId, m]));
   const managerIds = new Set<string>([
     ...membershipManagers.map((m) => m.managerId),
     ...pickStatsByManager.keys(),
   ]);
 
   const managerDraftHistory: ManagerDraftHistoryDto[] = [...managerIds]
+    .filter((managerId) => {
+      const member = membersById.get(managerId);
+      if (!member) return true;
+      return includeInMemberDirectory({
+        membershipStatus: member.membershipStatus,
+        primarySeasons: member.primarySeasons,
+      });
+    })
     .map((managerId) => {
-      const member = membershipManagers.find((m) => m.managerId === managerId);
-      const seasonsInLeague =
-        member?.primarySeasons.length ||
-        new Set(member?.seasons.map((s) => s.season).filter(Boolean)).size ||
-        0;
+      const member = membersById.get(managerId);
       const pickStats = pickStatsByManager.get(managerId);
       return {
         manager: managerRefFromId({
@@ -250,7 +261,7 @@ export async function buildDraftsHub(
           labelFor,
         }),
         membershipStatus: member?.membershipStatus ?? "unresolved",
-        seasonsInLeague,
+        seasonsInLeague: member?.primarySeasons.length ?? 0,
         mostFrequentlyDraftedPlayers: pickStats?.mostFrequentlyDraftedPlayers ?? [],
       };
     })

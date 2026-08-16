@@ -228,8 +228,17 @@ afterEach(() => {
 });
 
 describe("draft hub service", () => {
+  it("skips future pick lineage until that feature is enabled", async () => {
+    const client = createClient();
+    const hub = await buildDraftsHub(client, "100");
+    expect(hub.futurePickLineage).toEqual([]);
+    expect(hub.managerDraftHistory.length).toBeGreaterThan(0);
+    expect(client.getDraftTradedPicks).not.toHaveBeenCalled();
+    expect(client.getLeagueTradedPicks).not.toHaveBeenCalled();
+  });
+
   it("builds manager history and future pick lineage without boards", async () => {
-    const hub = await buildDraftsHub(createClient(), "100");
+    const hub = await buildDraftsHub(createClient(), "100", { includeLineage: true });
     expect(hub).not.toHaveProperty("seasons");
     expect(hub).not.toHaveProperty("repeatDraftedPlayers");
 

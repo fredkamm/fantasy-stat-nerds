@@ -8,6 +8,9 @@ import type { DiscoveryLeagueCard } from "./discovery";
 import type { HistoryRequestSummary } from "./history";
 import type { MembershipStatusDto } from "./membership";
 
+/** Set true when traded-pick lineage is ready to ship. */
+export const FUTURE_PICK_LINEAGE_ENABLED = false;
+
 export type DraftManagerRef = {
   managerId: string | null;
   displayName: string | null;
