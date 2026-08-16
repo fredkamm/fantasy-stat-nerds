@@ -138,6 +138,7 @@ const overviewPayload = {
       memberCount: 2,
       rosterCount: 2,
       matchupWeekCount: 1,
+      playoffTeams: 6,
       winnersBracketGames: 1,
       losersBracketGames: 0,
       draftCount: null,
@@ -421,11 +422,14 @@ describe("league overview / members UI", () => {
 
     renderWithSummary(<LeagueSeasonsPage />, "/leagues/100/seasons");
 
-    expect(await screen.findByRole("heading", { name: "Seasons" })).toBeInTheDocument();
-    expect(screen.getByText("Test League")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open season/ })).toHaveAttribute(
+    expect(await screen.findByRole("heading", { name: "2024" })).toBeInTheDocument();
+    expect(screen.queryByText("Test League")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open 2024 season/ })).toHaveAttribute(
       "href",
       "/leagues/100/seasons/2024",
     );
+    expect(screen.getByText("2 teams · 6 playoff teams")).toBeInTheDocument();
+    expect(screen.queryByText(/Historical/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/matchup weeks/i)).not.toBeInTheDocument();
   });
 });

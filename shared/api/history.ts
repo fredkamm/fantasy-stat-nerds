@@ -43,6 +43,8 @@ export type AssembledSeasonSummary = {
   rosterCount: number | null;
   /** Present when matchupHistoryData loaded. */
   matchupWeekCount: number | null;
+  /** Sleeper settings.playoff_teams when present. */
+  playoffTeams: number | null;
   /** Present when playoffData loaded. */
   winnersBracketGames: number | null;
   losersBracketGames: number | null;

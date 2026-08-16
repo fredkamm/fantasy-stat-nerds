@@ -19,6 +19,7 @@ import {
 import { RequestMemo } from "./memo";
 import { createMemoizedSleeper } from "./memoizedClient";
 import { mapWithConcurrency } from "../sleeper/concurrency";
+import { toAssembledSeasonSummary } from "./seasonSummary";
 
 export type AssembleLeagueHistoryOptions = {
   groups?: HistoryEndpointGroup[];
@@ -97,29 +98,7 @@ export async function assembleLeagueHistory(
       partialData = true;
     }
 
-    seasons.push({
-      leagueSeasonId: league.leagueSeasonId,
-      season: league.season,
-      name: league.name,
-      status: league.status,
-      totalRosters: league.totalRosters,
-      previousLeagueSeasonId: league.previousLeagueSeasonId,
-      role: isTip ? "requested" : "historical",
-      isCurrentSeason,
-      groupsLoaded: loaded.groupsLoaded,
-      warnings: loaded.warnings,
-      memberCount: loaded.members?.length ?? null,
-      rosterCount: loaded.rosters?.length ?? null,
-      matchupWeekCount: loaded.matchupsByWeek
-        ? Object.keys(loaded.matchupsByWeek).length
-        : null,
-      winnersBracketGames: loaded.winnersBracket?.length ?? null,
-      losersBracketGames: loaded.losersBracket?.length ?? null,
-      draftCount: loaded.drafts?.length ?? null,
-      transactionRoundCount: loaded.transactionsByRound
-        ? Object.keys(loaded.transactionsByRound).length
-        : null,
-    });
+    seasons.push(toAssembledSeasonSummary({ league, loaded, isTip, isCurrentSeason }));
 
     if (loaded.members && loaded.rosters && league.season) {
       membershipInputs.push({

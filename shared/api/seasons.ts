@@ -19,16 +19,9 @@ export type SeasonListItem = {
   season: string | null;
   leagueSeasonId: string;
   name: string | null;
-  status: string | null;
   isCurrentSeason: boolean;
   leagueSize: number | null;
   playoffSize: number | null;
-  champion: SeasonManagerRef | null;
-  runnerUp: SeasonManagerRef | null;
-  winnersBracketGames: number | null;
-  losersBracketGames: number | null;
-  matchupWeekCount: number | null;
-  bracketAvailable: boolean;
 };
 
 export type PlayoffLeaderboardRow = {

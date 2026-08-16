@@ -161,34 +161,14 @@ function buildChampionRefs(
 function toListItem(
   summary: AssembledSeasonSummary,
   ctx: LeagueAnalyticsContext,
-  labelFor: LabelFn,
 ): SeasonListItem {
-  const seasonMatchups = ctx.allMatchups.filter(
-    (m) => m.leagueSeasonId === summary.leagueSeasonId,
-  );
-  const winners = ctx.winnersBracketBySeason.get(summary.leagueSeasonId);
-  const { champion, runnerUp } = buildChampionRefs(
-    seasonMatchups,
-    winners,
-    ctx.membership,
-    labelFor,
-    summary.leagueSeasonId,
-  );
-
   return {
     season: summary.season,
     leagueSeasonId: summary.leagueSeasonId,
     name: summary.name,
-    status: summary.status,
     isCurrentSeason: summary.isCurrentSeason,
     leagueSize: summary.totalRosters ?? summary.rosterCount,
     playoffSize: ctx.playoffTeamsBySeason.get(summary.leagueSeasonId) ?? null,
-    champion,
-    runnerUp,
-    winnersBracketGames: summary.winnersBracketGames,
-    losersBracketGames: summary.losersBracketGames,
-    matchupWeekCount: summary.matchupWeekCount,
-    bracketAvailable: (winners?.length ?? 0) > 0,
   };
 }
 
@@ -373,13 +353,20 @@ export async function buildSeasonDetail(
   const ctx = await assembleLeagueAnalyticsContext(client, leagueId);
   const labelFor = labelFactory(ctx.membership);
   const summary = resolveSeasonSummary(ctx, seasonParam);
-  const listItem = toListItem(summary, ctx, labelFor);
+  const listItem = toListItem(summary, ctx);
   const seasonMatchups = ctx.allMatchups.filter(
     (m) => m.leagueSeasonId === summary.leagueSeasonId,
   );
   const winners = ctx.winnersBracketBySeason.get(summary.leagueSeasonId) ?? [];
   const losers = ctx.losersBracketBySeason.get(summary.leagueSeasonId) ?? [];
   const championship = findChampionshipGame(winners);
+  const { champion, runnerUp } = buildChampionRefs(
+    seasonMatchups,
+    winners,
+    ctx.membership,
+    labelFor,
+    summary.leagueSeasonId,
+  );
   const owners = rosterOwnerMap(seasonMatchups);
 
   const managerIds = new Set<string>();
@@ -468,8 +455,8 @@ export async function buildSeasonDetail(
     },
     standings,
     playoffTeams,
-    champion: listItem.champion,
-    runnerUp: listItem.runnerUp,
+    champion,
+    runnerUp,
     bracket: {
       available: winners.length > 0 || losers.length > 0,
       winnersRounds: groupBracketRounds(winnersTable, "winners"),

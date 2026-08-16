@@ -22,6 +22,7 @@ import { createMemoizedSleeper } from "../history/memoizedClient";
 import { pairNormalizedMatchups } from "../normalize/matchup";
 import { normalizeLeague } from "../normalize";
 import { readSettingsNumber } from "../history/bounds";
+import { toAssembledSeasonSummary } from "../history/seasonSummary";
 import {
   resolveLeagueMembership,
   toMembershipDto,
@@ -32,7 +33,7 @@ import { mapWithConcurrency } from "../sleeper/concurrency";
 import type { SleeperLeague } from "../sleeper/schemas/league";
 import type { LeagueSeason } from "../../shared/domain/league";
 
-export { DEFAULT_SEASON_CONCURRENCY, DEFAULT_WEEK_CONCURRENCY };
+export { DEFAULT_WEEK_CONCURRENCY };
 
 const BASE_ANALYTICS_GROUPS: HistoryEndpointGroup[] = [
   "leagueIdentityData",
@@ -200,29 +201,7 @@ export async function assembleLeagueAnalyticsContext(
       partialData = true;
     }
 
-    seasons.push({
-      leagueSeasonId: league.leagueSeasonId,
-      season: league.season,
-      name: league.name,
-      status: league.status,
-      totalRosters: league.totalRosters,
-      previousLeagueSeasonId: league.previousLeagueSeasonId,
-      role: isTip ? "requested" : "historical",
-      isCurrentSeason,
-      groupsLoaded: loaded.groupsLoaded,
-      warnings: loaded.warnings,
-      memberCount: loaded.members?.length ?? null,
-      rosterCount: loaded.rosters?.length ?? null,
-      matchupWeekCount: loaded.matchupsByWeek
-        ? Object.keys(loaded.matchupsByWeek).length
-        : null,
-      winnersBracketGames: loaded.winnersBracket?.length ?? null,
-      losersBracketGames: loaded.losersBracket?.length ?? null,
-      draftCount: loaded.drafts?.length ?? null,
-      transactionRoundCount: loaded.transactionsByRound
-        ? Object.keys(loaded.transactionsByRound).length
-        : null,
-    });
+    seasons.push(toAssembledSeasonSummary({ league, loaded, isTip, isCurrentSeason }));
 
     if (loaded.members && loaded.rosters) {
       membershipInputs.push({
@@ -431,25 +410,7 @@ export async function assembleLeagueDraftContext(
       partialData = true;
     }
 
-    seasons.push({
-      leagueSeasonId: league.leagueSeasonId,
-      season: league.season,
-      name: league.name,
-      status: league.status,
-      totalRosters: league.totalRosters,
-      previousLeagueSeasonId: league.previousLeagueSeasonId,
-      role: isTip ? "requested" : "historical",
-      isCurrentSeason,
-      groupsLoaded: loaded.groupsLoaded,
-      warnings: loaded.warnings,
-      memberCount: loaded.members?.length ?? null,
-      rosterCount: loaded.rosters?.length ?? null,
-      matchupWeekCount: null,
-      winnersBracketGames: null,
-      losersBracketGames: null,
-      draftCount: loaded.drafts?.length ?? null,
-      transactionRoundCount: null,
-    });
+    seasons.push(toAssembledSeasonSummary({ league, loaded, isTip, isCurrentSeason }));
 
     if (loaded.members && loaded.rosters) {
       membershipInputs.push({
