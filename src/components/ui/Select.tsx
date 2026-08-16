@@ -1,37 +1,245 @@
-import type { SelectHTMLAttributes } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../../lib/cn";
 
-type SelectOption = {
+export type SelectOption = {
   value: string;
   label: string;
+  /** Consecutive options with a different group render a labeled divider. */
+  group?: string;
 };
 
-type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
+type SelectProps = {
   label: string;
   options: SelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+  id?: string;
+  className?: string;
+  disabled?: boolean;
 };
 
-export function Select({ label, options, id, className, ...props }: SelectProps) {
-  const selectId = id ?? props.name ?? label.replace(/\s+/g, "-").toLowerCase();
+export function Select({
+  label,
+  options,
+  value,
+  onChange,
+  id,
+  className,
+  disabled,
+}: SelectProps) {
+  const generatedId = useId();
+  const selectId = id ?? generatedId;
+  const listId = `${selectId}-list`;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [highlight, setHighlight] = useState<number | null>(null);
+
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  const activeIndex = highlight ?? selectedIndex;
+  const selected = options[selectedIndex] ?? options[0];
+  const activeOption = options[activeIndex];
+
+  useEffect(() => {
+    if (!open) return;
+
+    function onPointerDown(event: PointerEvent) {
+      if (rootRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
+      setHighlight(null);
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        setHighlight(null);
+      }
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    setHighlight(null);
+  }
+
+  function choose(next: string) {
+    onChange(next);
+    close();
+  }
+
+  function moveActive(delta: number) {
+    setHighlight((current) => {
+      const from = current ?? selectedIndex;
+      return Math.min(options.length - 1, Math.max(0, from + delta));
+    });
+  }
+
+  function toggleOpen() {
+    if (disabled) return;
+    setOpen((isOpen) => {
+      if (isOpen) setHighlight(null);
+      return !isOpen;
+    });
+  }
+
+  function onTriggerKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (disabled) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (!open) setOpen(true);
+      else moveActive(1);
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!open) setOpen(true);
+      else moveActive(-1);
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+      const option = options[activeIndex];
+      if (option) choose(option.value);
+      return;
+    }
+    if (!open) return;
+    if (event.key === "Home") {
+      event.preventDefault();
+      setHighlight(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setHighlight(options.length - 1);
+    }
+  }
+
+  function onListKeyDown(event: ReactKeyboardEvent<HTMLUListElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveActive(1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveActive(-1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setHighlight(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setHighlight(options.length - 1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      const option = options[activeIndex];
+      if (option) choose(option.value);
+    }
+  }
 
   return (
-    <label className="flex w-full flex-col gap-1.5 text-sm" htmlFor={selectId}>
-      <span className="font-medium text-(--text-primary)">{label}</span>
-      <select
+    <div ref={rootRef} className={cn("relative flex w-full flex-col gap-1.5 text-sm", className)}>
+      <span id={`${selectId}-label`} className="font-medium text-(--text-primary)">
+        {label}
+      </span>
+      <button
         id={selectId}
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-labelledby={`${selectId}-label`}
+        aria-activedescendant={open && activeOption ? `${selectId}-opt-${activeOption.value}` : undefined}
         className={cn(
-          "min-h-touch w-full rounded-md border border-(--border) bg-(--surface) px-3",
-          "text-(--text-primary)",
-          className,
+          "flex min-h-touch w-full items-center justify-between gap-3 rounded-lg border border-(--border)",
+          "bg-(--surface) px-3.5 text-left text-sm font-medium text-(--text-primary) shadow-soft",
+          "transition hover:border-(--accent) hover:bg-(--surface-elevated)",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)",
+          open && "border-(--accent) bg-(--surface-elevated)",
+          disabled && "cursor-not-allowed opacity-60",
         )}
-        {...props}
+        onClick={toggleOpen}
+        onKeyDown={onTriggerKeyDown}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        <span className="min-w-0 truncate">{selected?.label ?? "Select"}</span>
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-4 shrink-0 text-(--text-secondary) transition-transform",
+            open && "rotate-180 text-(--accent)",
+          )}
+        />
+      </button>
+
+      {open ? (
+        <ul
+          id={listId}
+          role="listbox"
+          tabIndex={-1}
+          aria-labelledby={`${selectId}-label`}
+          className={cn(
+            "absolute top-full z-30 mt-2 max-h-72 w-full overflow-y-auto rounded-lg border border-(--border)",
+            "bg-(--surface) p-1 shadow-soft",
+          )}
+          onKeyDown={onListKeyDown}
+        >
+          {options.map((option, index) => {
+            const isSelected = option.value === value;
+            const isActive = index === activeIndex;
+            const prevGroup = options[index - 1]?.group;
+            const showGroup = Boolean(option.group) && option.group !== prevGroup;
+            return (
+              <li key={option.value} role="presentation">
+                {showGroup ? (
+                  <div
+                    className={cn(
+                      "mx-2 mb-1 px-1 pt-2 text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase",
+                      index > 0 && "mt-1 border-t border-(--border) pt-2.5",
+                    )}
+                  >
+                    {option.group}
+                  </div>
+                ) : null}
+                <div
+                  id={`${selectId}-opt-${option.value}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  className={cn(
+                    "flex min-h-touch cursor-pointer items-center justify-between gap-3 rounded-md px-3 text-sm",
+                    isSelected
+                      ? "bg-(--accent-soft) font-medium text-(--accent)"
+                      : "text-(--text-primary)",
+                    isActive && !isSelected && "bg-(--surface-elevated)",
+                  )}
+                  onMouseEnter={() => setHighlight(index)}
+                  onClick={() => choose(option.value)}
+                >
+                  <span className="min-w-0 truncate">{option.label}</span>
+                  {isSelected ? <Check aria-hidden className="size-4 shrink-0" /> : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
   );
 }

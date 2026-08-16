@@ -39,6 +39,23 @@ describe("LeagueNav", () => {
     expect(screen.queryByRole("button", { name: "Overview" })).not.toBeInTheDocument();
   });
 
+  it("outlines Leaguemates on a manager profile without the full selected fill", () => {
+    mockOverflow(false);
+    renderNav("/leagues/100/managers/mike");
+
+    const leaguemates = screen.getByRole("link", { name: "Leaguemates" });
+    expect(leaguemates.className).toContain("ring-inset");
+    expect(leaguemates.className).not.toContain("shadow-glow");
+  });
+
+  it("labels the compact trigger Leaguemates on a manager profile", () => {
+    mockOverflow(true);
+    renderNav("/leagues/100/managers/mike");
+
+    expect(screen.getByRole("button", { name: "Leaguemates" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Go to" })).not.toBeInTheDocument();
+  });
+
   it("collapses into a dropdown when the tab row overflows", async () => {
     const user = userEvent.setup();
     mockOverflow(true);

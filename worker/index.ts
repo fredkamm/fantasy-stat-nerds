@@ -7,7 +7,7 @@ import {
 } from "./routes/discovery";
 import { handleLeagueHistory } from "./routes/history";
 import { handleLeagueOverview } from "./routes/overview";
-import { handleH2hBoard, handleH2hCompare, handleH2hSeries } from "./routes/h2h";
+import { handleH2hBoard, handleH2hSeries } from "./routes/h2h";
 import { handleManagerProfile } from "./routes/managerProfile";
 import {
   handleMatchupDetail,
@@ -81,14 +81,6 @@ export default {
         return new Response("Method Not Allowed", { status: 405 });
       }
       return handleLeagueOverview(request, decodeURIComponent(leagueOverview[1] ?? ""));
-    }
-
-    const h2hCompare = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/compare$/);
-    if (h2hCompare) {
-      if (request.method !== "GET") {
-        return new Response("Method Not Allowed", { status: 405 });
-      }
-      return handleH2hCompare(decodeURIComponent(h2hCompare[1] ?? ""), url.searchParams);
     }
 
     const h2hBoard = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/board$/);

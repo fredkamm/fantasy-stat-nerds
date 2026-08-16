@@ -3,17 +3,14 @@ import type {
   DirectoryManagerCard,
   FinishLeaderboardEntry,
   LeagueOverviewResponse,
-  RivalryPreview,
   WinsLeaderboardEntry,
 } from "../../shared/api/overview";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
 import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import {
-  computeAllHeadToHeads,
   computeLeagueManagerSheets,
   computeManagerSeasonStats,
   leagueMedianEnabled as medianFlagOn,
-  seriesRecord,
 } from "../analytics";
 import { includeInMemberDirectory } from "../../shared/domain/membership";
 import { emptyRecord } from "../../shared/domain/stats";
@@ -75,26 +72,6 @@ export async function buildLeagueOverview(
         ),
         ...labelFor(managerId),
       }));
-
-  const rivalries: RivalryPreview[] = computeAllHeadToHeads(allMatchups)
-    .map((r) => ({ r, rec: seriesRecord(r, "regular") }))
-    .filter(({ rec }) => rec.games >= 2)
-    .sort(
-      (a, b) =>
-        b.rec.games - a.rec.games ||
-        b.rec.winsForA + b.rec.winsForB - (a.rec.winsForA + a.rec.winsForB),
-    )
-    .slice(0, 5)
-    .map(({ r, rec }) => ({
-      managerAId: r.managerAId,
-      managerBId: r.managerBId,
-      displayNameA: labelFor(r.managerAId).displayName,
-      displayNameB: labelFor(r.managerBId).displayName,
-      games: rec.games,
-      winsForA: rec.winsForA,
-      winsForB: rec.winsForB,
-      ties: rec.ties,
-    }));
 
   const latestChampion = findLatestFinish(
     ctx.chronologicalLeagueSeasonIds,
@@ -202,7 +179,6 @@ export async function buildLeagueOverview(
       ),
     },
     leagueMedianEnabled,
-    topRivalries: rivalries,
     seasonTimeline: [...ctx.seasons].reverse(),
     managers,
     franchises: membership?.franchises ?? [],

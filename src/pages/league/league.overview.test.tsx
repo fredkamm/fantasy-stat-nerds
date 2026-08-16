@@ -123,18 +123,6 @@ const overviewPayload = {
     ],
   },
   leagueMedianEnabled: false,
-  topRivalries: [
-    {
-      managerAId: "mike",
-      managerBId: "tony",
-      displayNameA: "Mike",
-      displayNameB: "Tony",
-      games: 4,
-      winsForA: 3,
-      winsForB: 1,
-      ties: 0,
-    },
-  ],
   seasonTimeline: [
     {
       leagueSeasonId: "100",

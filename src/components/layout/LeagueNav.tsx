@@ -11,6 +11,7 @@ import {
 import {
   getLeagueNavLinks,
   isLeagueNavPathActive,
+  isLeagueNavPathRelated,
   leagueNavHref,
   type LeagueNavLink,
 } from "./leagueNavLinks";
@@ -24,9 +25,11 @@ export function LeagueNav({ leagueId }: LeagueNavProps) {
   const links = getLeagueNavLinks();
   const location = useLocation();
   const { containerRef, measureRef, compact } = useFitsInContainer();
-  const current = links.find((link) =>
-    isLeagueNavPathActive(location.pathname, leagueNavHref(base, link), link.end),
-  );
+  const current =
+    links.find((link) =>
+      isLeagueNavPathActive(location.pathname, leagueNavHref(base, link), link.end),
+    ) ??
+    links.find((link) => isLeagueNavPathRelated(location.pathname, base, link));
 
   return (
     <nav
@@ -48,23 +51,33 @@ export function LeagueNav({ leagueId }: LeagueNavProps) {
 
       {compact ? (
         <LeagueNavDropdown
+          key={location.pathname}
           base={base}
           links={links}
+          pathname={location.pathname}
           currentLabel={current?.label ?? "Go to"}
+          currentRelated={
+            current != null && isLeagueNavPathRelated(location.pathname, base, current)
+          }
         />
       ) : (
         <ul className={segmentedTabListClassName}>
-          {links.map((link) => (
-            <li key={link.to} className="shrink-0">
-              <NavLink
-                to={leagueNavHref(base, link)}
-                end={link.end}
-                className={({ isActive }) => segmentedTabTriggerClassName(isActive)}
-              >
-                {link.label}
-              </NavLink>
-            </li>
-          ))}
+          {links.map((link) => {
+            const href = leagueNavHref(base, link);
+            const selected = isLeagueNavPathActive(location.pathname, href, link.end);
+            const related = isLeagueNavPathRelated(location.pathname, base, link);
+            return (
+              <li key={link.to} className="shrink-0">
+                <NavLink
+                  to={href}
+                  end={link.end}
+                  className={segmentedTabTriggerClassName(selected, related)}
+                >
+                  {link.label}
+                </NavLink>
+              </li>
+            );
+          })}
         </ul>
       )}
     </nav>
@@ -74,21 +87,20 @@ export function LeagueNav({ leagueId }: LeagueNavProps) {
 function LeagueNavDropdown({
   base,
   links,
+  pathname,
   currentLabel,
+  currentRelated,
 }: {
   base: string;
   links: LeagueNavLink[];
+  pathname: string;
   currentLabel: string;
+  currentRelated: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const triggerId = useId();
-  const location = useLocation();
-
-  useEffect(() => {
-    setOpen(false);
-  }, [location.pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -120,7 +132,10 @@ function LeagueNavDropdown({
           aria-haspopup="menu"
           aria-controls={menuId}
           onClick={() => setOpen((value) => !value)}
-          className={cn(segmentedTabTriggerClassName(true), "w-full justify-between gap-3 px-4")}
+          className={cn(
+            segmentedTabTriggerClassName(!currentRelated, currentRelated),
+            "w-full justify-between gap-3 px-4",
+          )}
         >
           {currentLabel}
           <ChevronDown
@@ -137,21 +152,27 @@ function LeagueNavDropdown({
           aria-labelledby={triggerId}
           className={cn(segmentedTabStackClassName, "shadow-soft absolute z-20 mt-2")}
         >
-          {links.map((link) => (
-            <li key={link.to} role="none">
-              <NavLink
-                to={leagueNavHref(base, link)}
-                end={link.end}
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  cn(segmentedTabTriggerClassName(isActive), "w-full justify-start px-4")
-                }
-              >
-                {link.label}
-              </NavLink>
-            </li>
-          ))}
+          {links.map((link) => {
+            const href = leagueNavHref(base, link);
+            const selected = isLeagueNavPathActive(pathname, href, link.end);
+            const related = isLeagueNavPathRelated(pathname, base, link);
+            return (
+              <li key={link.to} role="none">
+                <NavLink
+                  to={href}
+                  end={link.end}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    segmentedTabTriggerClassName(selected, related),
+                    "w-full justify-start px-4",
+                  )}
+                >
+                  {link.label}
+                </NavLink>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>

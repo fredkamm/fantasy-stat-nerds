@@ -1,7 +1,6 @@
 import type {
   H2hBoardResponse,
   H2hBoardSort,
-  H2hCompareResponse,
   H2hSeriesResponse,
 } from "../../../shared/api/h2h";
 import type { PublicApiError } from "../../../shared/api/discovery";
@@ -55,12 +54,6 @@ function isBoard(value: unknown): value is H2hBoardResponse {
   return Array.isArray(record.rows) && typeof record.focus === "object";
 }
 
-function isCompare(value: unknown): value is H2hCompareResponse {
-  if (typeof value !== "object" || value === null) return false;
-  const record = value as Record<string, unknown>;
-  return Array.isArray(record.managers);
-}
-
 export async function fetchH2hSeries(
   leagueId: string,
   managerA: string,
@@ -83,15 +76,4 @@ export async function fetchH2hBoard(
     `/api/leagues/${encodeURIComponent(leagueId)}/h2h/board?${params}`,
   );
   return parseJson(response, isBoard);
-}
-
-export async function fetchH2hCompare(
-  leagueId: string,
-  managerIds: string[],
-): Promise<H2hCompareResponse> {
-  const params = new URLSearchParams({ managers: managerIds.join(",") });
-  const response = await fetch(
-    `/api/leagues/${encodeURIComponent(leagueId)}/h2h/compare?${params}`,
-  );
-  return parseJson(response, isCompare);
 }

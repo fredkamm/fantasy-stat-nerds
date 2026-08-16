@@ -13,11 +13,16 @@ export const segmentedTabStackClassName = `flex w-full flex-col ${segmentedTabCh
 export const segmentedTabBarClassName = `flex w-full ${segmentedTabChromeClassName}`;
 
 /** Shared trigger styles — keep Tabs and LeagueNav visually in sync. */
-export function segmentedTabTriggerClassName(selected: boolean): string {
+export function segmentedTabTriggerClassName(
+  selected: boolean,
+  related = false,
+): string {
   return cn(
     "min-h-touch inline-flex shrink-0 items-center rounded-md px-5 text-sm font-semibold tracking-wide transition",
     selected
       ? "shadow-glow bg-(--accent) text-(--accent-contrast)"
-      : "text-(--text-secondary) hover:bg-(--surface-elevated) hover:text-(--text-primary)",
+      : related
+        ? "ring-1 ring-inset ring-(--accent) text-(--accent)"
+        : "text-(--text-secondary) hover:bg-(--surface-elevated) hover:text-(--text-primary)",
   );
 }

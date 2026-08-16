@@ -30,3 +30,15 @@ export function isLeagueNavPathActive(
   if (end) return path === target;
   return path === target || path.startsWith(`${target}/`);
 }
+
+/** Manager profiles sit next to /members, not under it — outline Leaguemates only. */
+export function isLeagueNavPathRelated(
+  pathname: string,
+  base: string,
+  link: LeagueNavLink,
+): boolean {
+  if (link.to !== "members") return false;
+  const path = pathname.replace(/\/$/, "") || "/";
+  const prefix = `${base.replace(/\/$/, "")}/managers/`;
+  return path.startsWith(prefix);
+}

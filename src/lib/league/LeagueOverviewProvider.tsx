@@ -9,6 +9,21 @@ import {
   type LeagueOverviewContextValue,
 } from "./leagueOverviewContextObject";
 
+function snapshot(leagueId: string): {
+  leagueId: string;
+  overview: LeagueOverviewContextValue["overview"];
+  error: string | null;
+  loading: boolean;
+} {
+  const overview = peekLeagueOverview(leagueId);
+  return {
+    leagueId,
+    overview,
+    error: null,
+    loading: overview == null,
+  };
+}
+
 export function LeagueOverviewProvider({
   leagueId,
   children,
@@ -16,48 +31,54 @@ export function LeagueOverviewProvider({
   leagueId: string;
   children: ReactNode;
 }) {
-  const [overview, setOverview] = useState<LeagueOverviewContextValue["overview"]>(
-    () => peekLeagueOverview(leagueId),
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(() => peekLeagueOverview(leagueId) == null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [data, setData] = useState(() => snapshot(leagueId));
+
+  if (data.leagueId !== leagueId) {
+    setData(snapshot(leagueId));
+    setReloadKey(0);
+  }
 
   useEffect(() => {
     let cancelled = false;
     const force = reloadKey > 0;
-    const cached = force ? null : peekLeagueOverview(leagueId);
-
-    if (cached) {
-      setOverview(cached);
-      setError(null);
-      setLoading(false);
-      return;
-    }
+    if (!leagueId) return;
+    if (!force && peekLeagueOverview(leagueId)) return;
 
     async function load() {
       if (!force) {
-        setOverview(null);
-        setLoading(true);
+        setData({
+          leagueId,
+          overview: null,
+          error: null,
+          loading: true,
+        });
       }
-      setError(null);
       try {
         const result = await fetchLeagueOverview(leagueId, { force });
-        if (!cancelled) setOverview(result);
+        if (!cancelled) {
+          setData({
+            leagueId,
+            overview: result,
+            error: null,
+            loading: false,
+          });
+        }
       } catch (err) {
         if (cancelled) return;
-        setError(
-          err instanceof OverviewApiError
-            ? err.message
-            : "Could not assemble league overview.",
-        );
-        if (!force) setOverview(null);
-      } finally {
-        if (!cancelled) setLoading(false);
+        setData((current) => ({
+          ...current,
+          leagueId,
+          error:
+            err instanceof OverviewApiError
+              ? err.message
+              : "Could not assemble league overview.",
+          overview: force ? current.overview : null,
+          loading: false,
+        }));
       }
     }
 
-    if (!leagueId) return;
     void load();
     return () => {
       cancelled = true;
@@ -65,9 +86,9 @@ export function LeagueOverviewProvider({
   }, [leagueId, reloadKey]);
 
   const value: LeagueOverviewContextValue = {
-    overview,
-    error,
-    loading,
+    overview: data.overview,
+    error: data.error,
+    loading: data.loading,
     reload: () => setReloadKey((value) => value + 1),
   };
 

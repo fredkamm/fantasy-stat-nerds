@@ -106,7 +106,6 @@ export type LeagueOverviewResponse = {
   };
   /** True when any connected season has Sleeper league_average_match enabled. */
   leagueMedianEnabled: boolean;
-  topRivalries: RivalryPreview[];
   seasonTimeline: AssembledSeasonSummary[];
   managers: DirectoryManagerCard[];
   franchises: ResolvedFranchiseDto[];

@@ -1,34 +1,40 @@
 import { useEffect, useState } from "react";
+import { CalendarDays, Flame, Scale } from "lucide-react";
 import { Link } from "react-router";
-import type { H2hSeriesResponse } from "../../../shared/api/h2h";
+import type { DirectoryManagerCard } from "../../../shared/api/overview";
+import type { H2hManagerOption, H2hMeetingDto, H2hSeriesResponse } from "../../../shared/api/h2h";
 import { fetchH2hSeries, H2hApiError } from "../../lib/api/h2h";
+import { countLabel } from "../../lib/format/count";
 import { managerLabel } from "../../lib/format/managerLabel";
 import { formatPct, formatRecord } from "../../lib/format/record";
 import { Badge } from "../ui/Badge";
+import { CollapsibleCard } from "../ui/CollapsibleCard";
+import { EmptyState } from "../ui/EmptyState";
 import { ErrorState } from "../ui/ErrorState";
 import { LoadingState } from "../ui/LoadingState";
-import { StatCard } from "../ui/StatCard";
+import { Pagination } from "../ui/Pagination";
+import { H2hVersusHero, type H2hVersusSide } from "./H2hVersusHero";
+import { ManagerStatRail } from "./ManagerStatRail";
 
-function meetingLine(
-  meeting: NonNullable<H2hSeriesResponse["series"]["closestGame"]>,
-  nameA: string,
-  nameB: string,
-): string {
-  return `${meeting.season ?? "?"} W${meeting.week}: ${nameA} ${meeting.managerAScore.toFixed(1)} – ${meeting.managerBScore.toFixed(1)} ${nameB}`;
-}
+type CardId = "meetings" | "notables" | "score";
+
+const MEETINGS_PAGE_SIZE = 15;
 
 export function H2hSeriesPanel({
   leagueId,
   managerA,
   managerB,
+  cards,
 }: {
   leagueId: string;
   managerA: string;
   managerB: string;
+  cards: Map<string, DirectoryManagerCard>;
 }) {
   const [data, setData] = useState<H2hSeriesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [openCard, setOpenCard] = useState<CardId | null>("meetings");
 
   useEffect(() => {
     let cancelled = false;
@@ -72,145 +78,369 @@ export function H2hSeriesPanel({
       ? (data.regularSeason.record.wins + 0.5 * data.regularSeason.record.ties) / h2hDecided
       : null;
 
+  function toggle(id: CardId) {
+    setOpenCard((current) => (current === id ? null : id));
+  }
+
+  const latest = data.series.mostRecent;
+  const meetingsPreview = latest
+    ? `${latest.season ?? "?"} · W${latest.week}`
+    : "No meetings yet.";
+
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-display text-xl font-semibold">
-          {nameA} vs {nameB}
-        </h3>
-        <Badge tone={data.rivalry.qualifies ? "accent" : "neutral"}>{data.rivalry.label}</Badge>
-        <Badge>Score {data.rivalry.weightedScore.toFixed(2)}</Badge>
-      </div>
+      <H2hVersusHero
+        managerA={toVersusSide(data.managerA, cards.get(data.managerA.managerId))}
+        managerB={toVersusSide(data.managerB, cards.get(data.managerB.managerId))}
+        winsForA={data.overall.winsForA}
+        winsForB={data.overall.winsForB}
+        ties={data.overall.ties}
+        rivalry={data.rivalry}
+      />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="H2H"
-          value={formatRecord(
-            data.regularSeason.record.wins,
-            data.regularSeason.record.losses,
-            data.regularSeason.record.ties,
-          )}
-          detail={`${data.regularSeason.meetings} regular-season meetings · ${formatPct(h2hWinPct)} for ${nameA}`}
-        />
-        <StatCard
-          label="H2H points"
-          value={h2hPointDiff.toFixed(1)}
-          detail={`${h2hPointsA.toFixed(1)} – ${h2hPointsB.toFixed(1)}`}
-        />
-        <StatCard
-          label="Playoffs"
-          value={formatRecord(
-            data.playoffs.record.wins,
-            data.playoffs.record.losses,
-            data.playoffs.record.ties,
-          )}
-          detail={`${data.playoffs.meetings} meetings · ${data.playoffs.championshipMeetings} championship`}
-        />
-        <StatCard
-          label="All meetings"
-          value={formatRecord(data.overall.winsForA, data.overall.winsForB, data.overall.ties)}
-          detail={`${data.overall.meetings} including playoffs and consolation`}
-        />
-      </div>
+      <ManagerStatRail
+        items={[
+          {
+            label: "H2H",
+            value: formatRecord(data.regularSeason.record),
+          },
+          { label: "Win%", value: formatPct(h2hWinPct) },
+          {
+            label: "Points",
+            value: `${h2hPointDiff > 0 ? "+" : ""}${h2hPointDiff.toFixed(1)}`,
+          },
+          {
+            label: "Playoffs",
+            value: formatRecord(data.playoffs.record),
+          },
+          { label: "Streak", value: data.series.currentStreakForA ?? "—" },
+        ]}
+      />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard label="H2H streak" value={data.series.currentStreakForA ?? "—"} />
-        <StatCard
-          label="Longest win streaks"
-          value={`${nameA} ${data.series.longestWinStreakForA}`}
-          detail={`${nameB} ${data.series.longestWinStreakForB}`}
-        />
-        <StatCard
-          label="Most recent"
-          value={
-            data.series.mostRecent
-              ? `W${data.series.mostRecent.week} ${data.series.mostRecent.season ?? ""}`
-              : "—"
-          }
-        />
-      </div>
-
-      <div className="space-y-2 rounded-md border border-(--border) bg-(--surface) p-4 text-sm">
-        <h4 className="font-semibold">Why this classification</h4>
-        <ul className="list-disc space-y-1 pl-5 text-(--text-secondary)">
-          {data.rivalry.reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="space-y-2 text-sm">
-        <h4 className="font-semibold">Series notables</h4>
-        <ul className="space-y-1 text-(--text-secondary)">
-          {data.series.closestGame ? (
-            <li>
-              Closest:{" "}
-              <Link className="font-medium" to={data.series.closestGame.evidencePath}>
-                {meetingLine(data.series.closestGame, nameA, nameB)}
-              </Link>
-            </li>
-          ) : null}
-          {data.series.biggestWinForA ? (
-            <li>
-              Biggest {nameA} win:{" "}
-              <Link className="font-medium" to={data.series.biggestWinForA.evidencePath}>
-                {meetingLine(data.series.biggestWinForA, nameA, nameB)}
-              </Link>
-            </li>
-          ) : null}
-          {data.series.biggestWinForB ? (
-            <li>
-              Biggest {nameB} win:{" "}
-              <Link className="font-medium" to={data.series.biggestWinForB.evidencePath}>
-                {meetingLine(data.series.biggestWinForB, nameA, nameB)}
-              </Link>
-            </li>
-          ) : null}
-          {data.series.highestCombined ? (
-            <li>
-              Highest combined:{" "}
-              <Link className="font-medium" to={data.series.highestCombined.evidencePath}>
-                {meetingLine(data.series.highestCombined, nameA, nameB)}
-              </Link>
-            </li>
-          ) : null}
-        </ul>
-      </div>
-
-      <div className="space-y-2">
-        <h4 className="font-semibold">Chronological meetings</h4>
-        {data.meetings.length === 0 ? (
-          <p className="text-sm text-(--text-secondary)">No meetings yet.</p>
-        ) : (
-          <ol className="space-y-2">
-            {data.meetings.map((meeting) => (
-              <li
-                key={`${meeting.leagueSeasonId}-${meeting.week}-${meeting.managerAScore}`}
-                className="rounded-md border border-(--border) bg-(--surface) px-3 py-2 text-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link to={meeting.evidencePath} className="font-medium">
-                    {meeting.season ?? "?"} · Week {meeting.week}
-                  </Link>
-                  <div className="flex flex-wrap gap-1">
-                    <Badge>{meeting.stage}</Badge>
-                    {meeting.isChampionshipMeeting ? (
-                      <Badge tone="accent">Championship</Badge>
-                    ) : null}
-                    {meeting.isEliminationMeeting && !meeting.isChampionshipMeeting ? (
-                      <Badge tone="warning">Playoff</Badge>
-                    ) : null}
-                  </div>
-                </div>
-                <p className="text-(--text-secondary)">
-                  {nameA} {meeting.managerAScore.toFixed(1)} – {meeting.managerBScore.toFixed(1)}{" "}
-                  {nameB} · {meeting.outcomeForA}
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
+      <div className="flex flex-col gap-2">
+        <CollapsibleCard
+          id="meetings"
+          title="All meetings"
+          icon={CalendarDays}
+          iconTone="accent"
+          open={openCard === "meetings"}
+          onToggle={() => toggle("meetings")}
+          preview={meetingsPreview}
+          subtitle={countLabel(data.meetings.length, "game")}
+        >
+          <MeetingsCard
+            key={`${data.managerA.managerId}-${data.managerB.managerId}`}
+            meetings={data.meetings}
+            nameA={nameA}
+            nameB={nameB}
+          />
+        </CollapsibleCard>
+        <CollapsibleCard
+          id="notables"
+          title="Notable games"
+          icon={Flame}
+          iconTone="warning"
+          open={openCard === "notables"}
+          onToggle={() => toggle("notables")}
+          preview={notablePreview(data, nameA, nameB)}
+        >
+          <NotablesCard data={data} nameA={nameA} nameB={nameB} />
+        </CollapsibleCard>
+        <CollapsibleCard
+          id="score"
+          title="Rivalry score"
+          icon={Scale}
+          iconTone="info"
+          open={openCard === "score"}
+          onToggle={() => toggle("score")}
+          preview={data.rivalry.label}
+          subtitle="How this series is classified"
+        >
+          <RivalryScoreCard rivalry={data.rivalry} />
+        </CollapsibleCard>
       </div>
     </section>
   );
+}
+
+function MeetingsCard({
+  meetings,
+  nameA,
+  nameB,
+}: {
+  meetings: H2hMeetingDto[];
+  nameA: string;
+  nameB: string;
+}) {
+  const [page, setPage] = useState(1);
+  const ordered = [...meetings].toReversed();
+  const pageCount = Math.max(1, Math.ceil(ordered.length / MEETINGS_PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const start = (safePage - 1) * MEETINGS_PAGE_SIZE;
+  const slice = ordered.slice(start, start + MEETINGS_PAGE_SIZE);
+
+  if (ordered.length === 0) {
+    return (
+      <div className="pt-4">
+        <EmptyState title="No meetings yet" description="These managers have not played each other." />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 pt-2">
+      <ul className="divide-y divide-(--border) sm:hidden">
+        {slice.map((meeting) => (
+          <li key={meetingKey(meeting)}>
+            <MeetingCard meeting={meeting} nameA={nameA} nameB={nameB} />
+          </li>
+        ))}
+      </ul>
+      <table className="hidden w-full table-fixed border-collapse text-left sm:table">
+        <caption className="sr-only">Meetings</caption>
+        <thead>
+          <tr className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+            <th className="pb-1 font-semibold" scope="col">
+              When
+            </th>
+            <th className="pb-1 font-semibold" scope="col">
+              Score
+            </th>
+            <th className="pb-1 font-semibold" scope="col">
+              Result
+            </th>
+            <th className="pb-1 text-right font-semibold" scope="col">
+              Stage
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {slice.map((meeting) => (
+            <MeetingTableRow
+              key={meetingKey(meeting)}
+              meeting={meeting}
+              nameA={nameA}
+              nameB={nameB}
+            />
+          ))}
+        </tbody>
+      </table>
+      <Pagination
+        page={safePage}
+        pageCount={pageCount}
+        onPageChange={setPage}
+        label="Meeting pages"
+        summary={
+          ordered.length > MEETINGS_PAGE_SIZE
+            ? `${start + 1}–${Math.min(start + MEETINGS_PAGE_SIZE, ordered.length)} of ${ordered.length} games`
+            : undefined
+        }
+      />
+    </div>
+  );
+}
+
+function MeetingCard({
+  meeting,
+  nameA,
+  nameB,
+}: {
+  meeting: H2hMeetingDto;
+  nameA: string;
+  nameB: string;
+}) {
+  return (
+    <Link
+      to={meeting.evidencePath}
+      className="-mx-4 grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 hover:bg-(--surface-elevated)"
+    >
+      <div className="min-w-0">
+        <p className="font-display text-lg font-semibold tabular-nums text-(--text-primary)">
+          {meeting.season ?? "?"} · W{meeting.week}
+        </p>
+        <p className="truncate text-xs text-(--text-secondary)">
+          {nameA} {meeting.managerAScore.toFixed(1)} – {meeting.managerBScore.toFixed(1)} {nameB}
+        </p>
+      </div>
+      <div className="justify-self-end">
+        <MeetingBadges meeting={meeting} />
+      </div>
+      <p className={outcomeClass(meeting.outcomeForA)}>
+        {outcomeLabel(meeting.outcomeForA, nameA)}
+      </p>
+    </Link>
+  );
+}
+
+function MeetingTableRow({
+  meeting,
+  nameA,
+  nameB,
+}: {
+  meeting: H2hMeetingDto;
+  nameA: string;
+  nameB: string;
+}) {
+  return (
+    <tr className="relative border-t border-(--border) hover:bg-(--surface-elevated)">
+      <th className="py-3 pr-3 align-middle font-normal" scope="row">
+        <Link to={meeting.evidencePath} className="after:absolute after:inset-0">
+          <p className="font-display font-semibold tabular-nums text-(--text-primary)">
+            {meeting.season ?? "?"} · W{meeting.week}
+          </p>
+        </Link>
+      </th>
+      <td className="py-3 pr-3 align-middle font-mono text-sm font-semibold tabular-nums text-(--text-primary)">
+        {meeting.managerAScore.toFixed(1)} – {meeting.managerBScore.toFixed(1)}
+        <span className="mt-0.5 block text-xs font-normal text-(--text-secondary)">
+          {nameA} vs {nameB}
+        </span>
+      </td>
+      <td className={`py-3 pr-3 align-middle text-sm font-semibold ${outcomeClass(meeting.outcomeForA)}`}>
+        {outcomeLabel(meeting.outcomeForA, nameA)}
+      </td>
+      <td className="py-3 align-middle text-right">
+        <MeetingBadges meeting={meeting} />
+      </td>
+    </tr>
+  );
+}
+
+function MeetingBadges({ meeting }: { meeting: H2hMeetingDto }) {
+  return (
+    <div className="flex flex-wrap justify-end gap-1">
+      <Badge>{meeting.stage}</Badge>
+      {meeting.isChampionshipMeeting ? <Badge tone="accent">Championship</Badge> : null}
+      {meeting.isEliminationMeeting && !meeting.isChampionshipMeeting ? (
+        <Badge tone="warning">Playoff</Badge>
+      ) : null}
+    </div>
+  );
+}
+
+function NotablesCard({
+  data,
+  nameA,
+  nameB,
+}: {
+  data: H2hSeriesResponse;
+  nameA: string;
+  nameB: string;
+}) {
+  const rows: Array<{ label: string; meeting: H2hMeetingDto }> = [];
+  if (data.series.closestGame) {
+    rows.push({ label: "Closest", meeting: data.series.closestGame });
+  }
+  if (data.series.biggestWinForA) {
+    rows.push({ label: `Biggest ${nameA} win`, meeting: data.series.biggestWinForA });
+  }
+  if (data.series.biggestWinForB) {
+    rows.push({ label: `Biggest ${nameB} win`, meeting: data.series.biggestWinForB });
+  }
+  if (data.series.highestCombined) {
+    rows.push({ label: "Highest combined", meeting: data.series.highestCombined });
+  }
+
+  if (rows.length === 0) {
+    return (
+      <div className="pt-4">
+        <EmptyState
+          title="No notable games"
+          description="Need scored meetings before closest and blowout games show up."
+        />
+      </div>
+    );
+  }
+
+  return (
+    <ul className="divide-y divide-(--border) pt-2">
+      {rows.map((row) => (
+        <li key={`${row.label}-${meetingKey(row.meeting)}`}>
+          <Link
+            to={row.meeting.evidencePath}
+            className="-mx-4 flex items-center justify-between gap-3 px-4 py-3 hover:bg-(--surface-elevated) sm:-mx-5 sm:px-5"
+          >
+            <div className="min-w-0">
+              <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+                {row.label}
+              </p>
+              <p className="mt-1 font-medium text-(--text-primary)">
+                {row.meeting.season ?? "?"} · Week {row.meeting.week}
+              </p>
+              <p className="truncate text-xs text-(--text-secondary)">
+                {nameA} {row.meeting.managerAScore.toFixed(1)} –{" "}
+                {row.meeting.managerBScore.toFixed(1)} {nameB}
+              </p>
+            </div>
+            <p className="shrink-0 font-mono text-sm font-semibold tabular-nums text-(--text-primary)">
+              {row.meeting.margin.toFixed(1)}
+            </p>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RivalryScoreCard({ rivalry }: { rivalry: H2hSeriesResponse["rivalry"] }) {
+  return (
+    <div className="space-y-3 pt-4">
+      <dl className="grid grid-cols-2 gap-3">
+        <div>
+          <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+            Weighted score
+          </dt>
+          <dd className="font-mono text-lg font-semibold tabular-nums text-(--text-primary)">
+            {rivalry.weightedScore.toFixed(2)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+            Min meetings
+          </dt>
+          <dd className="font-mono text-lg font-semibold tabular-nums text-(--text-primary)">
+            {rivalry.minMeetings}
+          </dd>
+        </div>
+      </dl>
+      <ul className="list-disc space-y-1 pl-5 text-sm text-(--text-secondary)">
+        {rivalry.reasons.map((reason) => (
+          <li key={reason}>{reason}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function notablePreview(data: H2hSeriesResponse, nameA: string, nameB: string): string {
+  const meeting = data.series.closestGame ?? data.series.mostRecent;
+  if (!meeting) return "No notable games yet.";
+  return `${nameA} ${meeting.managerAScore.toFixed(1)} – ${meeting.managerBScore.toFixed(1)} ${nameB}`;
+}
+
+function meetingKey(meeting: H2hMeetingDto): string {
+  return `${meeting.leagueSeasonId}-${meeting.week}-${meeting.managerAScore}-${meeting.managerBScore}`;
+}
+
+function outcomeLabel(outcome: H2hMeetingDto["outcomeForA"], nameA: string): string {
+  if (outcome === "win") return `${nameA} win`;
+  if (outcome === "loss") return `${nameA} loss`;
+  return "Tie";
+}
+
+function outcomeClass(outcome: H2hMeetingDto["outcomeForA"]): string {
+  if (outcome === "win") return "text-(--success)";
+  if (outcome === "loss") return "text-(--danger)";
+  return "text-(--text-primary)";
+}
+
+function toVersusSide(
+  option: H2hManagerOption,
+  card: DirectoryManagerCard | undefined,
+): H2hVersusSide {
+  return {
+    ...option,
+    avatarUrl: card?.avatarUrl ?? null,
+    teamName: card?.teamName ?? null,
+  };
 }

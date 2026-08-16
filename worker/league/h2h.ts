@@ -2,7 +2,6 @@ import type {
   H2hBoardResponse,
   H2hBoardRow,
   H2hBoardSort,
-  H2hCompareResponse,
   H2hManagerOption,
   H2hMeetingDto,
   H2hSeriesResponse,
@@ -11,7 +10,6 @@ import type {
 import {
   computeAllHeadToHeads,
   computeHeadToHead,
-  computeLeagueManagerSheets,
   currentStreak,
   longestWinStreak,
   regularSeasonOutcomes,
@@ -24,8 +22,6 @@ import {
 } from "../analytics/rivalry";
 import type { SleeperClient } from "../sleeper/client";
 import { assembleLeagueAnalyticsContext } from "./assembleContext";
-import { leagueSheetInputFrom } from "./sheetInput";
-import { winningPercentage } from "../../shared/domain/stats";
 
 export class H2hManagerMissingError extends Error {
   constructor(message: string) {
@@ -261,48 +257,4 @@ function invertOutcome(outcome: "win" | "loss" | "tie"): "win" | "loss" | "tie" 
   if (outcome === "win") return "loss";
   if (outcome === "loss") return "win";
   return "tie";
-}
-
-export async function buildH2hCompare(
-  client: SleeperClient,
-  leagueId: string,
-  managerIds: string[],
-): Promise<H2hCompareResponse> {
-  const unique = [...new Set(managerIds.filter(Boolean))].slice(0, 4);
-  if (unique.length < 2) {
-    throw new H2hManagerMissingError("Select at least two managers to compare.");
-  }
-
-  const ctx = await assembleLeagueAnalyticsContext(client, leagueId);
-  const managers = ctx.membership?.managers ?? [];
-  const sheets = computeLeagueManagerSheets(leagueSheetInputFrom(ctx));
-
-  const stats = unique.map((managerId) => {
-    const manager = managers.find((m) => m.managerId === managerId);
-    if (!manager) {
-      throw new H2hManagerMissingError(`Manager ${managerId} not found in this league history.`);
-    }
-    const sheet = sheets.get(managerId);
-    const h2h = sheet?.h2h ?? { wins: 0, losses: 0, ties: 0 };
-    const games = h2h.wins + h2h.losses + h2h.ties;
-    return {
-      manager: toOption(manager),
-      games,
-      wins: h2h.wins,
-      losses: h2h.losses,
-      ties: h2h.ties,
-      winningPercentage: sheet ? winningPercentage(h2h) : null,
-      pointsFor: sheet?.career.regularSeasonPointsFor ?? 0,
-      pointsPerGame: sheet?.career.pointsPerGame ?? null,
-      championships: sheet?.championships ?? 0,
-    };
-  });
-
-  return {
-    league: ctx.league,
-    managers: stats,
-    warnings: ctx.warnings,
-    partialData: ctx.partialData,
-    requestSummary: ctx.requestSummary,
-  };
 }

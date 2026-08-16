@@ -121,24 +121,3 @@ export type H2hBoardResponse = {
   partialData: boolean;
   requestSummary: HistoryRequestSummary;
 };
-
-export type H2hCompareManagerStats = {
-  manager: H2hManagerOption;
-  games: number;
-  /** Regular-season H2H — same sheet as overview / members. */
-  wins: number;
-  losses: number;
-  ties: number;
-  winningPercentage: number | null;
-  pointsFor: number;
-  pointsPerGame: number | null;
-  championships: number;
-};
-
-export type H2hCompareResponse = {
-  league: DiscoveryLeagueCard;
-  managers: H2hCompareManagerStats[];
-  warnings: string[];
-  partialData: boolean;
-  requestSummary: HistoryRequestSummary;
-};

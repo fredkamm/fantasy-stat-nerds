@@ -3,7 +3,6 @@ import type { H2hBoardSort } from "../../shared/api/h2h";
 import { SleeperClient, toPublicSleeperError } from "../sleeper";
 import {
   buildH2hBoard,
-  buildH2hCompare,
   buildH2hSeries,
   H2hManagerMissingError,
 } from "../league/h2h";
@@ -127,40 +126,3 @@ export async function handleH2hBoard(
   });
 }
 
-export async function handleH2hCompare(
-  leagueIdRaw: string,
-  searchParams: URLSearchParams,
-): Promise<Response> {
-  const leagueId = leagueIdRaw.trim();
-  const managers = (searchParams.get("managers") ?? "")
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-
-  if (!leagueId || !/^\d{5,}$/.test(leagueId)) {
-    return json(
-      { error: "invalid_input", message: "A valid Sleeper league id is required." },
-      400,
-    );
-  }
-  if (managers.length < 2 || managers.some((id) => !isManagerId(id))) {
-    return json(
-      {
-        error: "invalid_input",
-        message: "Query param managers must be a comma-separated list of at least two user ids.",
-      },
-      400,
-    );
-  }
-
-  try {
-    const client = new SleeperClient();
-    const result = await buildH2hCompare(client, leagueId, managers);
-    return json(result);
-  } catch (error) {
-    if (error instanceof H2hManagerMissingError) {
-      return json({ error: "not_found", message: error.message }, 404);
-    }
-    return sleeperErrorResponse(error);
-  }
-}
