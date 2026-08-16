@@ -13,7 +13,7 @@ export function SiteFooter() {
           Fantasy Stat Nerds
         </Link>
         <p>
-          © {YEAR} · Not affiliated with Sleeper. Public data only.
+          © {YEAR} · Not affiliated with Sleeper.
         </p>
       </div>
     </footer>

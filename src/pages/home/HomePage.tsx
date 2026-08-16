@@ -51,15 +51,11 @@ export function HomePage() {
     <MainContainer narrow className="py-16 sm:py-24">
       <section className="space-y-8">
         <div className="space-y-4">
-          <p className="text-xs font-semibold tracking-[0.16em] text-(--accent) uppercase">
-            Sleeper statistics companion
-          </p>
           <h1 className="font-display text-4xl font-semibold tracking-tight text-(--text-primary) sm:text-5xl">
             Fantasy Stat Nerds
           </h1>
-          <p className="max-w-xl text-lg text-(--text-secondary)">
-            League history Sleeper does not surface well—head-to-head, playoffs, drafts, and
-            manager records. Public data only; no login.
+          <p className="text-lg text-(--text-secondary)">
+            Enter a Sleeper username and see what we can dig up for your league.
           </p>
         </div>
 
