@@ -3,12 +3,7 @@ import { cn } from "../../../lib/cn";
 
 export type PinSize = "xs" | "sm" | "md" | "lg";
 
-export type PinTone =
-  | "champion"
-  | "runnerUp"
-  | "scoringTitle"
-  | "tenure"
-  | "coOwner";
+export type PinTone = "champion" | "runnerUp" | "scoringTitle";
 
 const wellClass: Record<PinSize, string> = {
   xs: "size-6",
@@ -19,18 +14,8 @@ const wellClass: Record<PinSize, string> = {
 
 const wellTone: Record<PinTone, string> = {
   champion: "bg-(--warning-soft) text-(--warning) ring-1 ring-(--warning)/30",
-  runnerUp: "bg-(--surface-elevated) text-[#d5dde6] ring-1 ring-(--border)",
+  runnerUp: "bg-[#2c394a] text-[#e8eef5] ring-1 ring-[#9aa8b8]/45",
   scoringTitle: "bg-(--accent-soft) text-(--accent) ring-1 ring-(--accent)/30",
-  tenure: "bg-(--info-soft) text-(--info) ring-1 ring-(--info)/30",
-  coOwner: "bg-(--surface-elevated) text-(--text-secondary) ring-1 ring-(--border)",
-};
-
-export const pinLabelClass: Record<PinTone, string> = {
-  champion: "text-(--warning)",
-  runnerUp: "text-[#c5d0dc]",
-  scoringTitle: "text-(--accent)",
-  tenure: "text-(--info)",
-  coOwner: "text-(--text-secondary)",
 };
 
 export const pinIconClass: Record<PinSize, string> = {

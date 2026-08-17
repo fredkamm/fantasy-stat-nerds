@@ -1,6 +1,6 @@
 import type { SeasonStandingRow } from "../../shared/api/seasons";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
-import { computeManagerSeasonStats, computeMedianWins } from "../analytics";
+import { computeManagerSeasonStats, computeSeasonMedianWins, recordFromMedian } from "../analytics";
 import { combineRecords } from "../../shared/domain/stats";
 import type { LeagueAnalyticsContext } from "./assembleContext";
 import { type LabelFn, seasonManagerRef, teamNameFor } from "./managerLabels";
@@ -22,23 +22,18 @@ export function buildSeasonStandings(
     if (roster.managerId) managerIds.add(roster.managerId);
   }
 
-  const medianOn = ctx.leagueAverageMatchBySeason.get(leagueSeasonId) === true;
-  const median = medianOn
-    ? computeMedianWins(seasonMatchups, ctx.leagueAverageMatchBySeason)
-    : null;
+  const median = computeSeasonMedianWins(
+    seasonMatchups,
+    ctx.leagueAverageMatchBySeason,
+    leagueSeasonId,
+  );
 
   return [...managerIds]
     .map((managerId) => {
       const stats = computeManagerSeasonStats(seasonMatchups, managerId, {
         winnersBracket: winners,
       });
-      const medianRecord = median
-        ? {
-            wins: median.wins[managerId] ?? 0,
-            losses: median.losses[managerId] ?? 0,
-            ties: median.ties[managerId] ?? 0,
-          }
-        : null;
+      const medianRecord = recordFromMedian(median, managerId);
       const overallRecord = medianRecord
         ? combineRecords(stats.record, medianRecord)
         : stats.record;

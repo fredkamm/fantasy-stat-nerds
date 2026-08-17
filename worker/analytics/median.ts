@@ -1,4 +1,5 @@
 import type { NormalizedMatchup } from "../../shared/domain/matchup";
+import type { RecordLine } from "../../shared/domain/stats";
 import { sleeperPoints } from "../normalize/points";
 import { entryHasRecordedScore } from "../normalize/matchup";
 
@@ -98,6 +99,28 @@ export function computeMedianWins(
   }
 
   return { wins, losses, ties, seasons };
+}
+
+/** Null when this season does not use league median. */
+export function computeSeasonMedianWins(
+  matchups: NormalizedMatchup[],
+  leagueAverageMatchBySeason: ReadonlyMap<string, boolean>,
+  leagueSeasonId: string,
+): MedianRecord | null {
+  if (leagueAverageMatchBySeason.get(leagueSeasonId) !== true) return null;
+  return computeMedianWins(matchups, leagueAverageMatchBySeason);
+}
+
+export function recordFromMedian(
+  median: MedianRecord | null | undefined,
+  managerId: string,
+): RecordLine | null {
+  if (!median) return null;
+  return {
+    wins: median.wins[managerId] ?? 0,
+    losses: median.losses[managerId] ?? 0,
+    ties: median.ties[managerId] ?? 0,
+  };
 }
 
 function addMedianSide(

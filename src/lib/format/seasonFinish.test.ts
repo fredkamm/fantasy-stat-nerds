@@ -8,6 +8,8 @@ function row(overrides: Partial<ManagerSeasonRow>): ManagerSeasonRow {
     leagueSeasonId: "lg-2022",
     record: { wins: 7, losses: 7, ties: 0 },
     playoffRecord: { wins: 0, losses: 0, ties: 0 },
+    medianRecord: null,
+    overallRecord: { wins: 7, losses: 7, ties: 0 },
     finish: null,
     playoffAppearance: false,
     championship: false,

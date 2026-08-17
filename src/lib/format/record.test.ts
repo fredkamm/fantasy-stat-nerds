@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPct, formatRecord, recordGames } from "./record";
+import { formatPct, formatRecord, formatRecordSplit, recordGames } from "./record";
 
 describe("formatRecord", () => {
   it("renders a dash when no games have been played", () => {
@@ -18,6 +18,24 @@ describe("formatRecord", () => {
   it("includes ties when present", () => {
     expect(formatRecord(8, 5, 1)).toBe("8-5-1");
     expect(formatRecord({ wins: 8, losses: 5, ties: 1 })).toBe("8-5-1");
+  });
+});
+
+describe("formatRecordSplit", () => {
+  it("returns H2H only when median is off", () => {
+    expect(formatRecordSplit({ wins: 8, losses: 6, ties: 0 }, null)).toEqual([
+      { label: "H2H", value: "8-6" },
+    ]);
+  });
+
+  it("returns Overall, H2H, and Median when median is on", () => {
+    expect(
+      formatRecordSplit({ wins: 8, losses: 6, ties: 0 }, { wins: 4, losses: 2, ties: 1 }),
+    ).toEqual([
+      { label: "Overall", value: "12-8-1" },
+      { label: "H2H", value: "8-6" },
+      { label: "Median", value: "4-2-1" },
+    ]);
   });
 });
 

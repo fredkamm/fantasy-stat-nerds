@@ -16,7 +16,7 @@ export function ManagerStatRail({
     <dl
       className={cn(
         "flex flex-wrap items-baseline gap-x-5 gap-y-1",
-        "max-narrow:flex-nowrap max-narrow:gap-x-2.5 max-narrow:overflow-x-auto",
+        "max-narrow:flex-nowrap max-narrow:gap-x-2.5 max-narrow:overlay-scroll-x",
         className,
       )}
     >
@@ -25,7 +25,7 @@ export function ManagerStatRail({
           <dt className="text-sm font-medium whitespace-nowrap text-(--text-secondary) max-narrow:text-[11px]">
             {item.label}
           </dt>
-          <dd className="font-stat text-base font-semibold whitespace-nowrap tabular-nums text-(--text-primary) max-narrow:text-xs">
+          <dd className="font-stat text-base font-semibold whitespace-nowrap text-(--text-primary) max-narrow:text-xs">
             {item.value}
           </dd>
         </div>

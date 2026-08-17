@@ -6,6 +6,7 @@ import { managerTitle, managerSubtitle } from "../../../lib/format/managerIdenti
 import { Badge } from "../../ui/Badge";
 import { CollapsibleCard } from "../../ui/CollapsibleCard";
 import { EmptyState } from "../../ui/EmptyState";
+import { LabeledStat } from "../../ui/LabeledStat";
 import { ManagerName } from "../ManagerName";
 
 export function SeasonStandingsCard({
@@ -152,9 +153,9 @@ function StandingCard({
       </div>
       {medianOn ? (
         <>
-          <Stat label="Overall" value={formatRecord(row.overallRecord)} className="[grid-area:overall]" />
-          <Stat label="H2H" value={formatRecord(row.regularSeason)} className="[grid-area:h2h]" />
-          <Stat
+          <LabeledStat label="Overall" value={formatRecord(row.overallRecord)} className="[grid-area:overall]" />
+          <LabeledStat label="H2H" value={formatRecord(row.regularSeason)} className="[grid-area:h2h]" />
+          <LabeledStat
             label="Median"
             value={formatRecord(row.medianRecord ?? { wins: 0, losses: 0, ties: 0 })}
             className="[grid-area:median]"
@@ -162,9 +163,9 @@ function StandingCard({
         </>
       ) : (
         <>
-          <Stat label="H2H" value={formatRecord(row.regularSeason)} className="[grid-area:h2h]" />
-          <Stat label="PF" value={row.pointsFor.toFixed(1)} className="[grid-area:pf]" />
-          <Stat label="PA" value={row.pointsAgainst.toFixed(1)} className="[grid-area:pa]" />
+          <LabeledStat label="H2H" value={formatRecord(row.regularSeason)} className="[grid-area:h2h]" />
+          <LabeledStat label="PF" value={row.pointsFor.toFixed(1)} className="[grid-area:pf]" />
+          <LabeledStat label="PA" value={row.pointsAgainst.toFixed(1)} className="[grid-area:pa]" />
         </>
       )}
       <div className="justify-self-end [grid-area:finish]">
@@ -246,24 +247,5 @@ function ManagerCell({
       </p>
       {subtitle ? <p className="truncate text-xs text-(--text-secondary)">{subtitle}</p> : null}
     </>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  className,
-}: {
-  label: string;
-  value: string;
-  className: string;
-}) {
-  return (
-    <div className={`min-w-0 ${className}`}>
-      <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-        {label}
-      </p>
-      <p className="font-stat text-sm font-semibold text-(--text-primary)">{value}</p>
-    </div>
   );
 }

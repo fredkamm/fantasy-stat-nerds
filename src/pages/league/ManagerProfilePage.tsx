@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import type { ManagerProfileResponse } from "../../../shared/api/managerProfile";
+import { ManagerCareerStats } from "../../components/league/ManagerCareerStats";
 import { ManagerDraftCard } from "../../components/league/ManagerDraftCard";
 import { ManagerHero } from "../../components/league/ManagerHero";
 import { ManagerRivalsCard } from "../../components/league/ManagerRivalsCard";
 import { ManagerRosterCard } from "../../components/league/ManagerRosterCard";
 import { ManagerSeasonsCard } from "../../components/league/ManagerSeasonsCard";
-import { ManagerStatRail } from "../../components/league/ManagerStatRail";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { WarningList } from "../../components/ui/WarningList";
@@ -14,8 +14,7 @@ import {
   fetchManagerProfile,
   ManagerProfileApiError,
 } from "../../lib/api/managerProfile";
-import { formatRecord } from "../../lib/format/record";
-import { combineRecords } from "../../../shared/domain/stats";
+import { formatRecord, formatRecordSplit } from "../../lib/format/record";
 
 type CardId = "seasons" | "rivals" | "roster" | "draft";
 
@@ -102,16 +101,7 @@ function ManagerProfileLoaded({
   }
 
   const railItems = [
-    ...(data.career.medianRecord
-      ? [
-          {
-            label: "Overall",
-            value: formatRecord(combineRecords(data.career.regularSeason, data.career.medianRecord)),
-          },
-          { label: "H2H", value: formatRecord(data.career.regularSeason) },
-          { label: "Median", value: formatRecord(data.career.medianRecord) },
-        ]
-      : [{ label: "H2H", value: formatRecord(data.career.regularSeason) }]),
+    ...formatRecordSplit(data.career.regularSeason, data.career.medianRecord),
     { label: "Playoffs", value: formatRecord(data.career.playoff) },
     { label: "Missed PO", value: data.career.missedPlayoffs },
     { label: "Points", value: data.career.pointsFor.toFixed(1) },
@@ -132,7 +122,7 @@ function ManagerProfileLoaded({
 
       <WarningList warnings={data.warnings} />
 
-      <ManagerStatRail items={railItems} />
+      <ManagerCareerStats items={railItems} />
 
       <div className="flex flex-col gap-2">
         <ManagerSeasonsCard

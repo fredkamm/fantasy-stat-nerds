@@ -1,8 +1,9 @@
-import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
-import { ManagerAvatar } from "./ManagerAvatar";
-import { ManagerPinStrip } from "./ManagerPinStrip";
-import { MembershipStatusIcon } from "./MembershipStatusIcon";
 import type { ManagerAward } from "../../../shared/api/managerAwards";
+import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
+import { formatManagerTenure } from "../../lib/format/seasons";
+import { ManagerAvatar } from "./ManagerAvatar";
+import { ManagerAwardBadges } from "./awards/ManagerAwardBadges";
+import { MembershipStatusIcon } from "./MembershipStatusIcon";
 
 export function ManagerHero({
   displayName,
@@ -26,35 +27,32 @@ export function ManagerHero({
   const identity = { displayName, username, teamName, managerId };
   const title = managerTitle(identity);
   const subtitle = managerSubtitle(identity);
+  const tenure = formatManagerTenure(seasonsParticipated, undefined);
 
   return (
-    <header className="space-y-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4">
-        <div className="flex min-w-0 grow basis-52 items-center gap-3 sm:gap-4">
-          <ManagerAvatar
-            url={avatarUrl}
-            displayName={displayName}
-            username={username}
-            size="lg"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <h2 className="font-display min-w-0 truncate text-2xl font-semibold tracking-tight text-(--text-primary) sm:text-3xl">
-                {title}
-              </h2>
-              <MembershipStatusIcon status={membershipStatus} size="md" />
-            </div>
-            {subtitle ? (
-              <p className="truncate text-sm text-(--text-secondary)">{subtitle}</p>
-            ) : null}
-          </div>
+    <header className="flex min-w-0 items-center gap-3 sm:gap-4">
+      <ManagerAvatar
+        url={avatarUrl}
+        displayName={displayName}
+        username={username}
+        size="lg"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="font-display min-w-0 truncate text-2xl font-semibold tracking-tight text-(--text-primary) sm:text-3xl">
+            {title}
+          </h2>
+          <MembershipStatusIcon status={membershipStatus} size="md" />
         </div>
-        <ManagerPinStrip
-          awards={awards}
-          seasons={seasonsParticipated}
-          size="lg"
-          className="w-max max-w-full shrink-0"
-        />
+        {subtitle ? (
+          <p className="truncate text-sm text-(--text-secondary)">{subtitle}</p>
+        ) : null}
+        {tenure ? (
+          <p className="truncate text-sm text-(--text-secondary)">{tenure}</p>
+        ) : null}
+        {awards.length > 0 ? (
+          <ManagerAwardBadges awards={awards} size="lg" className="mt-2" />
+        ) : null}
       </div>
     </header>
   );

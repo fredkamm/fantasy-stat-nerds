@@ -3,7 +3,7 @@ import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain
 import { buildManagerAwards } from "../../shared/domain/managerAwards";
 import type { ManagerCareerStats, RecordLine } from "../../shared/domain/stats";
 import { computeManagerCareerStats } from "./manager";
-import { computeMedianWins } from "./median";
+import { computeMedianWins, recordFromMedian } from "./median";
 import {
   computeManagerSeasonStats,
   countMissedPlayoffs,
@@ -71,7 +71,7 @@ export function computeLeagueManagerSheets(
   for (const manager of input.managers) {
     sheets.set(
       manager.managerId,
-      buildSheet(input, manager, median, medianOn, pointsBySeason),
+      buildSheet(input, manager, median, pointsBySeason),
     );
   }
   applyScoringTitles(sheets, input.leagueSeasons, pointsBySeason);
@@ -94,7 +94,6 @@ function buildSheet(
   input: LeagueSheetInput,
   manager: LeagueSheetManager,
   median: ReturnType<typeof computeMedianWins> | null,
-  medianOn: boolean,
   pointsBySeason: Map<string, Map<string, number>>,
 ): ManagerStatSheet {
   const career = computeManagerCareerStats(input.matchups, manager.managerId);
@@ -140,13 +139,7 @@ function buildSheet(
     career,
     h2h: career.regularSeason,
     playoff: career.playoff,
-    median: medianOn
-      ? {
-          wins: median?.wins[manager.managerId] ?? 0,
-          losses: median?.losses[manager.managerId] ?? 0,
-          ties: median?.ties[manager.managerId] ?? 0,
-        }
-      : null,
+    median: recordFromMedian(median, manager.managerId),
     medianSeasons: median?.seasons[manager.managerId] ?? 0,
     missedPlayoffs: countMissedPlayoffs({
       managerId: manager.managerId,

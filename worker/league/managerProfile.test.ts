@@ -171,6 +171,8 @@ describe("buildManagerProfile", () => {
     expect(result.career.runnerUpFinishes).toBe(0);
     expect(result.seasonHistory[0]?.championship).toBe(true);
     expect(result.seasonHistory[0]?.finish).toBe(1);
+    expect(result.seasonHistory[0]?.medianRecord).toBeNull();
+    expect(result.seasonHistory[0]?.overallRecord).toEqual(result.seasonHistory[0]?.record);
     expect(result.currentRoster?.players).toHaveLength(2);
     expect(result.currentRoster?.players.find((p) => p.playerId === "6794")?.points).toBe(
       30,
@@ -193,6 +195,28 @@ describe("buildManagerProfile", () => {
       ["4046", "6794"].sort(),
     );
     expect(result.firstRoundDrafts).toEqual([]);
+  });
+
+  it("includes median and overall records on seasons when league median is on", async () => {
+    const client = createClient({
+      getLeague: vi.fn().mockResolvedValue(
+        leagueDto({
+          league_id: "100",
+          settings: {
+            start_week: 1,
+            playoff_week_start: 2,
+            playoff_teams: 2,
+            type: 2,
+            league_average_match: 1,
+          },
+        }),
+      ),
+    });
+    const result = await buildManagerProfile(client, "100", "111111111");
+    expect(result.seasonHistory[0]?.record).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(result.seasonHistory[0]?.medianRecord).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(result.seasonHistory[0]?.overallRecord).toEqual({ wins: 2, losses: 0, ties: 0 });
+    expect(result.career.medianRecord).toEqual({ wins: 1, losses: 0, ties: 0 });
   });
 
   it("does not fabricate a roster for alumni", async () => {

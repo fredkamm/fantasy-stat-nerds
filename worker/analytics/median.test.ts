@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeMedianWins, medianOf } from "./median";
+import { computeMedianWins, computeSeasonMedianWins, medianOf, recordFromMedian } from "./median";
 import {
   normalizeMatchupEntries,
   pairNormalizedMatchups,
@@ -140,5 +140,25 @@ describe("computeMedianWins", () => {
       ]),
     );
     expect(seasons[mike]).toBe(1);
+  });
+});
+
+describe("recordFromMedian", () => {
+  it("returns null when median is off", () => {
+    expect(recordFromMedian(null, mike)).toBeNull();
+  });
+
+  it("reads a manager line out of a median table", () => {
+    const median = computeMedianWins(week(1, [dto(1, 1, 120), dto(2, 1, 100)]), new Map([["lg-1", true]]));
+    expect(recordFromMedian(median, mike)).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(recordFromMedian(median, tony)).toEqual({ wins: 0, losses: 1, ties: 0 });
+  });
+});
+
+describe("computeSeasonMedianWins", () => {
+  it("returns null when that season does not use median", () => {
+    expect(
+      computeSeasonMedianWins(week(1, [dto(1, 1, 120), dto(2, 1, 100)]), new Map([["lg-1", false]]), "lg-1"),
+    ).toBeNull();
   });
 });

@@ -35,8 +35,13 @@ export type ManagerProfileCareer = {
 export type ManagerSeasonRow = {
   season: string | null;
   leagueSeasonId: string;
+  /** Regular-season head-to-head vs other managers. */
   record: RecordPreview;
   playoffRecord: RecordPreview;
+  /** Extra weekly results vs league median; null when this season does not use median. */
+  medianRecord: RecordPreview | null;
+  /** H2H plus median when median is on; otherwise the same as `record`. */
+  overallRecord: RecordPreview;
   /** Only 1 (champion), 2 (runner-up), or null when unsupported. */
   finish: number | null;
   playoffAppearance: boolean;

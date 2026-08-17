@@ -6,7 +6,7 @@ import { AwardMark } from "./AwardMarks";
 
 const countClass: Record<ManagerAward["kind"], string> = {
   champion: "text-(--warning)",
-  runnerUp: "text-[#c5d0dc]",
+  runnerUp: "text-[#dbe4ee]",
   scoringTitle: "text-(--accent)",
 };
 
@@ -24,8 +24,11 @@ export function ManagerAwardBadges({
   return (
     <ul
       className={cn(
-        "flex list-none flex-wrap items-center gap-x-2.5 gap-y-1",
-        "max-narrow:flex-nowrap max-narrow:gap-x-1.5 max-narrow:overflow-x-auto",
+        "flex list-none flex-wrap items-center",
+        size === "lg" ? "gap-x-3 gap-y-1.5" : "gap-x-2.5 gap-y-1",
+        size === "lg"
+          ? null
+          : "max-narrow:flex-nowrap max-narrow:gap-x-1.5 max-narrow:overlay-scroll-x",
         className,
       )}
       aria-label="League awards"
@@ -50,7 +53,7 @@ function AwardCluster({
 
   return (
     <span
-      className="inline-flex items-center gap-1"
+      className="inline-flex items-center gap-1.5"
       title={label}
       aria-label={label}
     >
@@ -58,7 +61,8 @@ function AwardCluster({
       <span
         aria-hidden
         className={cn(
-          "text-xs font-medium leading-none whitespace-nowrap max-narrow:text-[11px]",
+          "font-medium leading-none whitespace-nowrap",
+          size === "lg" ? "text-sm" : "text-xs max-narrow:text-[11px]",
           countClass[award.kind],
         )}
       >
@@ -67,8 +71,8 @@ function AwardCluster({
       {award.count > 1 ? (
         <span
           className={cn(
-            "font-stat font-semibold leading-none max-narrow:text-[11px]",
-            size === "lg" ? "text-sm" : "text-xs",
+            "font-stat font-semibold leading-none",
+            size === "lg" ? "text-sm" : "text-xs max-narrow:text-[11px]",
             countClass[award.kind],
           )}
         >

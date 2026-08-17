@@ -6,11 +6,12 @@ import type {
   MostRosteredPlayer,
 } from "../../shared/api/managerProfile";
 import type { RivalryPreview } from "../../shared/api/overview";
+import type { PlayerId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
 import type { NormalizedMatchup } from "../../shared/domain/matchup";
+import type { ResolvedManager } from "../../shared/domain/membership";
 import type { Player } from "../../shared/domain/player";
-import type { PlayerId } from "../../shared/domain/ids";
-import { winningPercentage } from "../../shared/domain/stats";
+import { combineRecords, winningPercentage } from "../../shared/domain/stats";
 import { sleeperAvatarUrl, depthChartColumns, orderChartPositions } from "../../shared/sleeper/display";
 import {
   awardsFromSheet,
@@ -20,15 +21,17 @@ import {
   computeManagerSeasonStats,
   computeManagerTopPlayers,
   computeRosterPlayerPoints,
+  computeSeasonMedianWins,
   managerHasCountableGames,
   orientSeriesTo,
   pickSeriesExtremes,
+  recordFromMedian,
   rosterOwnersBySeason,
   seasonHadPlayoffs,
 } from "../analytics";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
-import { assembleLeagueAnalyticsContext } from "./assembleContext";
+import { assembleLeagueAnalyticsContext, type LeagueAnalyticsContext } from "./assembleContext";
 import { leagueSheetInputFrom } from "./sheetInput";
 
 export class ManagerNotInLeagueError extends Error {
@@ -63,46 +66,7 @@ export async function buildManagerProfile(
     throw new ManagerNotInLeagueError(managerId, leagueId);
   }
 
-  const seasonHistory: ManagerSeasonRow[] = [];
-
-  for (const seasonSummary of ctx.seasons) {
-    const seasonMatchups = ctx.allMatchups.filter(
-      (m) => m.leagueSeasonId === seasonSummary.leagueSeasonId,
-    );
-    const participated = managerHasCountableGames(seasonMatchups, managerId);
-    const snapshot = manager.seasons.find(
-      (s) => s.leagueSeasonId === seasonSummary.leagueSeasonId,
-    );
-    if (!participated && snapshot?.role !== "primary") continue;
-
-    const winners = ctx.winnersBracketBySeason.get(seasonSummary.leagueSeasonId);
-    const stats = computeManagerSeasonStats(seasonMatchups, managerId, {
-      winnersBracket: winners,
-      rosterSlotId: snapshot?.rosterSlotId,
-      role: snapshot?.role,
-    });
-
-    seasonHistory.push({
-      season: seasonSummary.season,
-      leagueSeasonId: seasonSummary.leagueSeasonId,
-      record: stats.record,
-      playoffRecord: stats.playoffRecord,
-      finish: stats.finish,
-      playoffAppearance: stats.playoffAppearance,
-      championship: stats.championship,
-      runnerUp: stats.runnerUp,
-      playoffField: seasonHadPlayoffs(winners ?? [], seasonMatchups),
-      status: seasonSummary.status ?? null,
-      isCurrentSeason: seasonSummary.isCurrentSeason,
-      teamName: snapshot?.teamName ?? null,
-      displayName: snapshot?.displayName ?? manager.currentDisplayName ?? null,
-      username: snapshot?.username ?? manager.currentUsername ?? null,
-      pointsFor: stats.pointsFor,
-    });
-  }
-
-  // Newest first for UI
-  seasonHistory.reverse();
+  const seasonHistory = buildSeasonHistory(ctx, manager);
 
   const tipSnapshot =
     manager.seasons.find((s) => s.leagueSeasonId === leagueId) ??
@@ -204,6 +168,63 @@ export async function buildManagerProfile(
     partialData: ctx.partialData,
     requestSummary: ctx.requestSummary,
   };
+}
+
+function buildSeasonHistory(
+  ctx: LeagueAnalyticsContext,
+  manager: ResolvedManager,
+): ManagerSeasonRow[] {
+  const rows: ManagerSeasonRow[] = [];
+
+  for (const seasonSummary of ctx.seasons) {
+    const seasonMatchups = ctx.allMatchups.filter(
+      (m) => m.leagueSeasonId === seasonSummary.leagueSeasonId,
+    );
+    const snapshot = manager.seasons.find(
+      (s) => s.leagueSeasonId === seasonSummary.leagueSeasonId,
+    );
+    if (!managerHasCountableGames(seasonMatchups, manager.managerId) && snapshot?.role !== "primary") {
+      continue;
+    }
+
+    const winners = ctx.winnersBracketBySeason.get(seasonSummary.leagueSeasonId);
+    const stats = computeManagerSeasonStats(seasonMatchups, manager.managerId, {
+      winnersBracket: winners,
+      rosterSlotId: snapshot?.rosterSlotId,
+      role: snapshot?.role,
+    });
+    const medianRecord = recordFromMedian(
+      computeSeasonMedianWins(
+        seasonMatchups,
+        ctx.leagueAverageMatchBySeason,
+        seasonSummary.leagueSeasonId,
+      ),
+      manager.managerId,
+    );
+
+    rows.push({
+      season: seasonSummary.season,
+      leagueSeasonId: seasonSummary.leagueSeasonId,
+      record: stats.record,
+      playoffRecord: stats.playoffRecord,
+      medianRecord,
+      overallRecord: medianRecord ? combineRecords(stats.record, medianRecord) : stats.record,
+      finish: stats.finish,
+      playoffAppearance: stats.playoffAppearance,
+      championship: stats.championship,
+      runnerUp: stats.runnerUp,
+      playoffField: seasonHadPlayoffs(winners ?? [], seasonMatchups),
+      status: seasonSummary.status ?? null,
+      isCurrentSeason: seasonSummary.isCurrentSeason,
+      teamName: snapshot?.teamName ?? null,
+      displayName: snapshot?.displayName ?? manager.currentDisplayName ?? null,
+      username: snapshot?.username ?? manager.currentUsername ?? null,
+      pointsFor: stats.pointsFor,
+    });
+  }
+
+  rows.reverse();
+  return rows;
 }
 
 /**

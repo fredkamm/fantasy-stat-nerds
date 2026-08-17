@@ -73,6 +73,8 @@ const profilePayload = {
       leagueSeasonId: "100",
       record: { wins: 1, losses: 0, ties: 0 },
       playoffRecord: { wins: 0, losses: 0, ties: 0 },
+      medianRecord: null,
+      overallRecord: { wins: 1, losses: 0, ties: 0 },
       finish: 1,
       playoffAppearance: true,
       championship: true,
@@ -238,8 +240,10 @@ describe("manager profile UI", () => {
 
     expect(await screen.findByRole("heading", { name: "Mike" })).toBeInTheDocument();
     expect(screen.getByLabelText("Champion · 2024")).toBeInTheDocument();
+    expect(screen.getByText("1 season · 2024")).toBeInTheDocument();
     expect(screen.queryByText("Titles")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Current")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Career" })).toBeInTheDocument();
     expect(screen.getAllByText("H2H").length).toBeGreaterThan(0);
     expect(screen.getAllByText("1-0").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Seasons/ })).toBeInTheDocument();
@@ -250,6 +254,57 @@ describe("manager profile UI", () => {
     expect(screen.getByRole("button", { name: /2024 · Jefferson/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Draft/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /2024 · 1\.03 · Nabers/ })).toBeInTheDocument();
+  });
+
+  it("keeps Overall and Median off the seasons table when the league has no median", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => profilePayload,
+      }),
+    );
+
+    renderProfile(<ManagerProfilePage />);
+    await screen.findByRole("heading", { name: "Mike" });
+
+    const panel = document.getElementById("seasons-panel");
+    expect(panel).toBeTruthy();
+    expect(panel?.textContent).toMatch(/H2H/);
+    expect(panel?.textContent).not.toMatch(/Overall/);
+    expect(panel?.textContent).not.toMatch(/Median/);
+  });
+
+  it("adds Overall and Median columns on seasons when a year used league median", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ...profilePayload,
+          career: {
+            ...profilePayload.career,
+            medianRecord: { wins: 1, losses: 0, ties: 0 },
+          },
+          seasonHistory: [
+            {
+              ...profilePayload.seasonHistory[0],
+              medianRecord: { wins: 1, losses: 0, ties: 0 },
+              overallRecord: { wins: 2, losses: 0, ties: 0 },
+            },
+          ],
+        }),
+      }),
+    );
+
+    renderProfile(<ManagerProfilePage />);
+    await screen.findByRole("heading", { name: "Mike" });
+
+    const panel = document.getElementById("seasons-panel");
+    expect(panel?.textContent).toMatch(/Overall/);
+    expect(panel?.textContent).toMatch(/Median/);
+    expect(panel?.textContent).toMatch(/H2H/);
+    expect(panel?.textContent).toMatch(/2-0/);
   });
 
   it("opens the roster as a depth chart without kicker or D/ST when the league has none", async () => {
@@ -333,6 +388,8 @@ describe("manager profile UI", () => {
               leagueSeasonId: "200",
               record: { wins: 0, losses: 0, ties: 0 },
               playoffRecord: { wins: 0, losses: 0, ties: 0 },
+              medianRecord: null,
+              overallRecord: { wins: 0, losses: 0, ties: 0 },
               finish: null,
               playoffAppearance: false,
               championship: false,

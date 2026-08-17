@@ -11,7 +11,7 @@ export {
 export { pickSeriesExtremes } from "./seriesExtremes";
 export { computeManagerSeasonStats, countMissedPlayoffs, findChampionshipGame, seasonHadPlayoffs } from "./season";
 export { computeLeagueAggregateStats } from "./league";
-export { computeMedianWins, medianOf } from "./median";
+export { computeMedianWins, computeSeasonMedianWins, medianOf, recordFromMedian } from "./median";
 export {
   computeLeagueManagerSheets,
   leagueMedianEnabled,
