@@ -8,7 +8,26 @@ import { WarningList } from "../../components/ui/WarningList";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 import { includeInMemberDirectory } from "../../../shared/domain/membership";
+import { combineRecords, winningPercentage } from "../../../shared/domain/stats";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
+
+function overallRecord(manager: DirectoryManagerCard) {
+  return manager.medianRecord
+    ? combineRecords(manager.careerRecord, manager.medianRecord)
+    : manager.careerRecord;
+}
+
+function byOverallRecord(a: DirectoryManagerCard, b: DirectoryManagerCard) {
+  const recA = overallRecord(a);
+  const recB = overallRecord(b);
+  const pctA = winningPercentage(recA) ?? -1;
+  const pctB = winningPercentage(recB) ?? -1;
+  return pctB - pctA || recB.wins - recA.wins || recA.losses - recB.losses;
+}
+
+function listManagers(managers: DirectoryManagerCard[], focusUserId: string | null) {
+  return pinFocusManager([...managers].sort(byOverallRecord), focusUserId);
+}
 
 export function LeagueMembersPage() {
   const { leagueId = "" } = useParams();
@@ -37,11 +56,11 @@ export function LeagueMembersPage() {
       primarySeasons: m.seasons,
     }),
   );
-  const current = pinFocusManager(
+  const current = listManagers(
     listed.filter((m) => m.membershipStatus === "current"),
     focusUserId,
   );
-  const former = pinFocusManager(
+  const former = listManagers(
     listed.filter((m) => m.membershipStatus === "former"),
     focusUserId,
   );

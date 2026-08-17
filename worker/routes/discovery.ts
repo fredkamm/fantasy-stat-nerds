@@ -67,7 +67,7 @@ export async function handleDiscoveryByUserId(userIdRaw: string): Promise<Respon
 
   try {
     const client = new SleeperClient();
-    const result = await discoverByUserId(client, userId);
+    const result = await discoverByUserId(client, userId, { enrichParticipation: true });
     return json(result);
   } catch (error) {
     return sleeperErrorResponse(error);

@@ -4,6 +4,7 @@
  */
 
 import type { DiscoveryLeagueCard } from "./discovery";
+import type { ManagerAward } from "./managerAwards";
 import type {
   AssembledSeasonSummary,
   HistoryRequestSummary,
@@ -87,6 +88,8 @@ export type DirectoryManagerCard = {
   /** Seasons with participation but no playoff appearance. */
   missedPlayoffs: number;
   championships: number;
+  /** Champion, runner-up, and top-scorer marks for this league history. */
+  awards: ManagerAward[];
   coOwnerSeasons: string[];
 };
 

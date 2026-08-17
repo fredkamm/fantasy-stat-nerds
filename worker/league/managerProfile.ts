@@ -13,6 +13,7 @@ import type { PlayerId } from "../../shared/domain/ids";
 import { winningPercentage } from "../../shared/domain/stats";
 import { sleeperAvatarUrl, depthChartColumns, orderChartPositions } from "../../shared/sleeper/display";
 import {
+  awardsFromSheet,
   buildManagerFirstRoundHistory,
   computeAllHeadToHeads,
   computeLeagueManagerSheets,
@@ -174,6 +175,7 @@ export async function buildManagerProfile(
     teamName: tipSnapshot?.teamName ?? null,
     seasonsParticipated: manager.primarySeasons,
     championships,
+    awards: awardsFromSheet(sheet),
     career: {
       seasons: manager.primarySeasons.length,
       games: sheet.h2h.wins + sheet.h2h.losses + sheet.h2h.ties,

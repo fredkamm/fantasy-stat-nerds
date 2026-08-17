@@ -1,5 +1,6 @@
 import type { ManagerId } from "../../shared/domain/ids";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
+import { buildManagerAwards } from "../../shared/domain/managerAwards";
 import type { ManagerCareerStats, RecordLine } from "../../shared/domain/stats";
 import { computeManagerCareerStats } from "./manager";
 import { computeMedianWins } from "./median";
@@ -14,6 +15,7 @@ export type LeagueSheetSeason = {
   leagueSeasonId: string;
   season?: string | null;
   status?: string | null;
+  isCurrentSeason?: boolean;
 };
 
 export type LeagueSheetManager = {
@@ -43,6 +45,9 @@ export type ManagerStatSheet = {
   runnerUpFinishes: number;
   championshipSeasons: string[];
   runnerUpSeasons: string[];
+  /** Completed-season regular-season points-for leaders (ties share the award). */
+  scoringTitles: number;
+  scoringTitleSeasons: string[];
   seasonsParticipated: number;
   playoffAppearances: number;
 };
@@ -61,14 +66,28 @@ export function computeLeagueManagerSheets(
     ? computeMedianWins(input.matchups, input.leagueAverageMatchBySeason)
     : null;
 
+  const pointsBySeason = new Map<string, Map<string, number>>();
   const sheets = new Map<string, ManagerStatSheet>();
   for (const manager of input.managers) {
     sheets.set(
       manager.managerId,
-      buildSheet(input, manager, median, medianOn),
+      buildSheet(input, manager, median, medianOn, pointsBySeason),
     );
   }
+  applyScoringTitles(sheets, input.leagueSeasons, pointsBySeason);
   return sheets;
+}
+
+export function awardsFromSheet(sheet: ManagerStatSheet | undefined) {
+  if (!sheet) return [];
+  return buildManagerAwards({
+    championships: sheet.championships,
+    championshipSeasons: sheet.championshipSeasons,
+    runnerUpFinishes: sheet.runnerUpFinishes,
+    runnerUpSeasons: sheet.runnerUpSeasons,
+    scoringTitles: sheet.scoringTitles,
+    scoringTitleSeasons: sheet.scoringTitleSeasons,
+  });
 }
 
 function buildSheet(
@@ -76,6 +95,7 @@ function buildSheet(
   manager: LeagueSheetManager,
   median: ReturnType<typeof computeMedianWins> | null,
   medianOn: boolean,
+  pointsBySeason: Map<string, Map<string, number>>,
 ): ManagerStatSheet {
   const career = computeManagerCareerStats(input.matchups, manager.managerId);
   let seasonsParticipated = 0;
@@ -101,6 +121,9 @@ function buildSheet(
       rosterSlotId: snapshot?.rosterSlotId,
       role: snapshot?.role,
     });
+    if (participated) {
+      addSeasonPoints(pointsBySeason, season.leagueSeasonId, manager.managerId, stats.pointsFor);
+    }
     if (stats.playoffAppearance) playoffAppearances += 1;
     if (stats.championship) {
       championships += 1;
@@ -136,7 +159,50 @@ function buildSheet(
     runnerUpFinishes,
     championshipSeasons,
     runnerUpSeasons,
+    scoringTitles: 0,
+    scoringTitleSeasons: [],
     seasonsParticipated,
     playoffAppearances,
   };
+}
+
+function addSeasonPoints(
+  pointsBySeason: Map<string, Map<string, number>>,
+  leagueSeasonId: string,
+  managerId: string,
+  pointsFor: number,
+): void {
+  const seasonPoints = pointsBySeason.get(leagueSeasonId) ?? new Map<string, number>();
+  seasonPoints.set(managerId, pointsFor);
+  pointsBySeason.set(leagueSeasonId, seasonPoints);
+}
+
+/** Current NFL season still in progress does not award a scoring title. */
+function seasonIsInProgress(season: LeagueSheetSeason): boolean {
+  return Boolean(season.isCurrentSeason) && season.status !== "complete";
+}
+
+function applyScoringTitles(
+  sheets: Map<string, ManagerStatSheet>,
+  seasons: LeagueSheetSeason[],
+  pointsBySeason: Map<string, Map<string, number>>,
+): void {
+  for (const season of seasons) {
+    if (seasonIsInProgress(season)) continue;
+    const pf = pointsBySeason.get(season.leagueSeasonId);
+    if (!pf || pf.size === 0) continue;
+    let max = 0;
+    for (const value of pf.values()) {
+      if (value > max) max = value;
+    }
+    if (!(max > 0)) continue;
+    const year = season.season ?? null;
+    for (const [managerId, value] of pf) {
+      if (value !== max) continue;
+      const sheet = sheets.get(managerId);
+      if (!sheet) continue;
+      sheet.scoringTitles += 1;
+      if (year) sheet.scoringTitleSeasons.push(year);
+    }
+  }
 }

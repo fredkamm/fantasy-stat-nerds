@@ -5,6 +5,7 @@
 
 import type { DiscoveryLeagueCard } from "./discovery";
 import type { HistoryRequestSummary } from "./history";
+import type { ManagerAward } from "./managerAwards";
 import type { MembershipStatusDto } from "./membership";
 import type { RecordPreview, RivalryPreview } from "./overview";
 
@@ -136,6 +137,7 @@ export type ManagerProfileResponse = {
   teamName: string | null;
   seasonsParticipated: string[];
   championships: number;
+  awards: ManagerAward[];
   career: ManagerProfileCareer;
   seasonHistory: ManagerSeasonRow[];
   currentRoster: ManagerCurrentRoster;

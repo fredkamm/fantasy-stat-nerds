@@ -4,6 +4,7 @@ import type {
 } from "../../shared/api/overview";
 import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import {
+  awardsFromSheet,
   computeLeagueManagerSheets,
   leagueMedianEnabled as medianFlagOn,
 } from "../analytics";
@@ -80,6 +81,7 @@ export async function buildLeagueOverview(
         playoffRecord: sheet?.playoff ?? emptyRecord(),
         missedPlayoffs: sheet?.missedPlayoffs ?? 0,
         championships: sheet?.championships ?? 0,
+        awards: awardsFromSheet(sheet),
         coOwnerSeasons: manager.coOwnerSeasons,
       };
     });

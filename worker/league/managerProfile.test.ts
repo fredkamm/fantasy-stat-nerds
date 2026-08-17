@@ -160,6 +160,10 @@ describe("buildManagerProfile", () => {
     expect(result.managerId).toBe("111111111");
     expect(result.membershipStatus).toBe("current");
     expect(result.championships).toBe(1);
+    expect(result.awards).toEqual([
+      { kind: "champion", count: 1, seasons: ["2024"] },
+      { kind: "scoringTitle", count: 1, seasons: ["2024"] },
+    ]);
     expect(result.career.wins).toBe(1);
     expect(result.career.regularSeason).toEqual({ wins: 1, losses: 0, ties: 0 });
     expect(result.career.medianRecord).toBeNull();

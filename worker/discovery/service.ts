@@ -6,9 +6,15 @@ import type {
 } from "../../shared/api/discovery";
 import { mapReceptionScoring, mapSleeperLeagueType, mapSuperflex, mapTePremium, sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { normalizeLeague, normalizeSleeperUser } from "../normalize";
+import { enrichLeaguesWithParticipation } from "../portfolio/participation";
 import type { SleeperClient } from "../sleeper/client";
 import type { SleeperLeague } from "../sleeper/schemas/league";
 import type { SleeperUser } from "../sleeper/schemas/user";
+
+type AssembleOptions = {
+  /** Walk league history so titles and age are on the first profile payload. */
+  enrichParticipation?: boolean;
+};
 
 function toDiscoveryUser(dto: SleeperUser): DiscoveryUser {
   const user = normalizeSleeperUser(dto);
@@ -68,6 +74,7 @@ function mergeLeagueCards(
 async function assembleDiscovery(
   client: SleeperClient,
   userDto: SleeperUser,
+  options: AssembleOptions = {},
 ): Promise<DiscoveryResponse> {
   const user = toDiscoveryUser(userDto);
   const nflState = await client.getNflState();
@@ -99,11 +106,21 @@ async function assembleDiscovery(
     }
   }
 
+  let leagues = mergeLeagueCards(primaryCards, adjacentCards);
+  if (options.enrichParticipation && leagues.length > 0) {
+    leagues = await enrichLeaguesWithParticipation(
+      client,
+      user.managerId,
+      leagues,
+      new Map(),
+    );
+  }
+
   return {
     user,
     nflSeason,
     previousNflSeason,
-    leagues: mergeLeagueCards(primaryCards, adjacentCards),
+    leagues,
     notes,
   };
 }
@@ -119,9 +136,10 @@ export async function discoverByUsername(
 export async function discoverByUserId(
   client: SleeperClient,
   userId: string,
+  options: AssembleOptions = {},
 ): Promise<DiscoveryResponse> {
   const userDto = await client.getUser(userId);
-  return assembleDiscovery(client, userDto);
+  return assembleDiscovery(client, userDto, options);
 }
 
 export async function getLeagueSummary(

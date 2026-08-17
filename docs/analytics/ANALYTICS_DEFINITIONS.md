@@ -172,6 +172,18 @@ When `p` is missing: only treat the final round as the title game if that round 
 
 Otherwise finish is null / undetermined — never invent 3rd–Nth placements.
 
+## League manager awards
+
+Badges next to a manager name on the member directory and manager profile. League-scoped only.
+
+| Award | Rule |
+|---|---|
+| Champion | Same as championships above (`p === 1` winner). One mark per title. |
+| Runner-up | Same as runner-up above (`p === 1` loser). One mark per second-place finish. |
+| Top scorer | Highest **regular-season** points for in a **completed** season. In-progress current seasons are excluded. Compare full stored precision; **ties both earn** the award. Seasons where nobody scored (`max PF ≤ 0`) award nobody. |
+
+UI shows one custom mark per award kind, with a count when earned more than once.
+
 ## Notable matchups
 
 Among countable two-team games:

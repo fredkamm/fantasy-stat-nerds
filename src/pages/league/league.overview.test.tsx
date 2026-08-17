@@ -179,6 +179,7 @@ const overviewPayload = {
       playoffRecord: { wins: 2, losses: 0, ties: 0 },
       missedPlayoffs: 0,
       championships: 1,
+      awards: [{ kind: "champion", count: 1, seasons: ["2024"] }],
       coOwnerSeasons: [],
     },
     {
@@ -194,6 +195,7 @@ const overviewPayload = {
       playoffRecord: { wins: 0, losses: 1, ties: 0 },
       missedPlayoffs: 1,
       championships: 0,
+      awards: [],
       coOwnerSeasons: [],
     },
   ],
@@ -335,10 +337,14 @@ describe("league overview / members UI", () => {
 
     expect(await screen.findByText(/Current \(1\)/)).toBeInTheDocument();
     expect(screen.getByText(/Alumni \(1\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Mike FC/)).toBeInTheDocument();
+    expect(screen.getByText("Mike FC")).toBeInTheDocument();
+    expect(screen.getByText("1 season · 2024")).toBeInTheDocument();
     expect(screen.getAllByText("H2H")).toHaveLength(2);
     expect(screen.getByText("3-1")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Mike profile" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Champion · 2024")).toBeInTheDocument();
+    expect(screen.getByText("Champion")).toBeInTheDocument();
+    expect(screen.queryByText("Titles")).not.toBeInTheDocument();
     expect(screen.queryByText("Median")).not.toBeInTheDocument();
   });
 
@@ -364,6 +370,7 @@ describe("league overview / members UI", () => {
               playoffRecord: { wins: 0, losses: 0, ties: 0 },
               missedPlayoffs: 0,
               championships: 0,
+              awards: [],
               coOwnerSeasons: ["2023"],
             },
           ],

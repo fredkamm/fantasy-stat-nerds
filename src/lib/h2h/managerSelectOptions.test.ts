@@ -20,6 +20,7 @@ function card(
     playoffRecord: { wins: 0, losses: 0, ties: 0 },
     missedPlayoffs: 0,
     championships: 0,
+    awards: [],
     coOwnerSeasons: [],
   };
 }

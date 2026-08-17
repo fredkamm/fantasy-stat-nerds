@@ -41,3 +41,18 @@ export function formatLeagueAge(leagueAgeYears: number): string {
   if (!Number.isFinite(n) || n < 1) return String(leagueAgeYears);
   return n === 1 ? "1 season" : `${n} seasons`;
 }
+
+/** Tenure under a manager name: "8 seasons · 2019–2026" plus co-owner years. */
+export function formatManagerTenure(
+  seasons: string[] | undefined,
+  coOwnerSeasons: string[] | undefined,
+): string | null {
+  const parts: string[] = [];
+  if (seasons && seasons.length > 0) {
+    parts.push(`${formatLeagueAge(seasons.length)} · ${formatSeasonSpan(seasons)}`);
+  }
+  if (coOwnerSeasons && coOwnerSeasons.length > 0) {
+    parts.push(`Co-owner ${formatSeasonSpan(coOwnerSeasons)}`);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}

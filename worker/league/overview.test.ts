@@ -147,6 +147,13 @@ describe("buildLeagueOverview", () => {
     expect(mike?.careerRecord).toEqual({ wins: 1, losses: 0, ties: 0 });
     expect(mike?.medianRecord).toBeNull();
     expect(mike?.championships).toBe(1);
+    expect(mike?.awards).toEqual([
+      { kind: "champion", count: 1, seasons: ["2024"] },
+      { kind: "scoringTitle", count: 1, seasons: ["2024"] },
+    ]);
+    expect(result.managers.find((m) => m.managerId === "tony")?.awards).toEqual([
+      { kind: "runnerUp", count: 1, seasons: ["2024"] },
+    ]);
     expect(mike?.missedPlayoffs).toBe(0);
     expect(result.managers.find((m) => m.managerId === "tony")?.missedPlayoffs).toBe(0);
     expect(mike?.avatarUrl).toContain("av1");

@@ -48,6 +48,7 @@ const profilePayload = {
   teamName: "Mike FC",
   seasonsParticipated: ["2024"],
   championships: 1,
+  awards: [{ kind: "champion", count: 1, seasons: ["2024"] }],
   career: {
     seasons: 1,
     games: 1,
@@ -236,7 +237,9 @@ describe("manager profile UI", () => {
     renderProfile(<ManagerProfilePage />);
 
     expect(await screen.findByRole("heading", { name: "Mike" })).toBeInTheDocument();
-    expect(screen.getByText("Current")).toBeInTheDocument();
+    expect(screen.getByLabelText("Champion · 2024")).toBeInTheDocument();
+    expect(screen.queryByText("Titles")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Current")).toBeInTheDocument();
     expect(screen.getAllByText("H2H").length).toBeGreaterThan(0);
     expect(screen.getAllByText("1-0").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Seasons/ })).toBeInTheDocument();
@@ -305,6 +308,7 @@ describe("manager profile UI", () => {
           membershipStatus: "former",
           currentRoster: null,
           championships: 0,
+          awards: [],
           career: { ...profilePayload.career, championships: 0 },
         }),
       }),
@@ -312,7 +316,7 @@ describe("manager profile UI", () => {
 
     renderProfile(<ManagerProfilePage />);
 
-    expect(await screen.findByText("Alumni")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Alumni")).toBeInTheDocument();
     expect(screen.getByText(/No roster is shown for alumni/i)).toBeInTheDocument();
   });
 

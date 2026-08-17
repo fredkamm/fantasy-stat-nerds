@@ -1,13 +1,12 @@
 import { Link } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
+import { combineRecords } from "../../../shared/domain/stats";
 import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
 import { formatRecord } from "../../lib/format/record";
-import { formatLeagueAge, formatSeasonSpan } from "../../lib/format/seasons";
-import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { interactiveCardClassName } from "../ui/interactiveCard";
 import { ManagerCardHeader } from "./ManagerCardHeader";
-import { ManagerStatRail } from "./ManagerStatRail";
+import { ManagerStatRail, type ManagerStatRailItem } from "./ManagerStatRail";
 
 export function ManagerDirectoryCard({
   manager,
@@ -26,35 +25,13 @@ export function ManagerDirectoryCard({
         username={manager.username}
         title={title}
         subtitle={managerSubtitle(manager)}
+        awards={manager.awards ?? []}
+        membershipStatus={manager.membershipStatus}
+        seasons={manager.seasons}
+        coOwnerSeasons={manager.coOwnerSeasons}
       />
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <Badge tone={manager.membershipStatus === "current" ? "success" : "neutral"}>
-          {manager.membershipStatus === "current" ? "Current" : "Alumni"}
-        </Badge>
-        {manager.seasons.length > 0 ? (
-          <Badge tone="neutral">{formatLeagueAge(manager.seasons.length)}</Badge>
-        ) : null}
-        {manager.seasons.length > 0 ? (
-          <Badge tone="neutral">{formatSeasonSpan(manager.seasons)}</Badge>
-        ) : null}
-        {manager.coOwnerSeasons.length > 0 ? (
-          <Badge tone="neutral">{`Co-owner ${formatSeasonSpan(manager.coOwnerSeasons)}`}</Badge>
-        ) : null}
-      </div>
-
-      <ManagerStatRail
-        className="mt-3"
-        items={[
-          { label: "H2H", value: formatRecord(manager.careerRecord) },
-          ...(manager.medianRecord
-            ? [{ label: "Median", value: formatRecord(manager.medianRecord) }]
-            : []),
-          { label: "Playoffs", value: formatRecord(manager.playoffRecord) },
-          { label: "Missed PO", value: manager.missedPlayoffs },
-          { label: "Titles", value: manager.championships },
-        ]}
-      />
+      <ManagerStatRail className="mt-2" items={directoryRailItems(manager)} />
 
       <Link
         to={`/leagues/${leagueId}/managers/${manager.managerId}`}
@@ -63,4 +40,23 @@ export function ManagerDirectoryCard({
       />
     </Card>
   );
+}
+
+function directoryRailItems(manager: DirectoryManagerCard): ManagerStatRailItem[] {
+  const playoffs = {
+    label: "Playoffs",
+    value: formatRecord(manager.playoffRecord),
+  };
+  if (!manager.medianRecord) {
+    return [{ label: "H2H", value: formatRecord(manager.careerRecord) }, playoffs];
+  }
+  return [
+    {
+      label: "Overall",
+      value: formatRecord(combineRecords(manager.careerRecord, manager.medianRecord)),
+    },
+    { label: "H2H", value: formatRecord(manager.careerRecord) },
+    { label: "Median", value: formatRecord(manager.medianRecord) },
+    playoffs,
+  ];
 }

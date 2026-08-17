@@ -15,6 +15,7 @@ import {
   ManagerProfileApiError,
 } from "../../lib/api/managerProfile";
 import { formatRecord } from "../../lib/format/record";
+import { combineRecords } from "../../../shared/domain/stats";
 
 type CardId = "seasons" | "rivals" | "roster" | "draft";
 
@@ -101,11 +102,16 @@ function ManagerProfileLoaded({
   }
 
   const railItems = [
-    { label: "Titles", value: data.career.championships },
-    { label: "H2H", value: formatRecord(data.career.regularSeason) },
     ...(data.career.medianRecord
-      ? [{ label: "Median", value: formatRecord(data.career.medianRecord) }]
-      : []),
+      ? [
+          {
+            label: "Overall",
+            value: formatRecord(combineRecords(data.career.regularSeason, data.career.medianRecord)),
+          },
+          { label: "H2H", value: formatRecord(data.career.regularSeason) },
+          { label: "Median", value: formatRecord(data.career.medianRecord) },
+        ]
+      : [{ label: "H2H", value: formatRecord(data.career.regularSeason) }]),
     { label: "Playoffs", value: formatRecord(data.career.playoff) },
     { label: "Missed PO", value: data.career.missedPlayoffs },
     { label: "Points", value: data.career.pointsFor.toFixed(1) },
@@ -120,7 +126,7 @@ function ManagerProfileLoaded({
         managerId={data.managerId}
         avatarUrl={data.avatarUrl}
         membershipStatus={data.membershipStatus}
-        championships={data.championships}
+        awards={data.awards ?? []}
         seasonsParticipated={data.seasonsParticipated}
       />
 

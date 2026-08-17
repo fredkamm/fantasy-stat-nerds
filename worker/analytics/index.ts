@@ -15,6 +15,7 @@ export { computeMedianWins, medianOf } from "./median";
 export {
   computeLeagueManagerSheets,
   leagueMedianEnabled,
+  awardsFromSheet,
 } from "./statSheet";
 export { computeNotableMatchups, computeHighestWeekScore } from "./notable";
 export { topSingleGameScores, averageSeasonPointsFor } from "./scoring";
