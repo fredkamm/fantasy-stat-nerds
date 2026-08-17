@@ -31,7 +31,7 @@ export function ManagerDirectoryCard({
       />
 
       <ManagerStatRail
-        className="mt-2"
+        className="mt-3"
         items={[
           ...formatRecordSplit(manager.careerRecord, manager.medianRecord),
           { label: "Playoffs", value: formatRecord(manager.playoffRecord) },

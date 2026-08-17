@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { PlayoffLeaderboardRow } from "../../../shared/api/seasons";
-import { countLabel } from "../../lib/format/count";
+import { buildManagerAwards } from "../../../shared/domain/managerAwards";
 import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
 import { formatPct, formatRecord } from "../../lib/format/record";
 import { Badge } from "../ui/Badge";
@@ -30,6 +30,8 @@ export function PlayoffHistoryCard({
   const blank =
     row.playoffGames === 0 && row.championships === 0 && row.runnerUpFinishes === 0;
   const winPct = !blank && row.sampleMet ? formatPct(row.playoffWinningPercentage) : "—";
+  const smallSample = !row.sampleMet && row.playoffGames > 0;
+  const awards = awardsForPlayoffCard(row, card);
 
   return (
     <Card as="article" padded={false} className={interactiveCardClassName}>
@@ -40,25 +42,18 @@ export function PlayoffHistoryCard({
         username={row.manager.username}
         title={title}
         subtitle={subtitle}
+        awards={awards}
+        membershipStatus={card?.membershipStatus}
+        seasons={card?.seasons}
+        coOwnerSeasons={card?.coOwnerSeasons}
         trailing={managerId ? undefined : null}
       />
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        {card ? (
-          <Badge tone={card.membershipStatus === "current" ? "success" : "neutral"}>
-            {card.membershipStatus === "current" ? "Current" : "Alumni"}
-          </Badge>
-        ) : null}
-        {row.championships > 0 ? (
-          <Badge tone="warning">{countLabel(row.championships, "title")}</Badge>
-        ) : null}
-        {row.runnerUpFinishes > 0 ? (
-          <Badge tone="neutral">{countLabel(row.runnerUpFinishes, "second")}</Badge>
-        ) : null}
-        {!row.sampleMet && row.playoffGames > 0 ? (
+      {smallSample ? (
+        <div className="mt-2">
           <Badge tone="neutral">Small sample</Badge>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <ManagerStatRail
         className="mt-3"
@@ -81,10 +76,26 @@ export function PlayoffHistoryCard({
       {managerId ? (
         <Link
           to={`/leagues/${leagueId}/managers/${managerId}`}
-          className="absolute inset-0 rounded-lg"
+          className="absolute inset-0 z-0 rounded-lg"
           aria-label={`Open ${title} profile`}
         />
       ) : null}
     </Card>
   );
+}
+
+function awardsForPlayoffCard(
+  row: PlayoffLeaderboardRow,
+  card: DirectoryManagerCard | undefined,
+) {
+  const fromCard = (card?.awards ?? []).filter((award) => award.kind !== "scoringTitle");
+  if (fromCard.length > 0) return fromCard;
+  return buildManagerAwards({
+    championships: row.championships,
+    championshipSeasons: [],
+    runnerUpFinishes: row.runnerUpFinishes,
+    runnerUpSeasons: [],
+    scoringTitles: 0,
+    scoringTitleSeasons: [],
+  });
 }

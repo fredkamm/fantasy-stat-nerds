@@ -40,11 +40,11 @@ export function ManagerCardHeader({
   const hasAwards = Boolean(awards && awards.length > 0);
 
   return (
-    <div className={cn("grid items-start gap-x-3 gap-y-2", headerGrid(hasRank, hasAwards))}>
+    <div className={cn("grid items-center gap-x-3 gap-y-1.5", headerGrid(hasRank, hasAwards))}>
       {hasRank ? (
         <span
           className={cn(
-            "[grid-area:rank] font-display flex size-8 shrink-0 items-center justify-center rounded-md text-sm font-semibold tabular-nums sm:size-9",
+            "[grid-area:rank] font-display flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold tabular-nums narrow:size-8 narrow:text-sm sm:size-9",
             rank === 1
               ? "bg-(--warning-soft) text-(--warning)"
               : rank === 2
@@ -99,7 +99,7 @@ export function ManagerCardHeader({
 function HeaderTrailing({ trailing }: { trailing?: ReactNode }) {
   if (trailing === null) return null;
   const className =
-    "[grid-area:chevron] flex size-8 shrink-0 items-center justify-center rounded-md text-(--text-secondary) transition group-hover:bg-(--accent-soft) group-hover:text-(--accent) sm:size-9";
+    "[grid-area:chevron] flex size-7 shrink-0 items-center justify-center rounded-md text-(--text-secondary) transition group-hover:bg-(--accent-soft) group-hover:text-(--accent) narrow:size-8 sm:size-9";
   if (trailing !== undefined) {
     return <div className="[grid-area:chevron] justify-self-end">{trailing}</div>;
   }

@@ -128,6 +128,9 @@ describe("PlayoffsPage", () => {
     );
 
     expect(await screen.findByRole("link", { name: "Open Mike profile" })).toBeTruthy();
+    expect(screen.getByLabelText("Champion")).toBeInTheDocument();
+    expect(screen.getByText("Champion")).toBeInTheDocument();
+    expect(screen.queryByText("1 title")).not.toBeInTheDocument();
     expect(screen.getAllByText("App%").length).toBe(2);
     expect(screen.getByText("100% (1)")).toBeTruthy();
     expect(screen.getByText("1-0")).toBeTruthy();
@@ -188,6 +191,11 @@ describe("PlayoffsPage", () => {
           displayName: "Mike",
           username: "mike",
           membershipStatus: "current",
+          championships: 1,
+          awards: [
+            { kind: "champion", count: 1, seasons: ["2024"] },
+            { kind: "scoringTitle", count: 1, seasons: ["2024"] },
+          ],
         }),
         directory({
           managerId: "333333333",
@@ -218,7 +226,12 @@ describe("PlayoffsPage", () => {
     expect(alumni).toBeTruthy();
     expect(within(current!).getByLabelText("Rank 1")).toBeTruthy();
     expect(within(current!).getByText("Mike")).toBeTruthy();
+    expect(within(current!).getByLabelText("Current")).toBeTruthy();
+    expect(within(current!).getByText("1 season · 2024")).toBeTruthy();
+    expect(within(current!).getByLabelText("Champion · 2024")).toBeTruthy();
+    expect(within(current!).queryByText("Top scorer")).toBeNull();
     expect(within(alumni!).getByText("Pat")).toBeTruthy();
+    expect(within(alumni!).getByLabelText("Alumni")).toBeTruthy();
     expect(within(alumni!).queryByLabelText(/Rank /)).toBeNull();
   });
 });
