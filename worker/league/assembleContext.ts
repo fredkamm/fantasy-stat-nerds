@@ -8,8 +8,19 @@ import type { LeagueMembershipResolutionDto } from "../../shared/api/membership"
 import type { LeagueSeasonId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
-import type { Draft, DraftPick, TradedPick, Transaction } from "../../shared/domain/player";
-import { mapReceptionScoring, mapSleeperLeagueType, mapSuperflex, mapTePremium, sleeperAvatarUrl } from "../../shared/sleeper/display";
+import type {
+  Draft,
+  DraftPick,
+  TradedPick,
+  Transaction,
+} from "../../shared/domain/player";
+import {
+  mapReceptionScoring,
+  mapSleeperLeagueType,
+  mapSuperflex,
+  mapTePremium,
+  sleeperAvatarUrl,
+} from "../../shared/sleeper/display";
 import { walkLeagueChain } from "../history/chain";
 import {
   DEFAULT_SEASON_CONCURRENCY,
@@ -63,6 +74,8 @@ export type LeagueAnalyticsContext = {
   winnersBracketBySeason: Map<string, PlayoffBracketMatch[]>;
   /** Sleeper settings.playoff_teams when present. */
   playoffTeamsBySeason: Map<string, number | null>;
+  /** Sleeper settings.playoff_week_start when present. */
+  playoffWeekStartBySeason: Map<string, number | null>;
   /** Sleeper settings.league_average_match === 1 when present. */
   leagueAverageMatchBySeason: Map<string, boolean>;
   /** Tip-season rosters for current-member roster display. */
@@ -154,6 +167,7 @@ export async function assembleLeagueAnalyticsContext(
   const allMatchups: NormalizedMatchup[] = [];
   const winnersBracketBySeason = new Map<string, PlayoffBracketMatch[]>();
   const playoffTeamsBySeason = new Map<string, number | null>();
+  const playoffWeekStartBySeason = new Map<string, number | null>();
   const leagueAverageMatchBySeason = new Map<string, boolean>();
   const rostersBySeason = new Map<string, SeasonRoster[]>();
   const drafts: Draft[] = [];
@@ -253,11 +267,16 @@ export async function assembleLeagueAnalyticsContext(
     if (loaded.winnersBracket && loaded.winnersBracket.length > 0) {
       winnersBracketBySeason.set(league.leagueSeasonId, loaded.winnersBracket);
       seasonsWithPlayoffs += 1;
-      totalPlayoffGames += loaded.winnersBracket.length + (loaded.losersBracket?.length ?? 0);
+      totalPlayoffGames +=
+        loaded.winnersBracket.length + (loaded.losersBracket?.length ?? 0);
     }
     playoffTeamsBySeason.set(
       league.leagueSeasonId,
       readSettingsNumber(league.settings, "playoff_teams"),
+    );
+    playoffWeekStartBySeason.set(
+      league.leagueSeasonId,
+      readSettingsNumber(league.settings, "playoff_week_start"),
     );
     leagueAverageMatchBySeason.set(
       league.leagueSeasonId,
@@ -289,6 +308,7 @@ export async function assembleLeagueAnalyticsContext(
     allMatchups,
     winnersBracketBySeason,
     playoffTeamsBySeason,
+    playoffWeekStartBySeason,
     leagueAverageMatchBySeason,
     tipRosters,
     tipRosterPositions,

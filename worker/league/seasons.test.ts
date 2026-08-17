@@ -164,9 +164,9 @@ describe("season explorer services", () => {
 
   it("includes current managers who have not made the playoffs", async () => {
     const client = createClient({
-      getLeague: vi.fn().mockResolvedValue(
-        leagueDto({ league_id: "100", total_rosters: 3 }),
-      ),
+      getLeague: vi
+        .fn()
+        .mockResolvedValue(leagueDto({ league_id: "100", total_rosters: 3 })),
       getLeagueUsers: vi.fn().mockResolvedValue([
         {
           user_id: "111111111",
@@ -240,7 +240,9 @@ describe("season explorer services", () => {
     });
 
     const hub = await buildSeasonsHub(client, "100");
-    const pat = hub.playoffLeaderboard.find((row) => row.manager.managerId === "333333333");
+    const pat = hub.playoffLeaderboard.find(
+      (row) => row.manager.managerId === "333333333",
+    );
     expect(pat).toBeTruthy();
     expect(pat?.playoffGames).toBe(0);
     expect(pat?.playoffAppearances).toBe(0);
@@ -253,13 +255,26 @@ describe("season explorer services", () => {
     expect(detail.champion?.managerId).toBe("111111111");
     expect(detail.standings[0]?.manager.managerId).toBe("111111111");
     expect(detail.bracket.available).toBe(true);
-    expect(detail.bracket.winnersRounds.some((round) => round.games.some((g) => g.isChampionship))).toBe(true);
+    expect(
+      detail.bracket.winnersRounds.some((round) =>
+        round.games.some((g) => g.isChampionship),
+      ),
+    ).toBe(true);
     expect(detail.bracket.winnersRounds.flatMap((round) => round.games)).toHaveLength(1);
     expect(detail.bracket.winnersRounds[0]?.games[0]?.team1Score).toBe(130);
     expect(detail.bracket.winnersRounds[0]?.games[0]?.team2Score).toBe(110);
     expect(detail.notables.length).toBeGreaterThan(0);
+    expect(detail.notables[0]?.id).toBe("highest-scorer");
+    expect(detail.notables.some((item) => item.id === "top-first-half-scorer")).toBe(
+      true,
+    );
+    expect(detail.notables.some((item) => item.id === "top-second-half-scorer")).toBe(
+      false,
+    );
     expect(detail.standings[0]?.medianRecord).toBeNull();
-    expect(detail.standings[0]?.overallRecord).toEqual(detail.standings[0]?.regularSeason);
+    expect(detail.standings[0]?.overallRecord).toEqual(
+      detail.standings[0]?.regularSeason,
+    );
   });
 
   it("includes median and overall records when league median is on", async () => {
@@ -301,9 +316,9 @@ describe("season explorer services", () => {
     expect(detail.away?.manager.managerId).toBe("222222222");
     expect(detail.winnerManagerId).toBe("111111111");
     expect(detail.h2hSeries?.games).toBeGreaterThan(0);
-    expect(detail.homePlayers.some((p) => p.playerId === "4046" && p.points === 25.5)).toBe(
-      true,
-    );
+    expect(
+      detail.homePlayers.some((p) => p.playerId === "4046" && p.points === 25.5),
+    ).toBe(true);
     expect(detail.playoffSignificance.isPlayoff).toBe(false);
   });
 });

@@ -9,15 +9,33 @@ export {
   regularSeasonOutcomes,
 } from "./h2h";
 export { pickSeriesExtremes } from "./seriesExtremes";
-export { computeManagerSeasonStats, countMissedPlayoffs, findChampionshipGame, seasonHadPlayoffs } from "./season";
+export {
+  computeManagerSeasonStats,
+  countMissedPlayoffs,
+  findChampionshipGame,
+  seasonHadPlayoffs,
+} from "./season";
 export { computeLeagueAggregateStats } from "./league";
-export { computeMedianWins, computeSeasonMedianWins, medianOf, recordFromMedian } from "./median";
+export {
+  computeMedianWins,
+  computeSeasonMedianWins,
+  medianOf,
+  recordFromMedian,
+} from "./median";
 export {
   computeLeagueManagerSheets,
   leagueMedianEnabled,
   awardsFromSheet,
 } from "./statSheet";
 export { computeNotableMatchups, computeHighestWeekScore } from "./notable";
+export {
+  computeTopScorerInWeekRange,
+  secondHalfEndWeek,
+  FIRST_HALF_START_WEEK,
+  FIRST_HALF_END_WEEK,
+  SECOND_HALF_START_WEEK,
+} from "./halfSeason";
+export type { WeekRangeTopScorer } from "./halfSeason";
 export { topSingleGameScores, averageSeasonPointsFor } from "./scoring";
 export {
   scoreRivalry,

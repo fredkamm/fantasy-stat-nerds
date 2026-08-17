@@ -138,6 +138,24 @@ const detailPayload = {
       detail: "Season points for",
       detailPath: "/leagues/100/managers/mike",
     },
+    {
+      id: "top-first-half-scorer",
+      label: "Highest 1st half scorer",
+      highlight: 720,
+      managerLabel: "Mike",
+      managerId: "mike",
+      detail: "Weeks 1-7 points for",
+      detailPath: "/leagues/100/managers/mike",
+    },
+    {
+      id: "top-second-half-scorer",
+      label: "Highest 2nd half scorer",
+      highlight: 680,
+      managerLabel: "Tony",
+      managerId: "tony",
+      detail: "Weeks 8-14 points for",
+      detailPath: "/leagues/100/managers/tony",
+    },
   ],
   warnings: [],
   partialData: false,
@@ -145,7 +163,7 @@ const detailPayload = {
 };
 
 describe("season page UI", () => {
-  it("leads with the year and drops duplicate season chrome", async () => {
+  function renderSeason() {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -161,6 +179,10 @@ describe("season page UI", () => {
         </Routes>
       </MemoryRouter>,
     );
+  }
+
+  it("leads with the year and drops duplicate season chrome", async () => {
+    renderSeason();
 
     expect(await screen.findByRole("heading", { name: "2024" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /All seasons/ })).toHaveAttribute(
@@ -177,5 +199,17 @@ describe("season page UI", () => {
     await userEvent.click(screen.getByRole("button", { name: /Playoff bracket/ }));
     expect(screen.getByText("130.0")).toBeInTheDocument();
     expect(screen.getByText("110.0")).toBeInTheDocument();
+  });
+
+  it("lists 1st and 2nd half scorers under season highlights", async () => {
+    renderSeason();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Season highlights/ }),
+    );
+    expect(screen.getAllByText("Highest 1st half scorer").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Highest 2nd half scorer").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Weeks 1-7 points for").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Weeks 8-14 points for").length).toBeGreaterThan(0);
   });
 });

@@ -1,6 +1,15 @@
 import type { SeasonNotableDto, SeasonStandingRow } from "../../shared/api/seasons";
 import type { NormalizedMatchup } from "../../shared/domain/matchup";
-import { computeHighestWeekScore, computeNotableMatchups } from "../analytics";
+import {
+  computeHighestWeekScore,
+  computeNotableMatchups,
+  computeTopScorerInWeekRange,
+  FIRST_HALF_END_WEEK,
+  FIRST_HALF_START_WEEK,
+  secondHalfEndWeek,
+  SECOND_HALF_START_WEEK,
+  type WeekRangeTopScorer,
+} from "../analytics";
 import type { LabelFn } from "./managerLabels";
 import { scoreMargin, scoreValue, seasonMatchupPath } from "./seasonScores";
 
@@ -10,7 +19,38 @@ function managerText(
   labelFor: LabelFn,
 ): string {
   const label = labelFor(managerId);
-  return label.displayName || label.username || (rosterSlotId != null ? `Roster ${rosterSlotId}` : "Unknown");
+  return (
+    label.displayName ||
+    label.username ||
+    (rosterSlotId != null ? `Roster ${rosterSlotId}` : "Unknown")
+  );
+}
+
+function managerPath(tipLeagueId: string, managerId: string | null): string | null {
+  return managerId ? `/leagues/${tipLeagueId}/managers/${managerId}` : null;
+}
+
+function pushNotable(result: SeasonNotableDto[], item: SeasonNotableDto | null) {
+  if (item) result.push(item);
+}
+
+function halfScorerNotable(
+  id: string,
+  label: string,
+  scorer: WeekRangeTopScorer | null,
+  tipLeagueId: string,
+  labelFor: LabelFn,
+): SeasonNotableDto | null {
+  if (!scorer) return null;
+  return {
+    id,
+    label,
+    highlight: scorer.points,
+    managerLabel: managerText(scorer.managerId, scorer.rosterSlotId, labelFor),
+    managerId: scorer.managerId,
+    detail: `Weeks ${scorer.fromWeek}-${scorer.toWeek} points for`,
+    detailPath: managerPath(tipLeagueId, scorer.managerId),
+  };
 }
 
 function notableFromMatchup(
@@ -53,7 +93,8 @@ function winningSide(matchup: NormalizedMatchup): {
 } | null {
   const homeScore = scoreValue(matchup.home);
   const awayScore = scoreValue(matchup.away);
-  if (homeScore == null || awayScore == null || !matchup.home || !matchup.away) return null;
+  if (homeScore == null || awayScore == null || !matchup.home || !matchup.away)
+    return null;
   if (homeScore >= awayScore) {
     return {
       managerId: matchup.home.managerId,
@@ -73,6 +114,7 @@ export function notablesForSeason(
   tipLeagueId: string,
   labelFor: LabelFn,
   standings: SeasonStandingRow[],
+  playoffWeekStart: number | null,
 ): SeasonNotableDto[] {
   const result: SeasonNotableDto[] = [];
   const topScorer = [...standings].sort((a, b) => b.pointsFor - a.pointsFor)[0];
@@ -88,11 +130,42 @@ export function notablesForSeason(
       ),
       managerId: topScorer.manager.managerId,
       detail: "Season points for",
-      detailPath: topScorer.manager.managerId
-        ? `/leagues/${tipLeagueId}/managers/${topScorer.manager.managerId}`
-        : null,
+      detailPath: managerPath(tipLeagueId, topScorer.manager.managerId),
     });
   }
+
+  pushNotable(
+    result,
+    halfScorerNotable(
+      "top-first-half-scorer",
+      "Highest 1st half scorer",
+      computeTopScorerInWeekRange(
+        seasonMatchups,
+        FIRST_HALF_START_WEEK,
+        FIRST_HALF_END_WEEK,
+      ),
+      tipLeagueId,
+      labelFor,
+    ),
+  );
+
+  const secondHalfEnd = secondHalfEndWeek(seasonMatchups, playoffWeekStart);
+  pushNotable(
+    result,
+    halfScorerNotable(
+      "top-second-half-scorer",
+      "Highest 2nd half scorer",
+      secondHalfEnd != null
+        ? computeTopScorerInWeekRange(
+            seasonMatchups,
+            SECOND_HALF_START_WEEK,
+            secondHalfEnd,
+          )
+        : null,
+      tipLeagueId,
+      labelFor,
+    ),
+  );
 
   const weekBest = computeHighestWeekScore(seasonMatchups);
   if (weekBest) {
@@ -108,7 +181,9 @@ export function notablesForSeason(
       highlight: weekBest.score,
       managerLabel: managerText(
         weekBest.managerId,
-        isHome ? matchup.home?.rosterSlotId ?? null : matchup.away?.rosterSlotId ?? null,
+        isHome
+          ? (matchup.home?.rosterSlotId ?? null)
+          : (matchup.away?.rosterSlotId ?? null),
         labelFor,
       ),
       managerId: weekBest.managerId,

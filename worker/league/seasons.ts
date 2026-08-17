@@ -1,4 +1,8 @@
-import type { SeasonDetailResponse, SeasonListItem, SeasonsHubResponse } from "../../shared/api/seasons";
+import type {
+  SeasonDetailResponse,
+  SeasonListItem,
+  SeasonsHubResponse,
+} from "../../shared/api/seasons";
 import type { AssembledSeasonSummary } from "../../shared/api/history";
 import { findChampionshipGame } from "../analytics";
 import type { SleeperClient } from "../sleeper/client";
@@ -95,9 +99,8 @@ export async function buildSeasonDetail(
       regularSeasonGames: seasonMatchups.filter(
         (m) => m.countsAsGame && m.stage === "regular",
       ).length,
-      playoffGames: seasonMatchups.filter(
-        (m) => m.countsAsGame && m.stage === "playoffs",
-      ).length,
+      playoffGames: seasonMatchups.filter((m) => m.countsAsGame && m.stage === "playoffs")
+        .length,
     },
     standings,
     champion,
@@ -106,7 +109,13 @@ export async function buildSeasonDetail(
       available: winnersRounds.some((round) => round.games.length > 0),
       winnersRounds,
     },
-    notables: notablesForSeason(seasonMatchups, leagueId, labelFor, standings),
+    notables: notablesForSeason(
+      seasonMatchups,
+      leagueId,
+      labelFor,
+      standings,
+      ctx.playoffWeekStartBySeason.get(summary.leagueSeasonId) ?? null,
+    ),
     warnings: ctx.warnings,
     partialData: ctx.partialData,
     requestSummary: ctx.requestSummary,
