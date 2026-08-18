@@ -86,12 +86,6 @@ export type SeasonBracketRoundDto = {
   games: SeasonBracketGameDto[];
 };
 
-export type SeasonMatchupSideDto = {
-  manager: SeasonManagerRef;
-  score: number | null;
-  rosterSlotId: number | null;
-};
-
 export type SeasonNotableDto = {
   id: string;
   label: string;
@@ -117,50 +111,6 @@ export type SeasonDetailResponse = {
     winnersRounds: SeasonBracketRoundDto[];
   };
   notables: SeasonNotableDto[];
-  warnings: string[];
-  partialData: boolean;
-  requestSummary: HistoryRequestSummary;
-};
-
-export type MatchupPlayerScoreDto = {
-  playerId: string;
-  points: number | null;
-  isStarter: boolean;
-};
-
-export type MatchupDetailResponse = {
-  league: DiscoveryLeagueCard;
-  season: string | null;
-  leagueSeasonId: string;
-  week: number;
-  matchupPairId: number | null;
-  stage: string;
-  kind: string;
-  completed: boolean;
-  countsAsGame: boolean;
-  home: SeasonMatchupSideDto | null;
-  away: SeasonMatchupSideDto | null;
-  winnerManagerId: string | null;
-  margin: number | null;
-  playoffSignificance: {
-    isPlayoff: boolean;
-    isConsolation: boolean;
-    isChampionshipMeeting: boolean;
-    isEliminationMeeting: boolean;
-  };
-  h2hSeries: {
-    managerAId: string | null;
-    managerBId: string | null;
-    games: number;
-    winsForA: number;
-    winsForB: number;
-    ties: number;
-    playoffGames: number;
-    seriesPath: string | null;
-  } | null;
-  homePlayers: MatchupPlayerScoreDto[];
-  awayPlayers: MatchupPlayerScoreDto[];
-  seasonPath: string;
   warnings: string[];
   partialData: boolean;
   requestSummary: HistoryRequestSummary;

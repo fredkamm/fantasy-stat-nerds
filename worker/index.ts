@@ -8,11 +8,7 @@ import {
 import { handleLeagueOverview } from "./routes/overview";
 import { handleH2hBoard, handleH2hSeries } from "./routes/h2h";
 import { handleManagerProfile } from "./routes/managerProfile";
-import {
-  handleMatchupDetail,
-  handleSeasonDetail,
-  handleSeasonsHub,
-} from "./routes/seasons";
+import { handleSeasonDetail, handleSeasonsHub } from "./routes/seasons";
 import { handlePlayoffImplications } from "./routes/playoffImplications";
 import { handleDraftsHub } from "./routes/draft";
 import { handleUserPortfolio } from "./routes/portfolio";
@@ -106,21 +102,6 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     return (
       methodNotAllowedUnlessGet(request) ??
       handleH2hSeries(decodeURIComponent(h2hSeries[1] ?? ""), url.searchParams)
-    );
-  }
-
-  const matchupDetail = url.pathname.match(
-    /^\/api\/leagues\/([^/]+)\/seasons\/([^/]+)\/matchups\/([^/]+)\/([^/]+)$/,
-  );
-  if (matchupDetail) {
-    return (
-      methodNotAllowedUnlessGet(request) ??
-      handleMatchupDetail(
-        decodeURIComponent(matchupDetail[1] ?? ""),
-        decodeURIComponent(matchupDetail[2] ?? ""),
-        decodeURIComponent(matchupDetail[3] ?? ""),
-        decodeURIComponent(matchupDetail[4] ?? ""),
-      )
     );
   }
 

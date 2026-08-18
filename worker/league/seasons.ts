@@ -19,8 +19,7 @@ import { rosterOwnerMap } from "./seasonScores";
 import { buildSeasonStandings } from "./seasonStandings";
 
 export { PLAYOFF_SAMPLE_MINIMUM };
-export { buildMatchupDetail } from "./seasonMatchup";
-export { MatchupNotFoundError, SeasonNotFoundError } from "./seasonResolve";
+export { SeasonNotFoundError } from "./seasonResolve";
 
 function toListItem(
   summary: AssembledSeasonSummary,

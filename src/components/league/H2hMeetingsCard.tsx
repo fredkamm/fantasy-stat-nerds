@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import type { H2hMeetingDto } from "../../../shared/api/h2h";
 import { meetingKey, outcomeClass, outcomeLabel } from "../../lib/h2h/meetingFormat";
 import { Badge } from "../ui/Badge";
@@ -9,13 +8,20 @@ import { Pagination } from "../ui/Pagination";
 const MEETINGS_PAGE_SIZE = 15;
 
 export function MeetingBadges({ meeting }: { meeting: H2hMeetingDto }) {
+  const championship = meeting.isChampionshipMeeting;
+  const playoff =
+    !championship &&
+    (meeting.isEliminationMeeting || meeting.stage === "playoffs");
+
   return (
     <div className="flex flex-wrap justify-end gap-1">
-      <Badge>{meeting.stage}</Badge>
-      {meeting.isChampionshipMeeting ? <Badge tone="accent">Championship</Badge> : null}
-      {meeting.isEliminationMeeting && !meeting.isChampionshipMeeting ? (
+      {championship ? (
+        <Badge tone="accent">Championship</Badge>
+      ) : playoff ? (
         <Badge tone="warning">Playoff</Badge>
-      ) : null}
+      ) : (
+        <Badge>{meeting.stage === "regular" ? "Regular" : meeting.stage}</Badge>
+      )}
     </div>
   );
 }
@@ -107,10 +113,7 @@ function MeetingCard({
   nameB: string;
 }) {
   return (
-    <Link
-      to={meeting.evidencePath}
-      className="-mx-4 grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 hover:bg-(--surface-elevated)"
-    >
+    <div className="-mx-4 grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3">
       <div className="min-w-0">
         <p className="font-display text-lg font-semibold tabular-nums text-(--text-primary)">
           {meeting.season ?? "?"} · W{meeting.week}
@@ -125,7 +128,7 @@ function MeetingCard({
       <p className={outcomeClass(meeting.outcomeForA)}>
         {outcomeLabel(meeting.outcomeForA, nameA)}
       </p>
-    </Link>
+    </div>
   );
 }
 
@@ -139,13 +142,11 @@ function MeetingTableRow({
   nameB: string;
 }) {
   return (
-    <tr className="relative border-t border-(--border) hover:bg-(--surface-elevated)">
+    <tr className="border-t border-(--border)">
       <th className="py-3 pr-3 align-middle font-normal" scope="row">
-        <Link to={meeting.evidencePath} className="after:absolute after:inset-0">
-          <p className="font-display font-semibold tabular-nums text-(--text-primary)">
-            {meeting.season ?? "?"} · W{meeting.week}
-          </p>
-        </Link>
+        <p className="font-display font-semibold tabular-nums text-(--text-primary)">
+          {meeting.season ?? "?"} · W{meeting.week}
+        </p>
       </th>
       <td className="py-3 pr-3 align-middle font-stat text-sm font-semibold text-(--text-primary)">
         {meeting.managerAScore.toFixed(1)} – {meeting.managerBScore.toFixed(1)}

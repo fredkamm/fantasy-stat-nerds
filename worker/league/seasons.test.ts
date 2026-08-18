@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  buildMatchupDetail,
   buildSeasonDetail,
   buildSeasonsHub,
   PLAYOFF_SAMPLE_MINIMUM,
@@ -308,17 +307,5 @@ describe("season explorer services", () => {
     expect(detail.bracket.available).toBe(false);
     expect(detail.champion).toBeNull();
     expect(detail.standings.length).toBe(2);
-  });
-
-  it("builds matchup detail with H2H context and player scoring", async () => {
-    const detail = await buildMatchupDetail(createClient(), "100", "2024", 1, 1);
-    expect(detail.home?.manager.managerId).toBe("111111111");
-    expect(detail.away?.manager.managerId).toBe("222222222");
-    expect(detail.winnerManagerId).toBe("111111111");
-    expect(detail.h2hSeries?.games).toBeGreaterThan(0);
-    expect(
-      detail.homePlayers.some((p) => p.playerId === "4046" && p.points === 25.5),
-    ).toBe(true);
-    expect(detail.playoffSignificance.isPlayoff).toBe(false);
   });
 });

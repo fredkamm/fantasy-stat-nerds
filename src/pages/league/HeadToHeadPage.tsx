@@ -1,18 +1,17 @@
 import { useEffect, useMemo } from "react";
-import { ArrowLeftRight } from "lucide-react";
 import { useParams, useSearchParams } from "react-router";
 import type { H2hBoardSort } from "../../../shared/api/h2h";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import { H2hBoardPanel } from "../../components/league/H2hBoardPanel";
 import { H2hSeriesPanel } from "../../components/league/H2hSeriesPanel";
-import { Button } from "../../components/ui/Button";
+import { H2hVersusHero } from "../../components/league/H2hVersusHero";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { Select } from "../../components/ui/Select";
 import { Tabs } from "../../components/ui/Tabs";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { managerSelectOptions } from "../../lib/h2h/managerSelectOptions";
+import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 type H2hView = "matchup" | "board";
@@ -39,8 +38,12 @@ const EMPTY_MANAGERS: DirectoryManagerCard[] = [];
 export function HeadToHeadPage() {
   const { leagueId = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { overview, loading: overviewLoading, error: overviewError, reload } =
-    useLeagueOverview();
+  const {
+    overview,
+    loading: overviewLoading,
+    error: overviewError,
+    reload,
+  } = useLeagueOverview();
 
   const managers = overview?.managers ?? EMPTY_MANAGERS;
   const focusUserId = readFocusUserId();
@@ -169,47 +172,41 @@ function MatchupTab({
   onChangeB: (value: string) => void;
   onSwap: () => void;
 }) {
+  const validPair = Boolean(managerA && managerB && managerA !== managerB);
+  const hero = (
+    <H2hVersusHero
+      managerA={versusSideFromCard(managerA, cards)}
+      managerB={versusSideFromCard(managerB, cards)}
+      managerAId={managerA}
+      managerBId={managerB}
+      options={selectOptions}
+      onChangeA={onChangeA}
+      onChangeB={onChangeB}
+      onSwap={onSwap}
+    />
+  );
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <Select
-          id="manager-a"
-          label="Manager A"
-          value={managerA}
-          onChange={onChangeA}
-          options={selectOptions}
-        />
-        <Button
-          variant="secondary"
-          className="sm:mb-0.5"
-          onClick={onSwap}
-          disabled={!managerA || !managerB}
-          aria-label="Swap managers"
-        >
-          <ArrowLeftRight aria-hidden className="size-4" />
-          Swap
-        </Button>
-        <Select
-          id="manager-b"
-          label="Manager B"
-          value={managerB}
-          onChange={onChangeB}
-          options={selectOptions}
-        />
-      </div>
-
-      {managerA && managerB && managerA !== managerB ? (
+      {validPair ? (
         <H2hSeriesPanel
           leagueId={leagueId}
           managerA={managerA}
           managerB={managerB}
           cards={cards}
+          selectOptions={selectOptions}
+          onChangeA={onChangeA}
+          onChangeB={onChangeB}
+          onSwap={onSwap}
         />
       ) : (
-        <EmptyState
-          title="Pick two managers"
-          description="Choose Manager A and Manager B to load the series."
-        />
+        <>
+          {hero}
+          <EmptyState
+            title="Pick two managers"
+            description="Choose both sides of the matchup to load the series."
+          />
+        </>
       )}
     </div>
   );

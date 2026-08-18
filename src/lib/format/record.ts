@@ -44,6 +44,12 @@ export function formatPct(value: number | null): string {
   return `${Math.round(value * 1000) / 10}%`;
 }
 
+export function formatSigned(value: number | null, digits = 1): string {
+  if (value == null) return "—";
+  const formatted = value.toFixed(digits);
+  return value > 0 ? `+${formatted}` : formatted;
+}
+
 export function recordGames(record: RecordLike): number {
   return record.wins + record.losses + (record.ties ?? 0);
 }

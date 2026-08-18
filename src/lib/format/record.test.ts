@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPct, formatRecord, formatRecordSplit, recordGames } from "./record";
+import { formatPct, formatRecord, formatRecordSplit, formatSigned, recordGames } from "./record";
 
 describe("formatRecord", () => {
   it("renders a dash when no games have been played", () => {
@@ -47,5 +47,18 @@ describe("formatPct", () => {
   it("rounds to one decimal percent", () => {
     expect(formatPct(1)).toBe("100%");
     expect(formatPct(0.555)).toBe("55.5%");
+  });
+});
+
+describe("formatSigned", () => {
+  it("renders a dash for null", () => {
+    expect(formatSigned(null)).toBe("—");
+  });
+
+  it("prefixes positives and keeps the minus on negatives", () => {
+    expect(formatSigned(5.51)).toBe("+5.5");
+    expect(formatSigned(5.56)).toBe("+5.6");
+    expect(formatSigned(-1.8)).toBe("-1.8");
+    expect(formatSigned(0)).toBe("0.0");
   });
 });

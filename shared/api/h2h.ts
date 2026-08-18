@@ -40,8 +40,6 @@ export type H2hMeetingDto = {
   combined: number;
   isChampionshipMeeting: boolean;
   isEliminationMeeting: boolean;
-  /** Evidence link into season / matchup explorer when available. */
-  evidencePath: string;
 };
 
 export type H2hManagerOption = {

@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { H2hBoardResponse, H2hBoardRow, H2hBoardSort } from "../../../shared/api/h2h";
 import { fetchH2hBoard, H2hApiError } from "../../lib/api/h2h";
 import { countLabel } from "../../lib/format/count";
 import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
 import { formatRecord } from "../../lib/format/record";
+import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { interactiveCardClassName } from "../ui/interactiveCard";
 import { EmptyState } from "../ui/EmptyState";
 import { ErrorState } from "../ui/ErrorState";
-import { FilterBar } from "../ui/FilterBar";
 import { LoadingState } from "../ui/LoadingState";
 import { Select, type SelectOption } from "../ui/Select";
 import { ManagerCardHeader } from "./ManagerCardHeader";
+import { ManagerPicker } from "./ManagerPicker";
 import { ManagerStatRail } from "./ManagerStatRail";
 import { MembershipSection } from "./MembershipSection";
 
@@ -72,24 +74,47 @@ export function H2hBoardPanel({
     };
   }, [leagueId, focusId, sort]);
 
+  const focus = versusSideFromCard(focusId, cards);
+  const identityLine = focus ? managerSubtitle(focus) : null;
+  const countLine = data ? countLabel(data.rows.length, "opponent") : null;
+  const pickerSubtitle = [identityLine, countLine].filter(Boolean).join(" · ") || null;
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === sort)?.label ?? "Sort";
+
   return (
     <section className="space-y-4">
-      <FilterBar status={data ? countLabel(data.rows.length, "opponent") : undefined}>
-        <Select
+      <div className="flex items-start gap-2 sm:gap-3">
+        <ManagerPicker
+          id="board-focus"
           label="Focus manager"
-          className="w-full sm:w-56"
+          className="min-w-0 flex-1 basis-48"
+          manager={focus}
           value={focusId}
-          onChange={onFocusChange}
           options={managerOptions}
+          onChange={onFocusChange}
+          subtitle={pickerSubtitle}
         />
         <Select
+          id="board-sort"
           label="Sort"
-          className="w-full sm:w-56"
+          labelHidden
+          className="w-auto shrink-0"
+          menuAlign="end"
           value={sort}
           onChange={(value) => onSortChange(value as H2hBoardSort)}
           options={SORT_OPTIONS}
-        />
-      </FilterBar>
+          triggerClassName="justify-end px-2 py-1"
+        >
+          <span className="flex flex-col items-end gap-0.5">
+            <span className="text-[0.65rem] font-semibold tracking-wide text-(--text-secondary) uppercase">
+              Sort
+            </span>
+            <span className="flex max-w-38 items-center gap-1 text-sm font-medium text-(--text-primary) sm:max-w-none">
+              <span className="truncate">{sortLabel}</span>
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-(--text-secondary)" />
+            </span>
+          </span>
+        </Select>
+      </div>
 
       {loading ? <LoadingState label="Loading rivalry board" /> : null}
       {error ? <ErrorState title="Board failed" message={error} /> : null}

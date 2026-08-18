@@ -1,5 +1,4 @@
 import type {
-  MatchupDetailResponse,
   SeasonDetailResponse,
   SeasonsHubResponse,
 } from "../../../shared/api/seasons";
@@ -58,12 +57,6 @@ function isDetail(value: unknown): value is SeasonDetailResponse {
   );
 }
 
-function isMatchup(value: unknown): value is MatchupDetailResponse {
-  if (typeof value !== "object" || value === null) return false;
-  const record = value as Record<string, unknown>;
-  return typeof record.week === "number" && typeof record.stage === "string";
-}
-
 export async function fetchSeasonsHub(leagueId: string): Promise<SeasonsHubResponse> {
   const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}/seasons`);
   return parseJson(response, isHub);
@@ -77,16 +70,4 @@ export async function fetchSeasonDetail(
     `/api/leagues/${encodeURIComponent(leagueId)}/seasons/${encodeURIComponent(season)}`,
   );
   return parseJson(response, isDetail);
-}
-
-export async function fetchMatchupDetail(
-  leagueId: string,
-  season: string,
-  week: number,
-  matchupPairId: number,
-): Promise<MatchupDetailResponse> {
-  const response = await fetch(
-    `/api/leagues/${encodeURIComponent(leagueId)}/seasons/${encodeURIComponent(season)}/matchups/${week}/${matchupPairId}`,
-  );
-  return parseJson(response, isMatchup);
 }

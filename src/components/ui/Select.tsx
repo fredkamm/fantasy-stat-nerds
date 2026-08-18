@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../../lib/cn";
@@ -23,6 +24,12 @@ type SelectProps = {
   id?: string;
   className?: string;
   disabled?: boolean;
+  /** Hide the field label visually; it remains the accessible name. */
+  labelHidden?: boolean;
+  /** Replace the default value + chevron trigger. */
+  children?: ReactNode;
+  triggerClassName?: string;
+  menuAlign?: "start" | "end";
 };
 
 export function Select({
@@ -33,6 +40,10 @@ export function Select({
   id,
   className,
   disabled,
+  labelHidden = false,
+  children,
+  triggerClassName,
+  menuAlign = "start",
 }: SelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
@@ -155,8 +166,18 @@ export function Select({
   }
 
   return (
-    <div ref={rootRef} className={cn("relative flex w-full flex-col gap-1.5 text-sm", className)}>
-      <span id={`${selectId}-label`} className="font-medium text-(--text-primary)">
+    <div
+      ref={rootRef}
+      className={cn(
+        "relative flex flex-col text-sm",
+        !labelHidden && "gap-1.5",
+        className ?? "w-full",
+      )}
+    >
+      <span
+        id={`${selectId}-label`}
+        className={cn("font-medium text-(--text-primary)", labelHidden && "sr-only")}
+      >
         {label}
       </span>
       <button
@@ -167,26 +188,36 @@ export function Select({
         aria-expanded={open}
         aria-controls={listId}
         aria-labelledby={`${selectId}-label`}
-        aria-activedescendant={open && activeOption ? `${selectId}-opt-${activeOption.value}` : undefined}
+        aria-activedescendant={
+          open && activeOption ? `${selectId}-opt-${activeOption.value}` : undefined
+        }
         className={cn(
-          "flex min-h-touch w-full items-center justify-between gap-3 rounded-lg border border-(--border)",
-          "bg-(--surface) px-3.5 text-left text-sm font-medium text-(--text-primary) shadow-soft",
-          "transition hover:border-(--accent) hover:bg-(--surface-elevated)",
+          children
+            ? "min-h-touch flex w-full min-w-0 items-center rounded-lg text-left transition hover:bg-(--surface-elevated)"
+            : "min-h-touch flex w-full items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--surface) px-3.5 text-left text-sm font-medium text-(--text-primary) shadow-soft transition hover:border-(--accent) hover:bg-(--surface-elevated)",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)",
-          open && "border-(--accent) bg-(--surface-elevated)",
+          open &&
+            (children
+              ? "bg-(--surface-elevated)"
+              : "border-(--accent) bg-(--surface-elevated)"),
           disabled && "cursor-not-allowed opacity-60",
+          triggerClassName,
         )}
         onClick={toggleOpen}
         onKeyDown={onTriggerKeyDown}
       >
-        <span className="min-w-0 truncate">{selected?.label ?? "Select"}</span>
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "size-4 shrink-0 text-(--text-secondary) transition-transform",
-            open && "rotate-180 text-(--accent)",
-          )}
-        />
+        {children ?? (
+          <>
+            <span className="min-w-0 truncate">{selected?.label ?? "Select"}</span>
+            <ChevronDown
+              aria-hidden
+              className={cn(
+                "size-4 shrink-0 text-(--text-secondary) transition-transform",
+                open && "rotate-180 text-(--accent)",
+              )}
+            />
+          </>
+        )}
       </button>
 
       {open ? (
@@ -196,8 +227,9 @@ export function Select({
           tabIndex={-1}
           aria-labelledby={`${selectId}-label`}
           className={cn(
-            "absolute top-full z-30 mt-2 max-h-72 w-full overflow-y-auto rounded-lg border border-(--border)",
-            "bg-(--surface) p-1 shadow-soft",
+            "absolute top-full z-30 mt-2 max-h-72 min-w-56 overflow-y-auto rounded-lg border border-(--border)",
+            "shadow-soft bg-(--surface) p-1",
+            menuAlign === "end" ? "right-0 w-[min(18rem,85vw)]" : "w-full",
           )}
           onKeyDown={onListKeyDown}
         >
@@ -223,7 +255,7 @@ export function Select({
                   role="option"
                   aria-selected={isSelected}
                   className={cn(
-                    "flex min-h-touch cursor-pointer items-center justify-between gap-3 rounded-md px-3 text-sm",
+                    "min-h-touch flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 text-sm",
                     isSelected
                       ? "bg-(--accent-soft) font-medium text-(--accent)"
                       : "text-(--text-primary)",

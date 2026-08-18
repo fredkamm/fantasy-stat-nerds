@@ -28,16 +28,3 @@ export function rosterOwnerMap(matchups: NormalizedMatchup[]): RosterOwners {
   }
   return map;
 }
-
-export function seasonMatchupPath(
-  tipLeagueId: string,
-  seasonLabel: string | null,
-  leagueSeasonId: string,
-  week: number,
-  matchupPairId: number | null,
-): string {
-  const segment = seasonLabel ?? leagueSeasonId;
-  const base = `/leagues/${tipLeagueId}/seasons/${segment}`;
-  if (matchupPairId != null) return `${base}/matchups/${week}/${matchupPairId}`;
-  return base;
-}

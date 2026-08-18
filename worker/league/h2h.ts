@@ -58,13 +58,7 @@ function scoreDto(rivalry: RivalryScoreBreakdown): RivalryScoreDto {
   };
 }
 
-function meetingDto(meeting: SeriesNotableMeeting, leagueId: string): H2hMeetingDto {
-  const seasonSegment = meeting.season ?? meeting.leagueSeasonId;
-  const seasonPath = `/leagues/${leagueId}/seasons/${seasonSegment}`;
-  const evidencePath =
-    meeting.matchupPairId != null
-      ? `${seasonPath}/matchups/${meeting.week}/${meeting.matchupPairId}`
-      : seasonPath;
+function meetingDto(meeting: SeriesNotableMeeting): H2hMeetingDto {
   return {
     season: meeting.season,
     week: meeting.week,
@@ -78,7 +72,6 @@ function meetingDto(meeting: SeriesNotableMeeting, leagueId: string): H2hMeeting
     combined: meeting.combined,
     isChampionshipMeeting: meeting.isChampionshipMeeting,
     isEliminationMeeting: meeting.isEliminationMeeting,
-    evidencePath,
   };
 }
 
@@ -135,23 +128,23 @@ export async function buildH2hSeries(
     series: {
       currentStreakForA: currentStreak(h2hOutcomes),
       mostRecent: enriched.mostRecent
-        ? meetingDto(enriched.mostRecent, leagueId)
+        ? meetingDto(enriched.mostRecent)
         : null,
       closestGame: enriched.closestGame
-        ? meetingDto(enriched.closestGame, leagueId)
+        ? meetingDto(enriched.closestGame)
         : null,
       biggestWinForA: enriched.biggestWinForA
-        ? meetingDto(enriched.biggestWinForA, leagueId)
+        ? meetingDto(enriched.biggestWinForA)
         : null,
       biggestWinForB: enriched.biggestWinForB
-        ? meetingDto(enriched.biggestWinForB, leagueId)
+        ? meetingDto(enriched.biggestWinForB)
         : null,
       highestCombined: enriched.highestCombined
-        ? meetingDto(enriched.highestCombined, leagueId)
+        ? meetingDto(enriched.highestCombined)
         : null,
     },
     rivalry: scoreDto(enriched.rivalry),
-    meetings: enriched.annotatedMeetings.map((m) => meetingDto(m, leagueId)),
+    meetings: enriched.annotatedMeetings.map((m) => meetingDto(m)),
     warnings: ctx.warnings,
     partialData: ctx.partialData,
     requestSummary: ctx.requestSummary,

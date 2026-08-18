@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import type { H2hMeetingDto, H2hSeriesResponse } from "../../../shared/api/h2h";
 import { cn } from "../../lib/cn";
 import { meetingKey } from "../../lib/h2h/meetingFormat";
@@ -108,10 +107,7 @@ function NotableTile({
   const bWon = meeting.outcomeForA === "loss";
 
   return (
-    <Link
-      to={meeting.evidencePath}
-      className="block h-full min-w-0 rounded-lg border border-(--border) bg-(--surface-elevated) p-3 transition hover:border-(--accent) hover:shadow-glow"
-    >
+    <div className="block h-full min-w-0 rounded-lg border border-(--border) bg-(--surface-elevated) p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 truncate text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
           {label}
@@ -146,6 +142,6 @@ function NotableTile({
           {stat}
         </p>
       </div>
-    </Link>
+    </div>
   );
 }

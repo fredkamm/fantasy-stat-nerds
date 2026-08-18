@@ -119,7 +119,7 @@ const seriesPayload = {
     pointDifferentialForA: 20,
   },
   regularSeason: { record: { wins: 1, losses: 0, ties: 0 }, meetings: 1 },
-    playoffs: {
+  playoffs: {
     record: { wins: 0, losses: 0, ties: 0 },
     meetings: 0,
   },
@@ -138,7 +138,6 @@ const seriesPayload = {
       combined: 220,
       isChampionshipMeeting: false,
       isEliminationMeeting: false,
-      evidencePath: "/leagues/100/seasons/2024/matchups/3/1",
     },
     closestGame: null,
     biggestWinForA: null,
@@ -172,7 +171,6 @@ const seriesPayload = {
       combined: 220,
       isChampionshipMeeting: false,
       isEliminationMeeting: false,
-      evidencePath: "/leagues/100/seasons/2024/matchups/3/1",
     },
   ],
   warnings: [],
@@ -256,6 +254,18 @@ describe("H2H page", () => {
     expect(screen.getByRole("button", { name: "Manager A" })).toHaveTextContent("Tony");
   });
 
+  it("swaps both sides from the vs control", async () => {
+    const user = userEvent.setup();
+    stubFetch();
+    renderPage("/leagues/100/h2h?managerA=111111111&managerB=222222222");
+    await screen.findAllByText("Strong Rivalry");
+
+    await user.click(screen.getByRole("button", { name: "Swap managers" }));
+
+    expect(screen.getByTestId("query").textContent).toContain("managerA=222222222");
+    expect(screen.getByTestId("query").textContent).toContain("managerB=111111111");
+  });
+
   it("lands a managerA/managerB deep link on the matchup tab", async () => {
     stubFetch();
     renderPage("/leagues/100/h2h?managerA=111111111&managerB=222222222");
@@ -266,6 +276,11 @@ describe("H2H page", () => {
     );
     expect((await screen.findAllByText("Strong Rivalry")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("1-0").length).toBeGreaterThan(0);
+    expect(screen.getByRole("region", { name: "Series" })).toBeInTheDocument();
+    expect(screen.getByText("Avg margin")).toBeInTheDocument();
+    expect(screen.getAllByText("+20.0").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Regular").length).toBeGreaterThan(0);
+    expect(screen.queryByText("playoffs")).not.toBeInTheDocument();
   });
 
   it("writes view=board when switching tabs", async () => {
@@ -281,13 +296,22 @@ describe("H2H page", () => {
       "true",
     );
     expect(screen.getByTestId("query").textContent).toContain("view=board");
+    expect(screen.getByRole("button", { name: "Focus manager" })).toHaveTextContent("Mike");
+    expect(screen.getByRole("button", { name: "Sort" })).toHaveTextContent("Strongest rivalry");
+    expect(await screen.findByText(/1 opponent/)).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Tony/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Focus manager" }));
+    await user.click(screen.getByRole("option", { name: "Tony" }));
+    expect(screen.getByTestId("query").textContent).toContain("board=222222222");
   });
 
   it("opens the matchup tab from a rivalry board row", async () => {
     const user = userEvent.setup();
     stubFetch();
-    renderPage("/leagues/100/h2h?managerA=111111111&managerB=222222222&view=board&board=111111111");
+    renderPage(
+      "/leagues/100/h2h?managerA=111111111&managerB=222222222&view=board&board=111111111",
+    );
 
     await user.click(await screen.findByRole("button", { name: /Tony/ }));
 
@@ -311,6 +335,8 @@ describe("H2H page", () => {
     await user.click(screen.getByRole("button", { name: /Rivalry score/ }));
 
     expect(screen.getByText("2.35")).toBeInTheDocument();
-    expect(screen.getByText("Enough regular-season meetings to classify.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Enough regular-season meetings to classify."),
+    ).toBeInTheDocument();
   });
 });

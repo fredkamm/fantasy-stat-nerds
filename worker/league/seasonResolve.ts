@@ -8,13 +8,6 @@ export class SeasonNotFoundError extends Error {
   }
 }
 
-export class MatchupNotFoundError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "MatchupNotFoundError";
-  }
-}
-
 export function resolveSeasonSummary(
   ctx: LeagueAnalyticsContext,
   seasonParam: string,

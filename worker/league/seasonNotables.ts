@@ -11,7 +11,7 @@ import {
   type WeekRangeTopScorer,
 } from "../analytics";
 import type { LabelFn } from "./managerLabels";
-import { scoreMargin, scoreValue, seasonMatchupPath } from "./seasonScores";
+import { scoreMargin, scoreValue } from "./seasonScores";
 
 function managerText(
   managerId: string | null,
@@ -76,13 +76,7 @@ function notableFromMatchup(
     managerLabel: managerText(managerId, rosterSlotId, labelFor),
     managerId,
     detail: `Week ${matchup.week} · ${home} ${homeScore.toFixed(1)} – ${awayScore.toFixed(1)} ${away}`,
-    detailPath: seasonMatchupPath(
-      tipLeagueId,
-      matchup.season,
-      matchup.leagueSeasonId,
-      matchup.week,
-      matchup.matchupPairId,
-    ),
+    detailPath: managerPath(tipLeagueId, managerId),
   };
 }
 
@@ -188,13 +182,7 @@ export function notablesForSeason(
       ),
       managerId: weekBest.managerId,
       detail: `Week ${weekBest.week} vs ${opponentLabel}`,
-      detailPath: seasonMatchupPath(
-        tipLeagueId,
-        matchup.season,
-        matchup.leagueSeasonId,
-        matchup.week,
-        matchup.matchupPairId,
-      ),
+      detailPath: managerPath(tipLeagueId, weekBest.managerId),
     });
   }
 
