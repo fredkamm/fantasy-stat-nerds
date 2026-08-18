@@ -243,10 +243,11 @@ describe("league overview / members UI", () => {
 
     renderWithSummary(<LeagueOverviewPage />, "/leagues/100");
 
-    expect(await screen.findByText("Champion")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "2024 championship" })).toBeInTheDocument();
+    expect(screen.getByText("Champion")).toBeInTheDocument();
     expect(screen.getAllByText("Second place").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Mike").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("2024").length).toBeGreaterThan(0);
+    expect(screen.getByText("1 title")).toBeInTheDocument();
     expect(screen.getByText(/1 second · 0 titles/)).toBeInTheDocument();
     expect(screen.getByText("Wins")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /H2H wins/ })).toBeInTheDocument();

@@ -41,6 +41,7 @@ export function LeagueOverviewContent({
   const runnerUpFinishes = runnerUp?.managerId
     ? runnerUpFinishesFor(overview, runnerUp.managerId)
     : 0;
+  const honorSeason = champion?.season ?? runnerUp?.season;
 
   function toggle(id: BoardId) {
     setOpenBoard((current) => (current === id ? null : id));
@@ -58,7 +59,9 @@ export function LeagueOverviewContent({
   return (
     <div className="space-y-10">
       <section>
-        <SectionHeader title="Last championship" />
+        <SectionHeader
+          title={honorSeason ? `${honorSeason} championship` : "Championship"}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <FinishHighlight
             label="Champion"
@@ -68,6 +71,7 @@ export function LeagueOverviewContent({
             leagueId={leagueId}
             empty="No champ on record yet."
             detail={champion ? countLabel(championTitles, "title") : undefined}
+            showSeason={false}
           />
           <FinishHighlight
             label="Second place"
@@ -81,6 +85,7 @@ export function LeagueOverviewContent({
                 ? `${runnerUpFinishes} second · ${countLabel(runnerUpTitles, "title")}`
                 : undefined
             }
+            showSeason={false}
           />
         </div>
       </section>
