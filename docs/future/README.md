@@ -4,10 +4,10 @@ Park post-MVP and speculative ideas here so they do not pollute active phase wor
 
 ## Explicitly deferred product ideas
 
-- ESPN / Yahoo / other fantasy providers
 - Sports beyond NFL
-- Native mobile app
+- Native mobile app (PWA home-screen install shipped separately)
 - Power rankings and expanded awards (optional Phase 19)
+- **Playoff machine, roster power rankings, dynasty draft expansions** — see [PRODUCT_IDEAS.md](./PRODUCT_IDEAS.md)
 - Social-card generation
 - Discord integration
 - Site-wide search

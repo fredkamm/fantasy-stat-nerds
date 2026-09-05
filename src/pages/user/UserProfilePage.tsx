@@ -13,6 +13,8 @@ import { DiscoveryApiError, fetchDiscoveryByUserId } from "../../lib/api/discove
 import { PortfolioApiError, fetchUserPortfolio } from "../../lib/api/portfolio";
 import { initials } from "../../lib/format/managerLabel";
 import { rememberFocusUserId } from "../../lib/discovery/focusUser";
+import { formatPageTitle } from "../../lib/seo/site";
+import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 
 type ProfileTab = "leagues" | "portfolio";
 
@@ -98,6 +100,12 @@ function UserProfileLoaded({ userId }: { userId: string }) {
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const profileLabel =
+    shell?.user.username ?? shell?.user.displayName ?? shell?.user.managerId ?? null;
+  useDocumentTitle(
+    profileLabel ? formatPageTitle(`${profileLabel} — Sleeper Leagues`) : undefined,
+  );
 
   useEffect(() => {
     rememberFocusUserId(userId);

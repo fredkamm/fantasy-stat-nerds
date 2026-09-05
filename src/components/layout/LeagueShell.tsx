@@ -10,6 +10,8 @@ import { DiscoveryApiError, fetchLeagueSummary } from "../../lib/api/discovery";
 import { fetchLeagueOverview } from "../../lib/api/overview";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
 import { LeagueOverviewProvider } from "../../lib/league/LeagueOverviewProvider";
+import { formatPageTitle } from "../../lib/seo/site";
+import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 
 export function LeagueShell() {
   const { leagueId = "" } = useParams();
@@ -33,6 +35,11 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const leagueName = data?.league.name?.trim();
+  useDocumentTitle(
+    leagueName ? formatPageTitle(`${leagueName} — Sleeper Stats`) : undefined,
+  );
 
   useEffect(() => {
     let cancelled = false;

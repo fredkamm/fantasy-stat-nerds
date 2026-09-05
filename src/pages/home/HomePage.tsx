@@ -4,9 +4,12 @@ import { MainContainer } from "../../components/layout/MainContainer";
 import { Button } from "../../components/ui/Button";
 import { TextInput } from "../../components/ui/TextInput";
 import { DiscoveryApiError, fetchDiscoveryByUsername } from "../../lib/api/discovery";
+import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
+import { DEFAULT_TITLE } from "../../lib/seo/site";
 import { validateSleeperUsername } from "../../../shared/validation/username";
 
 export function HomePage() {
+  useDocumentTitle(DEFAULT_TITLE);
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -55,7 +58,12 @@ export function HomePage() {
             Fantasy Stat Nerds
           </h1>
           <p className="text-lg text-(--text-secondary)">
-            Enter a Sleeper username and see what we can dig up for your league.
+            Sleeper fantasy football stats and league history — enter a username to explore your
+            leagues.
+          </p>
+          <p className="max-w-prose text-base text-(--text-secondary)">
+            Head-to-head records, playoff history, draft picks, pick lineage, dynasty standings,
+            and more. Free to use, no account required. Not affiliated with Sleeper.
           </p>
         </div>
 
