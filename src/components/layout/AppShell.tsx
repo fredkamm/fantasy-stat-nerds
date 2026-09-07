@@ -1,11 +1,11 @@
-import { Outlet } from "react-router";
-import { isStandaloneDisplay } from "../../lib/pwa/installPrompt";
+import { Outlet, useLocation } from "react-router";
 import { InstallPromptBanner } from "../pwa/InstallPromptBanner";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
 export function AppShell() {
-  const showSiteFooter = !isStandaloneDisplay();
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip pb-[env(safe-area-inset-bottom)]">
@@ -15,11 +15,11 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <SiteHeader />
+      <SiteHeader variant={isHome ? "minimal" : "default"} />
       <main id="main-content" className="flex-1">
         <Outlet />
       </main>
-      {showSiteFooter ? <SiteFooter /> : null}
+      <SiteFooter />
       <InstallPromptBanner />
     </div>
   );

@@ -114,6 +114,8 @@ function toLeagueCard(dto: SleeperLeague): DiscoveryLeagueCard {
     seasonsParticipated: null,
     leagueAgeYears: null,
     championships: null,
+    runnerUpFinishes: null,
+    participationSeasons: null,
     receptionScoring: mapReceptionScoring(league.scoringSettings),
     isSuperflex: mapSuperflex(league.rosterPositions),
     isTePremium: mapTePremium(league.scoringSettings),

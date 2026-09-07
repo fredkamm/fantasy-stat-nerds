@@ -41,6 +41,16 @@ export type DiscoveryLeagueCard = {
    */
   championships: number | null;
   /**
+   * Runner-up finishes (championship-game losses) in this league's chain.
+   * Null when not computed for this response.
+   */
+  runnerUpFinishes: number | null;
+  /**
+   * Season years this manager owned a roster in this league's chain.
+   * Null when not computed for this response.
+   */
+  participationSeasons: string[] | null;
+  /**
    * Reception scoring from scoring_settings.rec when it maps cleanly.
    * Null when missing or a non-standard custom value.
    */

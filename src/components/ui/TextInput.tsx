@@ -19,7 +19,7 @@ export function TextInput({
 
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <label className="text-sm font-medium text-(--text-primary)" htmlFor={inputId}>
+      <label className="text-sm text-(--text-secondary)" htmlFor={inputId}>
         {label}
       </label>
       <input

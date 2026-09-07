@@ -11,8 +11,10 @@ describe("application shell", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "Fantasy Stat Nerds" }),
+      screen.getByRole("heading", { name: "Sleeper fantasy stats & league history" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fantasy Stat Nerds" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Username" })).toBeInTheDocument();
+    expect(screen.getByText("Public Sleeper data · no account")).toBeInTheDocument();
   });
 });

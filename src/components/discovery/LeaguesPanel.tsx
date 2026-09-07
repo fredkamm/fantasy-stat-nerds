@@ -140,19 +140,17 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
           <Button
             variant="secondary"
             size="sm"
-            className="h-full min-h-touch w-11 px-0 sm:h-auto sm:w-auto sm:min-h-10 sm:px-3"
+            className="min-h-touch w-11 shrink-0 px-0"
             aria-label={sort === "newest" ? "Sort: Newest first" : "Sort: Oldest first"}
             onClick={() => setSort((prev) => (prev === "newest" ? "oldest" : "newest"))}
           >
             <ArrowDownUp aria-hidden className="size-4 text-(--text-secondary)" />
-            <span className="sr-only sm:not-sr-only">
-              {sort === "newest" ? "Newest first" : "Oldest first"}
-            </span>
           </Button>
         }
       >
         <ChipToggleGroup
           label="League type"
+          variant="pills"
           value={typeFilter}
           onChange={setTypeFilter}
           options={typeOptions}

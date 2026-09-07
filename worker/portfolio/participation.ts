@@ -15,6 +15,8 @@ export type LeagueChainStats = {
   seasonsParticipated: number | null;
   leagueAgeYears: number | null;
   championships: number | null;
+  runnerUpFinishes: number | null;
+  participationSeasons: string[] | null;
 };
 
 function rosterIncludesManager(rosters: SeasonRoster[], managerId: string): boolean {
@@ -34,14 +36,16 @@ function managerRosterSlotIds(rosters: SeasonRoster[], managerId: string): Set<n
   return ids;
 }
 
-async function wonChampionship(
+type TitleFinish = { champion: boolean; runnerUp: boolean };
+
+async function titleFinishForManager(
   sleeper: MemoizedSleeper,
   leagueSeasonId: string,
   managerId: string,
   rosters: SeasonRoster[],
-): Promise<boolean> {
+): Promise<TitleFinish> {
   const slotIds = managerRosterSlotIds(rosters, managerId);
-  if (slotIds.size === 0) return false;
+  if (slotIds.size === 0) return { champion: false, runnerUp: false };
   try {
     const dtos = await sleeper.getWinnersBracket(leagueSeasonId);
     const games = normalizeBracketGames(dtos, {
@@ -49,9 +53,15 @@ async function wonChampionship(
       bracket: "winners",
     });
     const final = findChampionshipGame(games);
-    return final?.winnerRosterSlotId != null && slotIds.has(final.winnerRosterSlotId);
+    if (!final) return { champion: false, runnerUp: false };
+    return {
+      champion:
+        final.winnerRosterSlotId != null && slotIds.has(final.winnerRosterSlotId),
+      runnerUp:
+        final.loserRosterSlotId != null && slotIds.has(final.loserRosterSlotId),
+    };
   } catch {
-    return false;
+    return { champion: false, runnerUp: false };
   }
 }
 
@@ -59,7 +69,8 @@ async function wonChampionship(
  * Walk the previous_league_id chain once:
  * - leagueAgeYears = seasons successfully walked (league age)
  * - seasonsParticipated = seasons where this manager owned a roster
- * - championships = seasons this manager's roster won the title
+ * - participationSeasons = season years for those memberships
+ * - championships / runnerUpFinishes = title-game outcomes for membership seasons
  */
 export async function measureLeagueChainForManager(
   sleeper: MemoizedSleeper,
@@ -69,12 +80,20 @@ export async function measureLeagueChainForManager(
 ): Promise<LeagueChainStats> {
   let cursor: string | null = tip.leagueSeasonId.trim();
   if (!cursor) {
-    return { seasonsParticipated: null, leagueAgeYears: null, championships: null };
+    return {
+      seasonsParticipated: null,
+      leagueAgeYears: null,
+      championships: null,
+      runnerUpFinishes: null,
+      participationSeasons: null,
+    };
   }
 
   const visited = new Set<string>();
+  const participatedYears = new Set<string>();
   let participated = 0;
   let titles = 0;
+  let runnerUps = 0;
   let walked = 0;
 
   while (cursor && walked < MAX_LEAGUE_CHAIN_LENGTH) {
@@ -85,14 +104,17 @@ export async function measureLeagueChainForManager(
     try {
       let previousId: string | null = null;
       let rosters: SeasonRoster[];
+      let season: string | null = null;
 
       if (cursor === tip.leagueSeasonId && tipRosters) {
         rosters = tipRosters;
         previousId = tip.previousLeagueSeasonId;
+        season = tip.season;
       } else {
         const dto = await sleeper.getLeague(cursor);
         const normalized = normalizeLeague(dto);
         previousId = normalized.previousLeagueSeasonId;
+        season = normalized.season;
         const rosterDtos = await sleeper.getLeagueRosters(cursor);
         rosters = normalizeRosters(rosterDtos, {
           leagueSeasonId: cursor,
@@ -102,9 +124,10 @@ export async function measureLeagueChainForManager(
 
       if (rosterIncludesManager(rosters, managerId)) {
         participated += 1;
-        if (await wonChampionship(sleeper, cursor, managerId, rosters)) {
-          titles += 1;
-        }
+        if (season?.trim()) participatedYears.add(season.trim());
+        const finish = await titleFinishForManager(sleeper, cursor, managerId, rosters);
+        if (finish.champion) titles += 1;
+        if (finish.runnerUp) runnerUps += 1;
       }
 
       cursor = isUsablePreviousLeagueId(previousId) ? previousId : null;
@@ -114,13 +137,21 @@ export async function measureLeagueChainForManager(
   }
 
   if (walked === 0) {
-    return { seasonsParticipated: null, leagueAgeYears: null, championships: null };
+    return {
+      seasonsParticipated: null,
+      leagueAgeYears: null,
+      championships: null,
+      runnerUpFinishes: null,
+      participationSeasons: null,
+    };
   }
 
   return {
     seasonsParticipated: participated,
     leagueAgeYears: walked,
     championships: titles,
+    runnerUpFinishes: runnerUps,
+    participationSeasons: [...participatedYears].sort(),
   };
 }
 
@@ -158,6 +189,8 @@ export async function enrichLeaguesWithParticipation(
       seasonsParticipated: stats?.seasonsParticipated ?? null,
       leagueAgeYears: stats?.leagueAgeYears ?? null,
       championships: stats?.championships ?? null,
+      runnerUpFinishes: stats?.runnerUpFinishes ?? null,
+      participationSeasons: stats?.participationSeasons ?? null,
     };
   });
 }

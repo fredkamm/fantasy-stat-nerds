@@ -61,6 +61,8 @@ describe("username discovery UI", () => {
               seasonsParticipated: null,
               leagueAgeYears: null,
               championships: null,
+              runnerUpFinishes: null,
+              participationSeasons: null,
               receptionScoring: null,
               isSuperflex: null,
               isTePremium: null,
@@ -141,6 +143,8 @@ describe("username discovery UI", () => {
               seasonsParticipated: 2,
               leagueAgeYears: 4,
               championships: 2,
+              runnerUpFinishes: 1,
+              participationSeasons: ["2023", "2024", "2025", "2026"],
               receptionScoring: "PPR",
               isSuperflex: true,
               isTePremium: true,
@@ -182,18 +186,21 @@ describe("username discovery UI", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("heading", { name: "Fred" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "fredkamm" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Profile stats" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Leagues" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(screen.getByRole("heading", { name: "Dynasty League" })).toBeInTheDocument();
-    expect(screen.getByText("4 seasons")).toBeInTheDocument();
+    expect(screen.getByText("4 seasons • 12 teams • PPR · TEP")).toBeInTheDocument();
     expect(screen.getByText("Titles")).toBeInTheDocument();
+    expect(screen.getByText("Years")).toBeInTheDocument();
+    expect(screen.getByText("2nds")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("PPR")).toBeInTheDocument();
-    expect(screen.getByText("SF")).toBeInTheDocument();
-    expect(screen.getByText("TEP")).toBeInTheDocument();
+    expect(screen.getAllByText("1").length).toBeGreaterThan(0);
+    expect(screen.queryByText("SF")).not.toBeInTheDocument();
+    expect(screen.queryByText("Keeper")).not.toBeInTheDocument();
     expect(screen.queryByText("2026")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open league" })).toHaveAttribute(
       "href",
@@ -201,7 +208,7 @@ describe("username discovery UI", () => {
     );
     expect(screen.getByText("In season")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "League type" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Sort/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sort:/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Portfolio" }));
     expect(screen.getByRole("tab", { name: "Portfolio" })).toHaveAttribute(
@@ -246,6 +253,8 @@ describe("username discovery UI", () => {
               seasonsParticipated: 3,
               leagueAgeYears: 5,
               championships: 1,
+              runnerUpFinishes: 0,
+              participationSeasons: null,
               receptionScoring: "PPR",
               isSuperflex: true,
               isTePremium: true,
@@ -265,6 +274,8 @@ describe("username discovery UI", () => {
               seasonsParticipated: 1,
               leagueAgeYears: 1,
               championships: 0,
+              runnerUpFinishes: 0,
+              participationSeasons: null,
               receptionScoring: "Standard",
               isSuperflex: false,
               isTePremium: false,
@@ -308,16 +319,16 @@ describe("username discovery UI", () => {
     expect(screen.getByText(/^1 of 2 leagues$/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^All/ }));
-    expect(screen.getByRole("button", { name: /Sort/ })).toHaveTextContent(
-      "Oldest first",
+    expect(screen.getByRole("button", { name: /Sort:/ })).toHaveAccessibleName(
+      "Sort: Oldest first",
     );
     const oldestHeadings = screen.getAllByRole("heading", { level: 3 });
     expect(oldestHeadings[0]).toHaveTextContent("Dynasty League");
     expect(oldestHeadings[1]).toHaveTextContent("Redraft League");
 
-    await user.click(screen.getByRole("button", { name: /Sort/ }));
-    expect(screen.getByRole("button", { name: /Sort/ })).toHaveTextContent(
-      "Newest first",
+    await user.click(screen.getByRole("button", { name: /Sort:/ }));
+    expect(screen.getByRole("button", { name: /Sort:/ })).toHaveAccessibleName(
+      "Sort: Newest first",
     );
     const newestHeadings = screen.getAllByRole("heading", { level: 3 });
     expect(newestHeadings[0]).toHaveTextContent("Redraft League");

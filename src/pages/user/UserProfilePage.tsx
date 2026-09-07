@@ -29,23 +29,40 @@ function parseProfileTab(raw: string | null): ProfileTab {
   return raw === "portfolio" ? "portfolio" : "leagues";
 }
 
-function totalChampionships(leagues: DiscoveryLeagueCard[]): number | null {
-  if (leagues.length === 0) return null;
+function sumChampionships(leagues: DiscoveryLeagueCard[]): number {
   let total = 0;
   for (const league of leagues) {
-    if (league.championships == null) return null;
-    total += league.championships;
+    total += league.championships ?? 0;
   }
   return total;
 }
 
-function StatChip({ label, value }: { label: string; value: string }) {
+function sumRunnerUps(leagues: DiscoveryLeagueCard[]): number {
+  let total = 0;
+  for (const league of leagues) {
+    total += league.runnerUpFinishes ?? 0;
+  }
+  return total;
+}
+
+/** Distinct Sleeper season years this manager appeared on a roster. */
+function countParticipationYears(leagues: DiscoveryLeagueCard[]): number {
+  const years = new Set<string>();
+  for (const league of leagues) {
+    for (const season of league.participationSeasons ?? []) {
+      if (season.trim()) years.add(season.trim());
+    }
+  }
+  return years.size;
+}
+
+function ProfileStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline gap-2 rounded-md border border-(--border) bg-(--surface-elevated) px-3 py-1.5">
-      <dt className="text-xs font-medium tracking-[0.12em] text-(--text-secondary) uppercase">
+    <div className="min-w-0 rounded-lg border border-(--border) bg-(--surface) px-1.5 py-2 text-center sm:px-3 sm:py-2.5">
+      <dt className="truncate text-[0.6rem] font-medium tracking-[0.12em] text-(--text-secondary) uppercase sm:text-[0.65rem] sm:tracking-[0.14em]">
         {label}
       </dt>
-      <dd className="font-stat text-sm font-semibold text-(--text-primary)">{value}</dd>
+      <dd className="font-stat mt-0.5 text-lg font-semibold text-(--accent) sm:text-xl">{value}</dd>
     </div>
   );
 }
@@ -216,10 +233,12 @@ function UserProfileLoaded({ userId }: { userId: string }) {
     return null;
   }
 
-  const title = shell.user.displayName || shell.user.username || shell.user.managerId;
-  const handle = shell.user.username ? `@${shell.user.username}` : shell.user.managerId;
+  const title =
+    shell.user.username || shell.user.displayName || shell.user.managerId;
   const leagueCount = shell.leagues.length;
-  const titles = totalChampionships(shell.leagues);
+  const titles = sumChampionships(shell.leagues);
+  const years = countParticipationYears(shell.leagues);
+  const runnerUps = sumRunnerUps(shell.leagues);
 
   const leaguesPanel = <LeaguesPanel leagues={shell.leagues} notes={shell.notes} />;
 
@@ -253,50 +272,37 @@ function UserProfileLoaded({ userId }: { userId: string }) {
 
   return (
     <MainContainer>
-      <section className="shadow-soft relative mb-6 overflow-hidden rounded-lg border border-(--border) bg-(--surface) p-5 sm:p-6">
-        <div
-          className="pointer-events-none absolute -top-28 -right-20 size-72 rounded-full bg-(--accent-soft) blur-3xl"
-          aria-hidden
-        />
-        <div className="relative flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
-          <div className="w-fit shrink-0 rounded-full bg-(--accent-soft) p-1 ring-1 ring-(--accent)">
-            {shell.user.avatarUrl ? (
-              <img
-                src={shell.user.avatarUrl}
-                alt=""
-                className="size-20 rounded-full object-cover"
-                width={80}
-                height={80}
-              />
-            ) : (
-              <div
-                className="font-display flex size-20 items-center justify-center rounded-full text-2xl font-semibold text-(--accent)"
-                aria-hidden
-              >
-                {initials(shell.user.displayName, shell.user.username)}
-              </div>
-            )}
-          </div>
-
-          <div className="min-w-0 w-full flex-1 space-y-3">
-            <div className="min-w-0 space-y-1">
-              <h1 className="font-display truncate text-3xl font-semibold tracking-tight text-(--text-primary) sm:text-4xl">
-                {title}
-              </h1>
-              <p className="truncate font-stat text-sm text-(--text-secondary)">
-                {handle}
-              </p>
+      <section className="mb-6">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:gap-x-4">
+          {shell.user.avatarUrl ? (
+            <img
+              src={shell.user.avatarUrl}
+              alt=""
+              className="row-span-2 size-16 shrink-0 self-center rounded-full object-cover sm:size-20"
+              width={80}
+              height={80}
+            />
+          ) : (
+            <div
+              className="font-display row-span-2 flex size-16 shrink-0 items-center justify-center self-center rounded-full bg-(--surface) text-xl font-semibold text-(--accent) ring-1 ring-(--border) sm:size-20 sm:text-2xl"
+              aria-hidden
+            >
+              {initials(shell.user.displayName, shell.user.username)}
             </div>
-            <dl className="flex flex-wrap justify-center gap-2 sm:justify-start">
-              <StatChip
-                label={leagueCount === 1 ? "League" : "Leagues"}
-                value={String(leagueCount)}
-              />
-              {titles != null ? (
-                <StatChip label={titles === 1 ? "Title" : "Titles"} value={String(titles)} />
-              ) : null}
-            </dl>
-          </div>
+          )}
+          <h1 className="font-display min-w-0 truncate text-2xl font-semibold tracking-tight text-(--text-primary) sm:text-3xl">
+            {title}
+          </h1>
+          <dl
+            className="grid min-w-0 grid-cols-4 gap-1.5 sm:gap-2"
+            role="group"
+            aria-label="Profile stats"
+          >
+            <ProfileStat label="Leagues" value={String(leagueCount)} />
+            <ProfileStat label="Titles" value={String(titles)} />
+            <ProfileStat label="2nds" value={String(runnerUps)} />
+            <ProfileStat label="Years" value={String(years)} />
+          </dl>
         </div>
       </section>
 

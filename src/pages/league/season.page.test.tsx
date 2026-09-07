@@ -25,6 +25,8 @@ const detailPayload = {
     seasonsParticipated: null,
     leagueAgeYears: null,
     championships: null,
+    runnerUpFinishes: null,
+    participationSeasons: null,
     receptionScoring: null,
     isSuperflex: null,
     isTePremium: null,

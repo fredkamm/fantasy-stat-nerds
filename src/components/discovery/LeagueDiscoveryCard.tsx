@@ -3,9 +3,7 @@ import { Link } from "react-router";
 import type { DiscoveryLeagueCard } from "../../../shared/api/discovery";
 import { formatLeagueStatus } from "../../../shared/sleeper/display";
 import { countLabel } from "../../lib/format/count";
-import { leagueTypeTone } from "../../lib/format/leagueType";
 import { formatLeagueAge } from "../../lib/format/seasons";
-import { Badge, type BadgeTone } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { interactiveCardClassName } from "../ui/interactiveCard";
 
@@ -13,15 +11,42 @@ type LeagueDiscoveryCardProps = {
   league: DiscoveryLeagueCard;
 };
 
-function statusTone(status: string | null): BadgeTone {
-  if (status === "in_season") return "success";
-  if (status === "drafting" || status === "pre_draft") return "accent";
-  return "neutral";
+function statusDotClass(status: string | null): string {
+  if (status === "in_season") return "bg-(--success)";
+  if (status === "drafting" || status === "pre_draft") return "bg-(--accent)";
+  return "bg-(--text-secondary)";
+}
+
+function statusTextClass(status: string | null): string {
+  if (status === "in_season") return "text-(--success)";
+  if (status === "drafting" || status === "pre_draft") return "text-(--accent)";
+  return "text-(--text-secondary)";
+}
+
+function leagueMetaLine(league: DiscoveryLeagueCard): string | null {
+  const parts: string[] = [];
+  if (league.leagueAgeYears != null) {
+    parts.push(formatLeagueAge(league.leagueAgeYears));
+  }
+  if (league.totalRosters != null) {
+    parts.push(countLabel(league.totalRosters, "team"));
+  }
+  if (league.receptionScoring && league.receptionScoring !== "Standard") {
+    parts.push(
+      league.isTePremium === true
+        ? `${league.receptionScoring} · TEP`
+        : league.receptionScoring,
+    );
+  } else if (league.isTePremium === true) {
+    parts.push("TEP");
+  }
+  return parts.length > 0 ? parts.join(" • ") : null;
 }
 
 export function LeagueDiscoveryCard({ league }: LeagueDiscoveryCardProps) {
   const title = league.name ?? "Unnamed league";
   const status = formatLeagueStatus(league.status);
+  const meta = leagueMetaLine(league);
   const detailsMissing = !league.leagueType && league.totalRosters == null;
 
   return (
@@ -49,32 +74,37 @@ export function LeagueDiscoveryCard({ league }: LeagueDiscoveryCardProps) {
             <h3 className="font-display truncate text-base font-semibold text-(--text-primary) sm:text-lg">
               {title}
             </h3>
-            {league.leagueAgeYears != null ? (
-              <p
-                className="truncate text-xs text-(--text-secondary)"
-                title="How many seasons this league has run"
-              >
-                {formatLeagueAge(league.leagueAgeYears)}
-              </p>
+            {meta ? (
+              <p className="truncate text-xs text-(--text-secondary)">{meta}</p>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {status ? <Badge tone={statusTone(league.status)}>{status}</Badge> : null}
-            {league.fromAdjacentSeason ? <Badge tone="warning">Prior season</Badge> : null}
+          <div className="flex flex-wrap items-center gap-2">
             {league.leagueType ? (
-              <Badge tone={leagueTypeTone(league.leagueType)}>{league.leagueType}</Badge>
+              <span className="rounded-md border border-(--accent)/50 px-2 py-0.5 text-xs font-medium text-(--accent)">
+                {league.leagueType}
+              </span>
             ) : null}
-            {league.receptionScoring ? (
-              <Badge tone={league.receptionScoring === "Standard" ? "neutral" : "info"}>
-                {league.receptionScoring}
-              </Badge>
+            {league.fromAdjacentSeason ? (
+              <span className="rounded-md border border-(--warning)/40 px-2 py-0.5 text-xs font-medium text-(--warning)">
+                Prior season
+              </span>
             ) : null}
-            {league.isSuperflex ? <Badge tone="warning">SF</Badge> : null}
-            {league.isTePremium ? <Badge tone="success">TEP</Badge> : null}
-            {league.totalRosters != null ? (
-              <Badge>{countLabel(league.totalRosters, "team")}</Badge>
+            {status ? (
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-medium ${statusTextClass(league.status)}`}
+              >
+                <span
+                  className={`size-1.5 shrink-0 rounded-full ${statusDotClass(league.status)}`}
+                  aria-hidden
+                />
+                {status}
+              </span>
             ) : null}
-            {detailsMissing ? <Badge>Season details unavailable</Badge> : null}
+            {detailsMissing ? (
+              <span className="text-xs text-(--text-secondary)">
+                Season details unavailable
+              </span>
+            ) : null}
           </div>
         </div>
 
