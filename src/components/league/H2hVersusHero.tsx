@@ -3,7 +3,6 @@ import type { RivalryScoreDto } from "../../../shared/api/h2h";
 import { cn } from "../../lib/cn";
 import { formatRecord } from "../../lib/format/record";
 import type { H2hVersusSide } from "../../lib/h2h/versusSideFromCard";
-import { Badge } from "../ui/Badge";
 import type { SelectOption } from "../ui/Select";
 import { ManagerPicker } from "./ManagerPicker";
 
@@ -120,5 +119,16 @@ export function H2hVersusHero({
 }
 
 function RivalryChip({ rivalry }: { rivalry: RivalryScoreDto }) {
-  return <Badge tone={rivalry.qualifies ? "accent" : "neutral"}>{rivalry.label}</Badge>;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
+        rivalry.qualifies
+          ? "border-(--accent) text-(--accent)"
+          : "border-(--border) text-(--text-secondary)",
+      )}
+    >
+      {rivalry.label}
+    </span>
+  );
 }

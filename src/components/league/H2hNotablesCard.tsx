@@ -4,19 +4,12 @@ import { meetingKey } from "../../lib/h2h/meetingFormat";
 import { EmptyState } from "../ui/EmptyState";
 import { MeetingBadges } from "./H2hMeetingsCard";
 
-type NotableRow = {
+type NotableTile = {
   label: string;
   meeting: H2hMeetingDto;
   stat: string;
   tone: "accent" | "success" | "danger" | "warning";
-  newRow?: boolean;
 };
-
-export function notablePreview(data: H2hSeriesResponse, nameA: string, nameB: string): string {
-  const meeting = data.series.closestGame ?? data.series.mostRecent;
-  if (!meeting) return "No notable games yet.";
-  return `${nameA} ${meeting.managerAScore.toFixed(1)} – ${meeting.managerBScore.toFixed(1)} ${nameB}`;
-}
 
 export function H2hNotablesCard({
   data,
@@ -27,11 +20,10 @@ export function H2hNotablesCard({
   nameA: string;
   nameB: string;
 }) {
-  const quality: NotableRow[] = [];
-  const blowouts: NotableRow[] = [];
+  const tiles: NotableTile[] = [];
 
   if (data.series.closestGame) {
-    quality.push({
+    tiles.push({
       label: "Closest",
       meeting: data.series.closestGame,
       stat: `Margin ${data.series.closestGame.margin.toFixed(1)}`,
@@ -39,7 +31,7 @@ export function H2hNotablesCard({
     });
   }
   if (data.series.highestCombined) {
-    quality.push({
+    tiles.push({
       label: "Highest combined",
       meeting: data.series.highestCombined,
       stat: `${data.series.highestCombined.combined.toFixed(1)} pts`,
@@ -47,7 +39,7 @@ export function H2hNotablesCard({
     });
   }
   if (data.series.biggestWinForA) {
-    blowouts.push({
+    tiles.push({
       label: `${nameA} blowout`,
       meeting: data.series.biggestWinForA,
       stat: `Won by ${data.series.biggestWinForA.margin.toFixed(1)}`,
@@ -55,79 +47,78 @@ export function H2hNotablesCard({
     });
   }
   if (data.series.biggestWinForB) {
-    blowouts.push({
+    tiles.push({
       label: `${nameB} blowout`,
       meeting: data.series.biggestWinForB,
       stat: `Won by ${data.series.biggestWinForB.margin.toFixed(1)}`,
       tone: "danger",
     });
   }
-  if (blowouts[0] && blowouts.length === 2) {
-    blowouts[0] = { ...blowouts[0], newRow: quality.length % 2 === 1 };
-  }
 
-  const rows = [...quality, ...blowouts];
-
-  if (rows.length === 0) {
+  if (tiles.length === 0) {
     return (
-      <div className="pt-4">
-        <EmptyState
-          title="No notable games"
-          description="Need scored meetings before closest and blowout games show up."
-        />
-      </div>
+      <EmptyState
+        title="No notable games"
+        description="Need scored meetings before closest and blowout games show up."
+      />
     );
   }
 
   return (
-    <ul className="grid gap-2 pt-4 sm:grid-cols-2">
-      {rows.map((row) => (
-        <li
-          key={`${row.label}-${meetingKey(row.meeting)}`}
-          className={row.newRow ? "sm:col-start-1" : undefined}
-        >
-          <NotableTile row={row} nameA={nameA} nameB={nameB} />
+    <ul className="flex flex-col gap-2.5">
+      {tiles.map((tile) => (
+        <li key={`${tile.label}-${meetingKey(tile.meeting)}`}>
+          <NotableScoreboardTile tile={tile} nameA={nameA} nameB={nameB} />
         </li>
       ))}
     </ul>
   );
 }
 
-function NotableTile({
-  row,
+function NotableScoreboardTile({
+  tile,
   nameA,
   nameB,
 }: {
-  row: NotableRow;
+  tile: NotableTile;
   nameA: string;
   nameB: string;
 }) {
-  const { meeting, label, stat, tone } = row;
+  const { meeting, label, stat, tone } = tile;
   const aWon = meeting.outcomeForA === "win";
   const bWon = meeting.outcomeForA === "loss";
 
   return (
-    <div className="block h-full min-w-0 rounded-lg border border-(--border) bg-(--surface-elevated) p-3">
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 truncate text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+    <article className="space-y-2 rounded-lg border border-(--border) bg-(--surface) px-3 py-2.5 shadow-soft sm:px-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
           {label}
         </p>
         <MeetingBadges meeting={meeting} />
       </div>
-      <p className="mt-2 font-display text-xl font-semibold tabular-nums leading-none text-(--text-primary) sm:text-2xl">
-        <span className={aWon ? "text-(--success)" : undefined}>
-          {meeting.managerAScore.toFixed(1)}
-        </span>
-        <span className="mx-1.5 text-(--text-secondary)">–</span>
-        <span className={bWon ? "text-(--success)" : undefined}>
-          {meeting.managerBScore.toFixed(1)}
-        </span>
-      </p>
-      <p className="mt-1.5 truncate text-xs text-(--text-secondary)">
-        {nameA} vs {nameB}
-      </p>
-      <div className="mt-3 flex items-end justify-between gap-2">
-        <p className="font-display font-semibold tabular-nums text-(--text-primary)">
+
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+        <p className="min-w-0 wrap-break-word text-sm font-semibold text-(--text-primary)">
+          {nameA}
+        </p>
+        <p className="font-display flex items-baseline gap-1.5 text-lg font-semibold tabular-nums leading-none">
+          <span className={aWon ? "text-(--success)" : "text-(--text-primary)"}>
+            {meeting.managerAScore.toFixed(1)}
+          </span>
+          <span className="text-(--text-secondary)" aria-hidden>
+            –
+          </span>
+          <span className={bWon ? "text-(--success)" : "text-(--text-primary)"}>
+            {meeting.managerBScore.toFixed(1)}
+          </span>
+        </p>
+        <p className="min-w-0 wrap-break-word text-right text-sm font-semibold text-(--text-primary)">
+          {nameB}
+        </p>
+      </div>
+
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="font-stat text-xs text-(--text-secondary)">
           {meeting.season ?? "?"} · W{meeting.week}
         </p>
         <p
@@ -142,6 +133,6 @@ function NotableTile({
           {stat}
         </p>
       </div>
-    </div>
+    </article>
   );
 }

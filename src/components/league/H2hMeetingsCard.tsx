@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { H2hMeetingDto } from "../../../shared/api/h2h";
-import { meetingKey, outcomeClass, outcomeLabel } from "../../lib/h2h/meetingFormat";
-import { Badge } from "../ui/Badge";
+import { cn } from "../../lib/cn";
+import { countLabel } from "../../lib/format/count";
+import { meetingKey } from "../../lib/h2h/meetingFormat";
 import { EmptyState } from "../ui/EmptyState";
 import { Pagination } from "../ui/Pagination";
 
@@ -13,16 +14,27 @@ export function MeetingBadges({ meeting }: { meeting: H2hMeetingDto }) {
     !championship &&
     (meeting.isEliminationMeeting || meeting.stage === "playoffs");
 
+  const label = championship
+    ? "Championship"
+    : playoff
+      ? "Playoff"
+      : meeting.stage === "regular"
+        ? "Regular"
+        : meeting.stage;
+
   return (
-    <div className="flex flex-wrap justify-end gap-1">
-      {championship ? (
-        <Badge tone="accent">Championship</Badge>
-      ) : playoff ? (
-        <Badge tone="warning">Playoff</Badge>
-      ) : (
-        <Badge>{meeting.stage === "regular" ? "Regular" : meeting.stage}</Badge>
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
+        championship
+          ? "border-(--accent) text-(--accent)"
+          : playoff
+            ? "border-(--warning) text-(--warning)"
+            : "border-(--border) text-(--text-secondary)",
       )}
-    </div>
+    >
+      {label}
+    </span>
   );
 }
 
@@ -44,50 +56,25 @@ export function H2hMeetingsCard({
 
   if (ordered.length === 0) {
     return (
-      <div className="pt-4">
-        <EmptyState title="No meetings yet" description="These managers have not played each other." />
-      </div>
+      <EmptyState title="No meetings yet" description="These managers have not played each other." />
     );
   }
 
   return (
-    <div className="space-y-3 pt-2">
-      <ul className="divide-y divide-(--border) sm:hidden">
-        {slice.map((meeting) => (
-          <li key={meetingKey(meeting)}>
-            <MeetingCard meeting={meeting} nameA={nameA} nameB={nameB} />
-          </li>
-        ))}
-      </ul>
-      <table className="hidden w-full table-fixed border-collapse text-left sm:table">
-        <caption className="sr-only">Meetings</caption>
-        <thead>
-          <tr className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-            <th className="pb-1 font-semibold" scope="col">
-              When
-            </th>
-            <th className="pb-1 font-semibold" scope="col">
-              Score
-            </th>
-            <th className="pb-1 font-semibold" scope="col">
-              Result
-            </th>
-            <th className="pb-1 text-right font-semibold" scope="col">
-              Stage
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="space-y-3">
+      <div className="overflow-hidden rounded-lg border border-(--border) bg-(--surface) shadow-soft">
+        <div className="flex items-baseline justify-between gap-3 border-b border-(--border) px-3 py-2.5 sm:px-4">
+          <h3 className="text-sm font-medium text-(--text-secondary)">All meetings</h3>
+          <p className="text-sm text-(--text-secondary)">{countLabel(ordered.length, "game")}</p>
+        </div>
+        <ul className="divide-y divide-(--border)">
           {slice.map((meeting) => (
-            <MeetingTableRow
-              key={meetingKey(meeting)}
-              meeting={meeting}
-              nameA={nameA}
-              nameB={nameB}
-            />
+            <li key={meetingKey(meeting)}>
+              <MeetingRow meeting={meeting} nameA={nameA} nameB={nameB} />
+            </li>
           ))}
-        </tbody>
-      </table>
+        </ul>
+      </div>
       <Pagination
         page={safePage}
         pageCount={pageCount}
@@ -103,7 +90,7 @@ export function H2hMeetingsCard({
   );
 }
 
-function MeetingCard({
+function MeetingRow({
   meeting,
   nameA,
   nameB,
@@ -112,54 +99,56 @@ function MeetingCard({
   nameA: string;
   nameB: string;
 }) {
-  return (
-    <div className="-mx-4 grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3">
-      <div className="min-w-0">
-        <p className="font-display text-lg font-semibold tabular-nums text-(--text-primary)">
-          {meeting.season ?? "?"} · W{meeting.week}
-        </p>
-        <p className="truncate text-xs text-(--text-secondary)">
-          {nameA} {meeting.managerAScore.toFixed(1)} – {meeting.managerBScore.toFixed(1)} {nameB}
-        </p>
-      </div>
-      <div className="justify-self-end">
-        <MeetingBadges meeting={meeting} />
-      </div>
-      <p className={outcomeClass(meeting.outcomeForA)}>
-        {outcomeLabel(meeting.outcomeForA, nameA)}
-      </p>
-    </div>
-  );
-}
+  const aWon = meeting.outcomeForA === "win";
+  const bWon = meeting.outcomeForA === "loss";
+  const tied = meeting.outcomeForA === "tie";
+  const marker = aWon ? "W" : bWon ? "L" : tied ? "T" : null;
 
-function MeetingTableRow({
-  meeting,
-  nameA,
-  nameB,
-}: {
-  meeting: H2hMeetingDto;
-  nameA: string;
-  nameB: string;
-}) {
   return (
-    <tr className="border-t border-(--border)">
-      <th className="py-3 pr-3 align-middle font-normal" scope="row">
-        <p className="font-display font-semibold tabular-nums text-(--text-primary)">
+    <div className="space-y-2 px-3 py-2.5 sm:px-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-stat text-xs text-(--text-secondary)">
           {meeting.season ?? "?"} · W{meeting.week}
         </p>
-      </th>
-      <td className="py-3 pr-3 align-middle font-stat text-sm font-semibold text-(--text-primary)">
-        {meeting.managerAScore.toFixed(1)} – {meeting.managerBScore.toFixed(1)}
-        <span className="mt-0.5 block text-xs font-normal text-(--text-secondary)">
-          {nameA} vs {nameB}
-        </span>
-      </td>
-      <td className={`py-3 pr-3 align-middle text-sm font-semibold ${outcomeClass(meeting.outcomeForA)}`}>
-        {outcomeLabel(meeting.outcomeForA, nameA)}
-      </td>
-      <td className="py-3 align-middle text-right">
         <MeetingBadges meeting={meeting} />
-      </td>
-    </tr>
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+        <p className="min-w-0 wrap-break-word text-sm font-semibold text-(--text-primary)">
+          {nameA}
+        </p>
+
+        <div className="flex flex-col items-center gap-0.5">
+          <p className="font-display flex items-baseline gap-1.5 text-lg font-semibold tabular-nums leading-none">
+            <span className={aWon ? "text-(--success)" : "text-(--text-primary)"}>
+              {meeting.managerAScore.toFixed(1)}
+            </span>
+            <span className="text-(--text-secondary)" aria-hidden>
+              –
+            </span>
+            <span className={bWon ? "text-(--success)" : "text-(--text-primary)"}>
+              {meeting.managerBScore.toFixed(1)}
+            </span>
+          </p>
+          {marker ? (
+            <span
+              className={cn(
+                "font-stat text-[11px] font-bold leading-none",
+                aWon && "text-(--success)",
+                bWon && "text-(--danger)",
+                tied && "text-(--text-secondary)",
+              )}
+              aria-label={aWon ? `${nameA} win` : bWon ? `${nameA} loss` : "Tie"}
+            >
+              {marker}
+            </span>
+          ) : null}
+        </div>
+
+        <p className="min-w-0 wrap-break-word text-right text-sm font-semibold text-(--text-primary)">
+          {nameB}
+        </p>
+      </div>
+    </div>
   );
 }

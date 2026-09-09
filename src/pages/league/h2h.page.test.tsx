@@ -279,7 +279,7 @@ describe("H2H page", () => {
     expect((await screen.findAllByText("Strong Rivalry")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("1-0").length).toBeGreaterThan(0);
     expect(screen.getByRole("region", { name: "Series" })).toBeInTheDocument();
-    expect(screen.getByText("Avg margin")).toBeInTheDocument();
+    expect(screen.getByText("Margin")).toBeInTheDocument();
     expect(screen.getAllByText("+20.0").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Regular").length).toBeGreaterThan(0);
     expect(screen.queryByText("playoffs")).not.toBeInTheDocument();
