@@ -133,18 +133,3 @@ body {
     display: none;
   }
 }
-
-/** Horizontal pan above a stretch-link overlay. iOS otherwise hands the gesture to the covering <a>. */
-@utility overlay-scroll-x {
-  position: relative;
-  z-index: 10;
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x;
-  -webkit-overflow-scrolling: touch;
-  /* Keep pin rings inside the scrollport; overflow otherwise clips them. */
-  padding: 2px;
-  margin: -2px;
-}

@@ -14,6 +14,8 @@ type ChipToggleGroupProps<T extends string> = {
   options: ChipOption<NoInfer<T>>[];
   /** `segmented` = track control; `pills` = outline chips; `chips` = filled-active chips. */
   variant?: "segmented" | "pills" | "chips";
+  /** Soft fade at the trailing edge when the pill/chip row can scroll. */
+  edgeFade?: boolean;
 };
 
 export function ChipToggleGroup<T extends string>({
@@ -22,12 +24,19 @@ export function ChipToggleGroup<T extends string>({
   onChange,
   options,
   variant = "segmented",
+  edgeFade = false,
 }: ChipToggleGroupProps<T>) {
   if (variant === "pills" || variant === "chips") {
     const filled = variant === "chips";
     return (
-      <div className="min-w-0 w-full max-w-full overflow-x-auto scrollbar-none">
-        <div role="group" aria-label={label} className="flex w-max min-w-full gap-2">
+      <div
+        className={cn(
+          "min-w-0 w-full max-w-full overflow-x-auto scrollbar-none",
+          edgeFade &&
+            "mask-[linear-gradient(90deg,#000_0%,#000_calc(100%-1.25rem),transparent)]",
+        )}
+      >
+        <div role="group" aria-label={label} className={cn("flex w-max min-w-full gap-2", edgeFade && "pr-3")}>
           {options.map((option) => {
             const selected = option.value === value;
             return (

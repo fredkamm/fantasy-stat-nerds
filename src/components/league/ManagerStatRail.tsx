@@ -5,6 +5,13 @@ export type ManagerStatRailItem = {
   value: string | number;
 };
 
+function gridColsClass(count: number): string {
+  if (count <= 1) return "grid-cols-1";
+  if (count === 2) return "grid-cols-2";
+  if (count === 3) return "grid-cols-3";
+  return "grid-cols-4";
+}
+
 export function ManagerStatRail({
   items,
   className,
@@ -15,17 +22,21 @@ export function ManagerStatRail({
   return (
     <dl
       className={cn(
-        "flex flex-wrap items-baseline gap-x-5 gap-y-1",
-        "max-narrow:flex-nowrap max-narrow:gap-x-2.5 max-narrow:overlay-scroll-x",
+        "grid min-w-0 gap-x-2 gap-y-1",
+        gridColsClass(items.length),
+        "narrow:flex narrow:flex-wrap narrow:items-baseline narrow:gap-x-5 narrow:gap-y-1",
         className,
       )}
     >
       {items.map((item) => (
-        <div key={item.label} className="flex shrink-0 items-baseline gap-1.5">
-          <dt className="text-sm font-medium whitespace-nowrap text-(--text-secondary) max-narrow:text-[11px]">
+        <div
+          key={item.label}
+          className="flex min-w-0 flex-col gap-0.5 narrow:shrink-0 narrow:flex-row narrow:items-baseline narrow:gap-1.5"
+        >
+          <dt className="truncate text-[11px] font-medium text-(--text-secondary) narrow:text-sm">
             {item.label}
           </dt>
-          <dd className="font-stat text-base font-semibold whitespace-nowrap text-(--text-primary) max-narrow:text-xs">
+          <dd className="font-stat truncate text-xs font-semibold text-(--text-primary) narrow:text-base">
             {item.value}
           </dd>
         </div>

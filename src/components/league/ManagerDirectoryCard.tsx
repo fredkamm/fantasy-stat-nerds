@@ -2,8 +2,6 @@ import { Link } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
 import { formatRecord, formatRecordSplit } from "../../lib/format/record";
-import { Card } from "../ui/Card";
-import { interactiveCardClassName } from "../ui/interactiveCard";
 import { ManagerCardHeader } from "./ManagerCardHeader";
 import { ManagerStatRail } from "./ManagerStatRail";
 
@@ -17,7 +15,7 @@ export function ManagerDirectoryCard({
   const title = managerTitle(manager);
 
   return (
-    <Card as="article" padded={false} className={interactiveCardClassName}>
+    <article className="group relative min-w-0 px-3 py-2.5 transition hover:bg-(--surface-elevated) sm:px-4 sm:py-3">
       <ManagerCardHeader
         avatarUrl={manager.avatarUrl}
         displayName={manager.displayName}
@@ -31,7 +29,7 @@ export function ManagerDirectoryCard({
       />
 
       <ManagerStatRail
-        className="mt-3"
+        className="mt-2"
         items={[
           ...formatRecordSplit(manager.careerRecord, manager.medianRecord),
           { label: "Playoffs", value: formatRecord(manager.playoffRecord) },
@@ -40,9 +38,9 @@ export function ManagerDirectoryCard({
 
       <Link
         to={`/leagues/${leagueId}/managers/${manager.managerId}`}
-        className="absolute inset-0 z-0 rounded-lg"
+        className="absolute inset-0 z-0"
         aria-label={`Open ${title} profile`}
       />
-    </Card>
+    </article>
   );
 }

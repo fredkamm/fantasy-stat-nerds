@@ -66,7 +66,7 @@ export function LeagueMembersPage() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <WarningList warnings={warnings} />
 
       <MemberSection title="Current" managers={current} leagueId={leagueId} empty="No current members." />
@@ -88,7 +88,7 @@ function MemberSection({
 }) {
   return (
     <MembershipSection title={title} count={managers.length} empty={empty}>
-      <ul className="flex flex-col gap-2">
+      <ul className="divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface) shadow-soft">
         {managers.map((manager) => (
           <li key={manager.managerId}>
             <ManagerDirectoryCard manager={manager} leagueId={leagueId} />

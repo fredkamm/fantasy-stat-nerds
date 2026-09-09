@@ -25,10 +25,7 @@ export function ManagerAwardBadges({
     <ul
       className={cn(
         "flex list-none flex-wrap items-center",
-        size === "lg" ? "gap-x-3 gap-y-1.5" : "gap-x-2.5 gap-y-1",
-        size === "lg"
-          ? null
-          : "max-narrow:flex-nowrap max-narrow:gap-x-1.5 max-narrow:overlay-scroll-x",
+        size === "lg" ? "gap-x-3 gap-y-1.5" : "gap-x-2 gap-y-0.5",
         className,
       )}
       aria-label="League awards"

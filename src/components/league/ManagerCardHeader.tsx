@@ -40,7 +40,7 @@ export function ManagerCardHeader({
   const hasAwards = Boolean(awards && awards.length > 0);
 
   return (
-    <div className={cn("grid items-center gap-x-3 gap-y-1.5", headerGrid(hasRank, hasAwards))}>
+    <div className={cn("grid items-center gap-x-3 gap-y-1", headerGrid(hasRank, hasAwards))}>
       {hasRank ? (
         <span
           className={cn(
