@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { PenLine } from "lucide-react";
 import { Link } from "react-router";
 import type {
   ManagerFirstRoundDraft,
@@ -12,11 +11,11 @@ import {
   formatFirstRoundPick,
   NO_FIRST_ROUND_PICK_LABEL,
 } from "../../lib/format/draftPick";
-import { lastName, playerDisplayName, playerMetaLabel } from "../../lib/format/playerName";
+import { playerDisplayName, playerMetaLabel } from "../../lib/format/playerName";
 import { useLeagueSummary } from "../../lib/league/useLeagueSummary";
 import { Badge } from "../ui/Badge";
+import { Card } from "../ui/Card";
 import { ChipToggleGroup } from "../ui/ChipToggleGroup";
-import { CollapsibleCard } from "../ui/CollapsibleCard";
 import { EmptyState } from "../ui/EmptyState";
 
 const DRAFT_VIEWS = {
@@ -30,14 +29,10 @@ export function ManagerDraftCard({
   leagueId,
   firstRoundDrafts,
   mostRosteredPlayers,
-  open,
-  onToggle,
 }: {
   leagueId: string;
   firstRoundDrafts: ManagerFirstRoundDraft[];
   mostRosteredPlayers: MostRosteredPlayer[];
-  open: boolean;
-  onToggle: () => void;
 }) {
   const [view, setView] = useState<DraftView>("firstRound");
   const { league } = useLeagueSummary();
@@ -45,17 +40,13 @@ export function ManagerDraftCard({
     league.leagueType === "Dynasty" ? "Future pick lineage" : "Most drafted";
 
   return (
-    <CollapsibleCard
-      id="draft"
-      title="Draft"
-      icon={PenLine}
-      iconTone="success"
-      open={open}
-      onToggle={onToggle}
-      preview={collapsedPreview(firstRoundDrafts[0], mostRosteredPlayers[0])}
-      subtitle={DRAFT_VIEWS[view].subtitle}
-    >
-      <div className="space-y-4 pt-4">
+    <Card id="draft-panel" padded={false} className="overflow-hidden">
+      <div className="flex items-baseline justify-between gap-3 px-4 py-3 sm:px-5">
+        <h3 className="font-display text-base font-semibold text-(--text-primary)">Draft</h3>
+        <p className="shrink-0 text-sm text-(--text-secondary)">{DRAFT_VIEWS[view].subtitle}</p>
+      </div>
+
+      <div className="space-y-4 border-t border-(--border) px-4 py-4 sm:px-5">
         <ChipToggleGroup
           label="Draft views"
           value={view}
@@ -88,7 +79,7 @@ export function ManagerDraftCard({
           <span aria-hidden>&rarr;</span>
         </Link>
       </div>
-    </CollapsibleCard>
+    </Card>
   );
 }
 
@@ -142,7 +133,7 @@ function DraftYearRow({
       ) : (
         <ul className={slotListClass(4)}>
           {draft.picks.map((pick, index) => (
-            <li key={pickKey(pick, index)}>
+            <li key={pickKey(pick, index)} className="w-40 shrink-0 sm:w-auto sm:min-w-0">
               <StatSlot
                 lead={formatFirstRoundPick(pick)}
                 name={playerDisplayName(pick.fullName, pick.playerId)}
@@ -167,9 +158,9 @@ function MostRosteredPanel({ players }: { players: MostRosteredPlayer[] }) {
   }
 
   return (
-    <ul className={slotListClass(5)}>
+    <ul className="divide-y divide-(--border)">
       {players.map((player, index) => (
-        <li key={player.playerId}>
+        <li key={player.playerId} className="py-3 first:pt-0 last:pb-0">
           <StatSlot
             lead={`#${index + 1}`}
             name={playerDisplayName(player.fullName, player.playerId)}
@@ -183,7 +174,7 @@ function MostRosteredPanel({ players }: { players: MostRosteredPlayer[] }) {
 
 function StatSlot({ lead, name, meta }: { lead: string; name: string; meta: string }) {
   return (
-    <div className="flex w-40 shrink-0 items-baseline gap-2 sm:w-auto sm:min-w-0">
+    <div className="flex min-w-0 items-baseline gap-2">
       <p className="w-10 shrink-0 font-stat text-sm font-semibold text-(--accent)">
         {lead}
       </p>
@@ -200,26 +191,6 @@ function slotListClass(columns: 4 | 5): string {
     "flex min-w-0 flex-1 gap-4 overflow-x-auto scrollbar-none sm:grid sm:overflow-visible",
     columns === 4 ? "sm:grid-cols-4" : "sm:grid-cols-5",
   );
-}
-
-function collapsedPreview(
-  latest: ManagerFirstRoundDraft | undefined,
-  top: MostRosteredPlayer | undefined,
-): string {
-  if (latest) {
-    const season = draftIdentity(latest).year;
-    if (latest.picks.length === 0) return `${season} · ${NO_FIRST_ROUND_PICK_LABEL}`;
-    const slots = latest.picks.map((pick) => formatFirstRoundPick(pick)).join(" · ");
-    const names = latest.picks
-      .map((pick) => lastName(pick.fullName))
-      .filter(Boolean)
-      .join(" · ");
-    return names ? `${season} · ${slots} · ${names}` : `${season} · ${slots}`;
-  }
-  if (top) {
-    return `${playerDisplayName(top.fullName, top.playerId)} · ${countLabel(top.seasonCount, "season")}`;
-  }
-  return "No draft history yet.";
 }
 
 function draftIdentity(

@@ -1,14 +1,14 @@
 import type {
   ManagerCurrentRoster,
+  ManagerH2hPreview,
   ManagerProfileResponse,
+  ManagerRivalrySeries,
   ManagerRosterPlayer,
   ManagerSeasonRow,
   MostRosteredPlayer,
 } from "../../shared/api/managerProfile";
-import type { RivalryPreview } from "../../shared/api/overview";
 import type { PlayerId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
-import type { NormalizedMatchup } from "../../shared/domain/matchup";
 import type { ResolvedManager } from "../../shared/domain/membership";
 import type { Player } from "../../shared/domain/player";
 import { combineRecords, winningPercentage } from "../../shared/domain/stats";
@@ -17,18 +17,22 @@ import {
   awardsFromSheet,
   buildManagerFirstRoundHistory,
   computeAllHeadToHeads,
+  computeHeadToHead,
   computeLeagueManagerSheets,
   computeManagerSeasonStats,
   computeManagerTopPlayers,
   computeRosterPlayerPoints,
   computeSeasonMedianWins,
+  currentStreak,
   managerHasCountableGames,
-  orientSeriesTo,
   pickSeriesExtremes,
   recordFromMedian,
+  regularSeasonOutcomes,
   rosterOwnersBySeason,
   seasonHadPlayoffs,
+  seriesRecord,
 } from "../analytics";
+import { enrichRivalrySeries } from "../analytics/rivalry";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
 import { assembleLeagueAnalyticsContext, type LeagueAnalyticsContext } from "./assembleContext";
@@ -104,10 +108,7 @@ export async function buildManagerProfile(
     playersById,
   });
 
-  const h2hPreview = buildH2hPreview(ctx.allMatchups, managerId, (id) => {
-    const other = ctx.membership?.managers.find((m) => m.managerId === id);
-    return other?.currentDisplayName ?? null;
-  });
+  const h2hPreview = buildH2hPreview(ctx, managerId);
 
   const championships = sheet.championships;
   const mostRosteredPlayers = buildMostRosteredPlayers(
@@ -335,45 +336,66 @@ function buildCurrentRoster(input: {
 }
 
 function buildH2hPreview(
-  matchups: NormalizedMatchup[],
+  ctx: LeagueAnalyticsContext,
   managerId: string,
-  labelFor: (id: string) => string | null,
-): ManagerProfileResponse["h2hPreview"] {
-  const involving = computeAllHeadToHeads(matchups).filter(
-    (r) => r.managerAId === managerId || r.managerBId === managerId,
+): ManagerH2hPreview {
+  const managers = ctx.membership?.managers ?? [];
+  const series: ManagerRivalrySeries[] = [];
+
+  for (const pair of computeAllHeadToHeads(ctx.allMatchups)) {
+    const focusIsA = pair.managerAId === managerId;
+    const focusIsB = pair.managerBId === managerId;
+    if (!focusIsA && !focusIsB) continue;
+
+    const oriented = focusIsA
+      ? pair
+      : computeHeadToHead(ctx.allMatchups, managerId, pair.managerAId);
+
+    const opponentId = focusIsA ? pair.managerBId : pair.managerAId;
+    const opponent = managers.find((row) => row.managerId === opponentId);
+    if (!opponent) continue;
+
+    const enriched = enrichRivalrySeries(oriented, {
+      winnersBracketBySeason: ctx.winnersBracketBySeason,
+      allMatchups: ctx.allMatchups,
+    });
+    const rec = seriesRecord(enriched.result, "regular");
+    if (rec.games === 0 && enriched.playoffMeetings === 0) continue;
+
+    series.push({
+      managerAId: managerId,
+      managerBId: opponentId,
+      displayNameB: opponent.currentDisplayName,
+      usernameB: opponent.currentUsername,
+      membershipStatus: opponent.membershipStatus,
+      games: rec.games,
+      winsForA: rec.winsForA,
+      winsForB: rec.winsForB,
+      ties: rec.ties,
+      winPercentageForA:
+        rec.games > 0 ? (rec.winsForA + 0.5 * rec.ties) / rec.games : null,
+      currentStreak: currentStreak(regularSeasonOutcomes(enriched.result)),
+      playoffMeetings: enriched.playoffMeetings,
+      playoffRecord: enriched.result.playoff,
+      rivalryLabel: enriched.rivalry.label,
+    });
+  }
+
+  series.sort(
+    (a, b) =>
+      b.games - a.games ||
+      b.playoffMeetings - a.playoffMeetings ||
+      b.winsForA - a.winsForA,
   );
 
-  const toPreview = (
-    r: (typeof involving)[number],
-    split: "regular" | "playoff",
-  ): RivalryPreview => {
-    const oriented = orientSeriesTo(r, managerId, split);
-    return {
-      managerAId: managerId,
-      managerBId: oriented.opponentId,
-      displayNameA: labelFor(managerId),
-      displayNameB: labelFor(oriented.opponentId),
-      games: oriented.games,
-      winsForA: oriented.wins,
-      winsForB: oriented.losses,
-      ties: oriented.ties,
-    };
-  };
+  const { bestRecord, worstRecord } = pickSeriesExtremes(
+    series.filter((row) => row.games > 0),
+  );
+  const softSpot = bestRecord;
+  const nemesis =
+    worstRecord && worstRecord.managerBId !== softSpot?.managerBId
+      ? worstRecord
+      : null;
 
-  // One regular-season series per opponent — Best / Worst / Most played all sort this list.
-  const h2h = involving
-    .map((r) => toPreview(r, "regular"))
-    .filter((row) => row.games > 0);
-
-  const mostPlayed = [...h2h].sort((a, b) => b.games - a.games).slice(0, 5);
-
-  const playoffOpponents = involving
-    .map((r) => toPreview(r, "playoff"))
-    .filter((row) => row.games > 0)
-    .sort((a, b) => b.games - a.games)
-    .slice(0, 5);
-
-  const { bestRecord, worstRecord } = pickSeriesExtremes(h2h);
-
-  return { mostPlayed, playoffOpponents, bestRecord, worstRecord };
+  return { series, softSpot, nemesis };
 }

@@ -1,39 +1,27 @@
-import { Shirt } from "lucide-react";
 import type {
   ManagerCurrentRoster,
   ManagerRosterPlayer,
-  ManagerTopPlayers,
 } from "../../../shared/api/managerProfile";
 import { cn } from "../../lib/cn";
 import { lastName } from "../../lib/format/playerName";
 import { depthChartRows } from "../../../shared/sleeper/display";
-import { CollapsibleCard } from "../ui/CollapsibleCard";
+import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 
 export function ManagerRosterCard({
   currentRoster,
-  topPlayers,
   isCurrent,
-  open,
-  onToggle,
 }: {
   currentRoster: ManagerCurrentRoster;
-  topPlayers: ManagerTopPlayers;
   isCurrent: boolean;
-  open: boolean;
-  onToggle: () => void;
 }) {
   return (
-    <CollapsibleCard
-      id="roster"
-      title="Roster"
-      icon={Shirt}
-      iconTone="info"
-      open={open}
-      onToggle={onToggle}
-      preview={closedPreview(topPlayers, isCurrent)}
-    >
-      <div className="pt-4">
+    <Card id="roster-panel" padded={false} className="overflow-hidden">
+      <div className="px-4 py-3 sm:px-5">
+        <h3 className="font-display text-base font-semibold text-(--text-primary)">Roster</h3>
+      </div>
+
+      <div className="border-t border-(--border) px-4 py-4 sm:px-5">
         {!isCurrent || currentRoster == null ? (
           <EmptyState
             title="No current roster"
@@ -48,7 +36,7 @@ export function ManagerRosterCard({
           <DepthChart roster={currentRoster} />
         )}
       </div>
-    </CollapsibleCard>
+    </Card>
   );
 }
 
@@ -111,16 +99,4 @@ function positionLabel(position: string): string {
   if (position === "DEF") return "D/ST";
   if (position === "OTHER") return "Other";
   return position;
-}
-
-function closedPreview(topPlayers: ManagerTopPlayers, isCurrent: boolean): string {
-  if (!isCurrent) return "No roster is shown for alumni.";
-  if (!topPlayers || topPlayers.players.length === 0) {
-    return "No roster highlights yet.";
-  }
-  const names = topPlayers.players
-    .map((player) => lastName(player.fullName) ?? player.playerId)
-    .join(" · ");
-  const season = topPlayers.season ?? "Season";
-  return `${season} · ${names}`;
 }

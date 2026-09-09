@@ -7,6 +7,7 @@ import { ManagerHero } from "../../components/league/ManagerHero";
 import { ManagerRivalsCard } from "../../components/league/ManagerRivalsCard";
 import { ManagerRosterCard } from "../../components/league/ManagerRosterCard";
 import { ManagerSeasonsCard } from "../../components/league/ManagerSeasonsCard";
+import { ChipToggleGroup } from "../../components/ui/ChipToggleGroup";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { WarningList } from "../../components/ui/WarningList";
@@ -16,7 +17,14 @@ import {
 } from "../../lib/api/managerProfile";
 import { formatRecord, formatRecordSplit } from "../../lib/format/record";
 
-type CardId = "seasons" | "rivals" | "roster" | "draft";
+type SectionId = "seasons" | "rivals" | "roster" | "draft";
+
+const SECTION_OPTIONS: Array<{ value: SectionId; label: string }> = [
+  { value: "seasons", label: "Seasons" },
+  { value: "rivals", label: "Rivals" },
+  { value: "roster", label: "Roster" },
+  { value: "draft", label: "Draft" },
+];
 
 export function ManagerProfilePage() {
   const { leagueId = "", managerId = "" } = useParams();
@@ -44,7 +52,7 @@ function ManagerProfileLoaded({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
-  const [openCard, setOpenCard] = useState<CardId | null>("seasons");
+  const [section, setSection] = useState<SectionId>("seasons");
 
   useEffect(() => {
     let cancelled = false;
@@ -96,10 +104,6 @@ function ManagerProfileLoaded({
 
   const isCurrent = data.membershipStatus === "current";
 
-  function toggle(id: CardId) {
-    setOpenCard((current) => (current === id ? null : id));
-  }
-
   const railItems = [
     ...formatRecordSplit(data.career.regularSeason, data.career.medianRecord),
     { label: "Playoffs", value: formatRecord(data.career.playoff) },
@@ -122,36 +126,38 @@ function ManagerProfileLoaded({
 
       <WarningList warnings={data.warnings} />
 
-      <ManagerCareerStats items={railItems} />
+      <div className="space-y-3">
+        <ManagerCareerStats items={railItems} />
 
-      <div className="flex flex-col gap-2">
-        <ManagerSeasonsCard
-          leagueId={leagueId}
-          seasons={data.seasonHistory}
-          open={openCard === "seasons"}
-          onToggle={() => toggle("seasons")}
+        <ChipToggleGroup
+          label="Manager sections"
+          variant="chips"
+          edgeFade
+          value={section}
+          onChange={setSection}
+          options={SECTION_OPTIONS}
         />
-        <ManagerRivalsCard
-          leagueId={leagueId}
-          managerId={data.managerId}
-          preview={data.h2hPreview}
-          open={openCard === "rivals"}
-          onToggle={() => toggle("rivals")}
-        />
-        <ManagerRosterCard
-          currentRoster={data.currentRoster}
-          topPlayers={data.topPlayers}
-          isCurrent={isCurrent}
-          open={openCard === "roster"}
-          onToggle={() => toggle("roster")}
-        />
-        <ManagerDraftCard
-          leagueId={leagueId}
-          firstRoundDrafts={data.firstRoundDrafts}
-          mostRosteredPlayers={data.mostRosteredPlayers}
-          open={openCard === "draft"}
-          onToggle={() => toggle("draft")}
-        />
+
+        {section === "seasons" ? (
+          <ManagerSeasonsCard leagueId={leagueId} seasons={data.seasonHistory} />
+        ) : null}
+        {section === "rivals" ? (
+          <ManagerRivalsCard
+            leagueId={leagueId}
+            managerId={data.managerId}
+            preview={data.h2hPreview}
+          />
+        ) : null}
+        {section === "roster" ? (
+          <ManagerRosterCard currentRoster={data.currentRoster} isCurrent={isCurrent} />
+        ) : null}
+        {section === "draft" ? (
+          <ManagerDraftCard
+            leagueId={leagueId}
+            firstRoundDrafts={data.firstRoundDrafts}
+            mostRosteredPlayers={data.mostRosteredPlayers}
+          />
+        ) : null}
       </div>
     </div>
   );

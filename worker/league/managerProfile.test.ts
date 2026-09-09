@@ -188,7 +188,7 @@ describe("buildManagerProfile", () => {
     );
     expect(result.currentRoster?.positions).toEqual(["QB", "RB"]);
     expect(result.currentRoster?.positions.includes("K")).toBe(false);
-    expect(result.h2hPreview.mostPlayed[0]?.managerBId).toBe("222222222");
+    expect(result.h2hPreview.series[0]?.managerBId).toBe("222222222");
     expect(result.mostRosteredPlayers.length).toBeGreaterThan(0);
     expect(result.mostRosteredPlayers.every((p) => p.seasonCount === 1)).toBe(true);
     expect(result.mostRosteredPlayers.map((p) => p.playerId).sort()).toEqual(
@@ -403,21 +403,17 @@ describe("buildManagerProfile", () => {
     });
 
     const result = await buildManagerProfile(client, "100", "111111111");
-    expect(result.h2hPreview.mostPlayed[0]).toMatchObject({
+    expect(result.h2hPreview.series[0]).toMatchObject({
       managerBId: "222222222",
       games: 1,
       winsForA: 1,
       winsForB: 0,
-    });
-    expect(result.h2hPreview.playoffOpponents[0]).toMatchObject({
-      managerBId: "222222222",
-      games: 1,
-      winsForA: 0,
-      winsForB: 1,
+      playoffMeetings: 1,
+      playoffRecord: { wins: 0, losses: 1, ties: 0 },
     });
   });
 
-  it("keeps Best on the same regular-season series as most played", async () => {
+  it("keeps Soft spot on the strongest regular-season series", async () => {
     const client = createClient({
       getLeague: vi.fn().mockResolvedValue(
         leagueDto({
@@ -456,13 +452,13 @@ describe("buildManagerProfile", () => {
       winsForA: 4,
       winsForB: 0,
     };
-    expect(result.h2hPreview.mostPlayed[0]).toMatchObject(vsTony);
-    expect(result.h2hPreview.bestRecord).toMatchObject(vsTony);
-    expect(result.h2hPreview.playoffOpponents[0]).toMatchObject({
-      managerBId: "222222222",
-      games: 2,
-      winsForA: 0,
-      winsForB: 2,
+    expect(result.h2hPreview.series[0]).toMatchObject(vsTony);
+    expect(result.h2hPreview.softSpot).toMatchObject(vsTony);
+    expect(result.h2hPreview.series[0]?.playoffMeetings).toBe(2);
+    expect(result.h2hPreview.series[0]?.playoffRecord).toEqual({
+      wins: 0,
+      losses: 2,
+      ties: 0,
     });
   });
 

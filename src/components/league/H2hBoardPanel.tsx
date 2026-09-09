@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { H2hBoardResponse, H2hBoardRow, H2hBoardSort } from "../../../shared/api/h2h";
+import { cn } from "../../lib/cn";
 import { fetchH2hBoard, H2hApiError } from "../../lib/api/h2h";
 import { countLabel } from "../../lib/format/count";
 import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
@@ -17,7 +18,6 @@ import { Select, type SelectOption } from "../ui/Select";
 import { ManagerCardHeader } from "./ManagerCardHeader";
 import { ManagerPicker } from "./ManagerPicker";
 import { ManagerStatRail } from "./ManagerStatRail";
-import { MembershipSection } from "./MembershipSection";
 
 const SORT_OPTIONS: Array<{ value: H2hBoardSort; label: string }> = [
   { value: "strongest_rivalry", label: "Strongest rivalry" },
@@ -49,6 +49,7 @@ export function H2hBoardPanel({
   const [data, setData] = useState<H2hBoardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showAlumni, setShowAlumni] = useState(false);
 
   useEffect(() => {
     if (!focusId) return;
@@ -123,17 +124,17 @@ export function H2hBoardPanel({
         data.rows.length === 0 ? (
           <EmptyState title="No opponents" description="No H2H series for this manager." />
         ) : (
-          <div className="space-y-8">
-            <BoardGroup
-              title="Current"
+          <div className="space-y-4">
+            <BoardList
               rows={data.rows.filter((row) => membershipOf(row, cards) !== "former")}
               cards={cards}
               onSelectOpponent={onSelectOpponent}
             />
-            <BoardGroup
-              title="Alumni"
+            <AlumniBoardGroup
               rows={data.rows.filter((row) => membershipOf(row, cards) === "former")}
               cards={cards}
+              open={showAlumni}
+              onToggle={() => setShowAlumni((value) => !value)}
               onSelectOpponent={onSelectOpponent}
             />
           </div>
@@ -153,31 +154,68 @@ function membershipOf(
   );
 }
 
-function BoardGroup({
-  title,
+function BoardList({
   rows,
   cards,
   onSelectOpponent,
 }: {
-  title: string;
   rows: H2hBoardRow[];
   cards: Map<string, DirectoryManagerCard>;
   onSelectOpponent: (opponentId: string) => void;
 }) {
+  if (rows.length === 0) return null;
+
   return (
-    <MembershipSection title={title} count={rows.length}>
-      <ul className="flex flex-col gap-2">
-        {rows.map((row) => (
-          <li key={row.opponent.managerId}>
-            <BoardRow
-              row={row}
-              card={cards.get(row.opponent.managerId)}
-              onSelect={() => onSelectOpponent(row.opponent.managerId)}
-            />
-          </li>
-        ))}
-      </ul>
-    </MembershipSection>
+    <ul className="flex flex-col gap-2">
+      {rows.map((row) => (
+        <li key={row.opponent.managerId}>
+          <BoardRow
+            row={row}
+            card={cards.get(row.opponent.managerId)}
+            onSelect={() => onSelectOpponent(row.opponent.managerId)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AlumniBoardGroup({
+  rows,
+  cards,
+  open,
+  onToggle,
+  onSelectOpponent,
+}: {
+  rows: H2hBoardRow[];
+  cards: Map<string, DirectoryManagerCard>;
+  open: boolean;
+  onToggle: () => void;
+  onSelectOpponent: (opponentId: string) => void;
+}) {
+  if (rows.length === 0) return null;
+
+  return (
+    <section className="space-y-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-semibold text-(--text-primary) transition hover:text-(--accent)"
+      >
+        <span>Alumni ({rows.length})</span>
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-4 shrink-0 text-(--text-secondary) transition-transform",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      {open ? (
+        <BoardList rows={rows} cards={cards} onSelectOpponent={onSelectOpponent} />
+      ) : null}
+    </section>
   );
 }
 

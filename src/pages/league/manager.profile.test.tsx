@@ -118,21 +118,72 @@ const profilePayload = {
     ],
   },
   h2hPreview: {
-    mostPlayed: [
+    series: [
       {
         managerAId: "111111111",
         managerBId: "222222222",
-        displayNameA: "Mike",
         displayNameB: "Tony",
-        games: 1,
-        winsForA: 1,
-        winsForB: 0,
+        usernameB: "tony",
+        membershipStatus: "current",
+        games: 10,
+        winsForA: 8,
+        winsForB: 2,
         ties: 0,
+        winPercentageForA: 0.8,
+        currentStreak: "W3",
+        playoffMeetings: 2,
+        playoffRecord: { wins: 2, losses: 0, ties: 0 },
+        rivalryLabel: "Rivalry",
+      },
+      {
+        managerAId: "111111111",
+        managerBId: "333333333",
+        displayNameB: "Dana",
+        usernameB: "danashdale",
+        membershipStatus: "former",
+        games: 6,
+        winsForA: 1,
+        winsForB: 5,
+        ties: 0,
+        winPercentageForA: 1 / 6,
+        currentStreak: "L2",
+        playoffMeetings: 1,
+        playoffRecord: { wins: 0, losses: 1, ties: 0 },
+        rivalryLabel: "One-Sided Series",
       },
     ],
-    playoffOpponents: [],
-    bestRecord: null,
-    worstRecord: null,
+    softSpot: {
+      managerAId: "111111111",
+      managerBId: "222222222",
+      displayNameB: "Tony",
+      usernameB: "tony",
+      membershipStatus: "current",
+      games: 10,
+      winsForA: 8,
+      winsForB: 2,
+      ties: 0,
+      winPercentageForA: 0.8,
+      currentStreak: "W3",
+      playoffMeetings: 2,
+      playoffRecord: { wins: 2, losses: 0, ties: 0 },
+      rivalryLabel: "Rivalry",
+    },
+    nemesis: {
+      managerAId: "111111111",
+      managerBId: "333333333",
+      displayNameB: "Dana",
+      usernameB: "danashdale",
+      membershipStatus: "former",
+      games: 6,
+      winsForA: 1,
+      winsForB: 5,
+      ties: 0,
+      winPercentageForA: 1 / 6,
+      currentStreak: "L2",
+      playoffMeetings: 1,
+      playoffRecord: { wins: 0, losses: 1, ties: 0 },
+      rivalryLabel: "One-Sided Series",
+    },
   },
   mostRosteredPlayers: [
     {
@@ -242,23 +293,22 @@ describe("manager profile UI", () => {
 
     expect(await screen.findByRole("heading", { name: "Mike" })).toBeInTheDocument();
     expect(screen.getByLabelText("Champion · 2024")).toBeInTheDocument();
-    expect(screen.getByText("1 season · 2024")).toBeInTheDocument();
+    expect(screen.getByText(/Mike FC · 1 season · 2024/)).toBeInTheDocument();
     expect(screen.queryByText("Titles")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Current")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Career" })).toBeInTheDocument();
     expect(screen.getAllByText("H2H").length).toBeGreaterThan(0);
     expect(screen.getAllByText("1-0").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /Seasons/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Seasons" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rivals" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Roster" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Draft" })).toBeInTheDocument();
+    expect(screen.getByText("Season history")).toBeInTheDocument();
     expect(screen.getAllByText("Champion").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /Rivals/ })).toBeInTheDocument();
-    expect(screen.getByText(/vs Tony/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Roster/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /2024 · Jefferson/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Draft/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /2024 · 1\.03 · Nabers/ })).toBeInTheDocument();
+    expect(screen.getByText(/Regular · 1-0/)).toBeInTheDocument();
   });
 
-  it("keeps Overall and Median off the seasons table when the league has no median", async () => {
+  it("shows H2H as the regular line when the league has no median", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -272,12 +322,12 @@ describe("manager profile UI", () => {
 
     const panel = document.getElementById("seasons-panel");
     expect(panel).toBeTruthy();
-    expect(panel?.textContent).toMatch(/H2H/);
+    expect(panel?.textContent).toMatch(/Regular · 1-0/);
     expect(panel?.textContent).not.toMatch(/Overall/);
     expect(panel?.textContent).not.toMatch(/Median/);
   });
 
-  it("adds Overall and Median columns on seasons when a year used league median", async () => {
+  it("uses overall record on the regular line when a year used league median", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -291,6 +341,7 @@ describe("manager profile UI", () => {
           seasonHistory: [
             {
               ...profilePayload.seasonHistory[0],
+              record: { wins: 1, losses: 0, ties: 0 },
               medianRecord: { wins: 1, losses: 0, ties: 0 },
               overallRecord: { wins: 2, losses: 0, ties: 0 },
             },
@@ -303,10 +354,40 @@ describe("manager profile UI", () => {
     await screen.findByRole("heading", { name: "Mike" });
 
     const panel = document.getElementById("seasons-panel");
-    expect(panel?.textContent).toMatch(/Overall/);
-    expect(panel?.textContent).toMatch(/Median/);
-    expect(panel?.textContent).toMatch(/H2H/);
-    expect(panel?.textContent).toMatch(/2-0/);
+    expect(panel?.textContent).toMatch(/Regular · 2-0/);
+  });
+
+  it("opens rivals with nemesis, soft spot, and denser ledger rows", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => profilePayload,
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderProfile(<ManagerProfilePage />);
+    await screen.findByRole("heading", { name: "Mike" });
+    await user.click(screen.getByRole("button", { name: "Rivals" }));
+
+    expect(screen.getByText("Nemesis")).toBeInTheDocument();
+    expect(screen.getByText("Soft spot")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All series" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Current" })).not.toBeInTheDocument();
+    expect(screen.getByText("10 meetings · streak W3")).toBeInTheDocument();
+    expect(screen.getByText("80% · PO 2-0")).toBeInTheDocument();
+    expect(screen.getByText("Rivalry")).toBeInTheDocument();
+    expect(screen.queryByText("6 meetings · streak L2")).not.toBeInTheDocument();
+    expect(screen.getByText("Dana")).toBeInTheDocument();
+    expect(screen.getByText(/One-sided/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Playoff" }));
+    expect(screen.getByText("2 playoff games")).toBeInTheDocument();
+    expect(screen.getByText("1 playoff game")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(screen.queryByText("10 meetings · streak W3")).not.toBeInTheDocument();
+    expect(screen.queryByText("80% · PO 2-0")).not.toBeInTheDocument();
   });
 
   it("opens the roster as a depth chart without kicker or D/ST when the league has none", async () => {
@@ -371,9 +452,11 @@ describe("manager profile UI", () => {
       }),
     );
 
+    const user = userEvent.setup();
     renderProfile(<ManagerProfilePage />);
 
     expect(await screen.findByLabelText("Alumni")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Roster" }));
     expect(screen.getByText(/No roster is shown for alumni/i)).toBeInTheDocument();
   });
 

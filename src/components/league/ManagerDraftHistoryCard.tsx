@@ -1,13 +1,14 @@
-import { ChevronRight } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import type { DraftedPlayerStatDto, ManagerDraftHistoryDto } from "../../../shared/api/draft";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
-import { cn } from "../../lib/cn";
-import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
+import { countLabel } from "../../lib/format/count";
+import { managerTitle } from "../../lib/format/managerIdentity";
 import { playerDisplayName } from "../../lib/format/playerName";
 import { formatSeasonSpan } from "../../lib/format/seasons";
-import { Card } from "../ui/Card";
 import { ManagerAvatar } from "./ManagerAvatar";
+
+const PREVIEW_COUNT = 3;
 
 export function ManagerDraftHistoryCard({
   leagueId,
@@ -18,92 +19,114 @@ export function ManagerDraftHistoryCard({
   row: ManagerDraftHistoryDto;
   card: DirectoryManagerCard | undefined;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const title = managerTitle(row.manager);
-  const subtitle = managerSubtitle({
-    ...row.manager,
-    teamName: card?.teamName ?? row.manager.teamName,
-  });
   const managerId = row.manager.managerId;
-  const top = row.mostFrequentlyDraftedPlayers[0];
-  const next = row.mostFrequentlyDraftedPlayers[1];
+  const players = row.mostFrequentlyDraftedPlayers;
+  const top = players[0];
+  const visible = expanded ? players : players.slice(0, PREVIEW_COUNT);
+  const hiddenCount = Math.max(0, players.length - PREVIEW_COUNT);
 
   return (
-    <Card
-      as="article"
-      padded={false}
-      className="group relative p-2.5 transition hover:border-(--accent) hover:shadow-glow focus-within:border-(--accent) sm:p-3"
-    >
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:grid-cols-[auto_minmax(10rem,1.2fr)_minmax(11rem,1fr)_minmax(11rem,1fr)_auto] sm:gap-x-4">
-        <ManagerAvatar
-          url={card?.avatarUrl}
-          displayName={row.manager.displayName}
-          username={row.manager.username}
-          size="xs"
-          className="transition group-hover:ring-(--accent)"
-        />
-        <div className="min-w-0">
-          <h3 className="font-display truncate text-sm font-semibold text-(--text-primary)">
-            {title}
-          </h3>
-          {subtitle ? (
-            <p className="truncate text-xs text-(--text-secondary)">{subtitle}</p>
-          ) : null}
-        </div>
-        <div className="col-span-3 grid grid-cols-2 gap-4 sm:contents">
-          <DraftedStat label="Most drafted" player={top} />
-          <DraftedStat label="Also" player={next} />
-        </div>
+    <article className="space-y-3 rounded-lg border border-(--border) bg-(--surface) p-3 shadow-soft sm:p-4">
+      <div className="flex items-start gap-3">
         {managerId ? (
-          <span
-            className="col-start-3 row-start-1 flex size-7 shrink-0 items-center justify-center rounded-md text-(--text-secondary) transition group-hover:bg-(--accent-soft) group-hover:text-(--accent) sm:col-start-5 sm:size-8"
-            aria-hidden
+          <Link
+            to={`/leagues/${leagueId}/managers/${managerId}`}
+            className="relative z-10 flex min-w-0 flex-1 items-center gap-3 rounded-md transition hover:opacity-90"
+            aria-label={`Open ${title} profile`}
           >
-            <ChevronRight className="size-4" />
-          </span>
-        ) : null}
+            <ManagerAvatar
+              url={card?.avatarUrl}
+              displayName={row.manager.displayName}
+              username={row.manager.username}
+              size="sm"
+            />
+            <div className="min-w-0">
+              <p className="font-display truncate font-semibold text-(--text-primary)">{title}</p>
+              <p className="truncate text-xs text-(--text-secondary)">
+                {countLabel(row.seasonsInLeague, "season")} in league
+              </p>
+            </div>
+          </Link>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <ManagerAvatar
+              url={card?.avatarUrl}
+              displayName={row.manager.displayName}
+              username={row.manager.username}
+              size="sm"
+            />
+            <div className="min-w-0">
+              <p className="font-display truncate font-semibold text-(--text-primary)">{title}</p>
+              <p className="truncate text-xs text-(--text-secondary)">
+                {countLabel(row.seasonsInLeague, "season")} in league
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="shrink-0 text-right">
+          <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+            Top repeat
+          </p>
+          <p className="font-stat text-xl font-semibold leading-none text-(--accent)">
+            {top ? `×${top.timesDrafted}` : "—"}
+          </p>
+        </div>
       </div>
 
-      {managerId ? (
-        <Link
-          to={`/leagues/${leagueId}/managers/${managerId}`}
-          className={cn("absolute inset-0 rounded-lg")}
-          aria-label={`Open ${title} profile`}
-        />
-      ) : null}
-    </Card>
+      {players.length > 0 ? (
+        <div className="overflow-hidden rounded-lg border border-(--border) bg-(--surface-elevated)">
+          <ol className="divide-y divide-(--border)">
+            {visible.map((player, index) => (
+              <LoyaltyPlayerRow key={player.playerId} player={player} rank={index + 1} />
+            ))}
+          </ol>
+          {hiddenCount > 0 ? (
+            <div className="border-t border-(--border) px-3 py-2">
+              <button
+                type="button"
+                onClick={() => setExpanded((value) => !value)}
+                className="text-sm font-medium text-(--accent) transition hover:opacity-80"
+              >
+                {expanded
+                  ? "Show less"
+                  : `Show ${hiddenCount} more drafted ${hiddenCount === 1 ? "player" : "players"}`}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <p className="rounded-lg border border-dashed border-(--border) px-3 py-2.5 text-sm text-(--text-secondary)">
+          No repeat draft history yet.
+        </p>
+      )}
+    </article>
   );
 }
 
-function DraftedStat({
-  label,
+function LoyaltyPlayerRow({
   player,
+  rank,
 }: {
-  label: string;
-  player: DraftedPlayerStatDto | undefined;
+  player: DraftedPlayerStatDto;
+  rank: number;
 }) {
-  const meta = player
-    ? [player.position, player.seasons.length > 0 ? formatSeasonSpan(player.seasons) : null]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const meta = [player.position, formatSeasonSpan(player.seasons)].filter(Boolean).join(" · ");
 
   return (
-    <div className="min-w-0">
-      <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-        {label}
-      </p>
-      {player ? (
-        <p className="font-display truncate text-sm font-semibold text-(--text-primary)">
+    <li className="flex items-center gap-3 px-3 py-2.5">
+      <span className="font-stat w-4 shrink-0 text-sm text-(--text-secondary)">{rank}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-(--text-primary)">
           {playerDisplayName(player.fullName, player.playerId)}
-          <span className="font-stat text-xs font-semibold text-(--text-secondary)">
-            {" "}
-            ({player.timesDrafted})
-          </span>
         </p>
-      ) : (
-        <p className="font-display text-sm font-semibold text-(--text-secondary)">—</p>
-      )}
-      <p className="truncate text-xs text-(--text-secondary)">{meta || "\u00a0"}</p>
-    </div>
+        {meta ? <p className="truncate text-xs text-(--text-secondary)">{meta}</p> : null}
+      </div>
+      <span className="font-stat shrink-0 text-sm font-semibold text-(--text-primary)">
+        {player.timesDrafted}
+      </span>
+    </li>
   );
 }

@@ -44,11 +44,10 @@ export function ManagerHero({
           </h2>
           <MembershipStatusIcon status={membershipStatus} size="md" />
         </div>
-        {subtitle ? (
-          <p className="truncate text-sm text-(--text-secondary)">{subtitle}</p>
-        ) : null}
-        {tenure ? (
-          <p className="truncate text-sm text-(--text-secondary)">{tenure}</p>
+        {subtitle || tenure ? (
+          <p className="truncate text-sm text-(--text-secondary)">
+            {[subtitle, tenure].filter(Boolean).join(" · ")}
+          </p>
         ) : null}
         {awards.length > 0 ? (
           <ManagerAwardBadges awards={awards} size="lg" className="mt-2" />

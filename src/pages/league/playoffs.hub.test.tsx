@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -134,7 +135,7 @@ describe("PlayoffsPage", () => {
     expect(screen.getByText("Champion")).toBeInTheDocument();
     expect(screen.queryByText("1 title")).not.toBeInTheDocument();
     expect(screen.getAllByText("App%").length).toBe(2);
-    expect(screen.getByText("100% (1)")).toBeTruthy();
+    expect(screen.getByText("100% · 1")).toBeTruthy();
     expect(screen.getByText("1-0")).toBeTruthy();
     expect(screen.getByText("Small sample")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open Pat profile" })).toBeTruthy();
@@ -142,6 +143,7 @@ describe("PlayoffsPage", () => {
   });
 
   it("ranks current managers 1–N and leaves alumni unranked", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -223,15 +225,20 @@ describe("PlayoffsPage", () => {
 
     expect(await screen.findByText("Current (1)")).toBeTruthy();
     const current = screen.getByText("Current (1)").closest("section");
-    const alumni = screen.getByText("Alumni (1)").closest("section");
+    const alumniToggle = screen.getByRole("button", { name: "Alumni (1)" });
     expect(current).toBeTruthy();
-    expect(alumni).toBeTruthy();
+    expect(alumniToggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Pat")).toBeNull();
     expect(within(current!).getByLabelText("Rank 1")).toBeTruthy();
     expect(within(current!).getByText("Mike")).toBeTruthy();
     expect(within(current!).getByLabelText("Current")).toBeTruthy();
     expect(within(current!).getByText("1 season · 2024")).toBeTruthy();
     expect(within(current!).getByLabelText("Champion · 2024")).toBeTruthy();
     expect(within(current!).queryByText("Top scorer")).toBeNull();
+
+    await user.click(alumniToggle);
+    expect(alumniToggle).toHaveAttribute("aria-expanded", "true");
+    const alumni = alumniToggle.closest("section");
     expect(within(alumni!).getByText("Pat")).toBeTruthy();
     expect(within(alumni!).getByLabelText("Alumni")).toBeTruthy();
     expect(within(alumni!).queryByLabelText(/Rank /)).toBeNull();

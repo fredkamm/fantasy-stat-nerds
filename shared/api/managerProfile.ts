@@ -7,7 +7,8 @@ import type { DiscoveryLeagueCard } from "./discovery";
 import type { HistoryRequestSummary } from "./history";
 import type { ManagerAward } from "./managerAwards";
 import type { MembershipStatusDto } from "./membership";
-import type { RecordPreview, RivalryPreview } from "./overview";
+import type { RivalryLabelDto } from "./h2h";
+import type { RecordPreview } from "./overview";
 
 export type ManagerProfileCareer = {
   seasons: number;
@@ -123,13 +124,32 @@ export type ManagerTopPlayers = {
   players: ManagerTopPlayer[];
 } | null;
 
+/** One oriented series for the manager profile Rivals tab. */
+export type ManagerRivalrySeries = {
+  managerAId: string;
+  managerBId: string;
+  displayNameB: string | null;
+  usernameB: string | null;
+  membershipStatus: MembershipStatusDto;
+  /** Regular-season meetings. */
+  games: number;
+  winsForA: number;
+  winsForB: number;
+  ties: number;
+  winPercentageForA: number | null;
+  currentStreak: string | null;
+  playoffMeetings: number;
+  playoffRecord: RecordPreview;
+  rivalryLabel: RivalryLabelDto;
+};
+
 export type ManagerH2hPreview = {
-  mostPlayed: RivalryPreview[];
-  playoffOpponents: RivalryPreview[];
-  /** Regular-season series with the highest win rate (min 4 games). */
-  bestRecord: RivalryPreview | null;
-  /** Regular-season series with the lowest win rate (min 4 games). */
-  worstRecord: RivalryPreview | null;
+  /** All regular-season (or playoff-only) series vs other managers, most meetings first. */
+  series: ManagerRivalrySeries[];
+  /** Softest regular-season mark (highest win rate, min 4 games). */
+  softSpot: ManagerRivalrySeries | null;
+  /** Toughest regular-season mark (lowest win rate, min 4 games). */
+  nemesis: ManagerRivalrySeries | null;
 };
 
 export type ManagerProfileResponse = {

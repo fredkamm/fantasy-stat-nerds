@@ -1,162 +1,133 @@
 import { useState } from "react";
-import { Swords } from "lucide-react";
 import { Link } from "react-router";
-import type { ManagerH2hPreview } from "../../../shared/api/managerProfile";
-import type { RivalryPreview } from "../../../shared/api/overview";
+import type {
+  ManagerH2hPreview,
+  ManagerRivalrySeries,
+} from "../../../shared/api/managerProfile";
+import type { RivalryLabelDto } from "../../../shared/api/h2h";
+import { cn } from "../../lib/cn";
 import { countLabel } from "../../lib/format/count";
 import { managerLabel } from "../../lib/format/managerLabel";
 import { formatRecord } from "../../lib/format/record";
-import { cn } from "../../lib/cn";
+import { Badge, type BadgeTone } from "../ui/Badge";
+import { Card } from "../ui/Card";
 import { ChipToggleGroup } from "../ui/ChipToggleGroup";
-import { CollapsibleCard } from "../ui/CollapsibleCard";
 import { EmptyState } from "../ui/EmptyState";
 
-type RivalView = "mostPlayed" | "playoffOpponents";
-
-const VIEW_LABEL: Record<RivalView, string> = {
-  mostPlayed: "Most played",
-  playoffOpponents: "Playoff",
-};
+type RivalFilter = "all" | "playoff";
 
 export function ManagerRivalsCard({
   leagueId,
   managerId,
-  preview: groups,
-  open,
-  onToggle,
+  preview,
 }: {
   leagueId: string;
   managerId: string;
   preview: ManagerH2hPreview;
-  open: boolean;
-  onToggle: () => void;
 }) {
-  const [view, setView] = useState<RivalView>("mostPlayed");
-  const top = groups.mostPlayed[0];
-  const collapsedPreview = top
-    ? `vs ${managerLabel({ displayName: top.displayNameB, managerId: top.managerBId })} · ${countLabel(top.games, "game")} · ${formatSeries(top)}`
-    : "No series yet.";
-  const rows = groups[view];
-  const featured = rows[0] ?? null;
-  const rest = rows.slice(1);
-  const best = groups.bestRecord;
-  const worst =
-    groups.worstRecord && groups.worstRecord.managerBId !== best?.managerBId
-      ? groups.worstRecord
-      : null;
-  return (
-    <CollapsibleCard
-      id="rivals"
-      title="Rivals"
-      icon={Swords}
-      iconTone="warning"
-      open={open}
-      onToggle={onToggle}
-      preview={collapsedPreview}
-      subtitle={view === "playoffOpponents" ? "Playoff games" : "Regular-season H2H"}
-    >
-      <div className="space-y-4 pt-4">
-        {view !== "playoffOpponents" && (best || worst) ? (
-          <div className={cn("grid gap-2", best && worst ? "grid-cols-2" : "grid-cols-1")}>
-            {best ? (
-              <ExtremeTile
-                leagueId={leagueId}
-                managerId={managerId}
-                item={best}
-                kicker="Best"
-              />
-            ) : null}
-            {worst ? (
-              <ExtremeTile
-                leagueId={leagueId}
-                managerId={managerId}
-                item={worst}
-                kicker="Worst"
-              />
-            ) : null}
-          </div>
-        ) : null}
-        <ChipToggleGroup
-          label="Rival lists"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "mostPlayed", label: VIEW_LABEL.mostPlayed, count: groups.mostPlayed.length },
-            {
-              value: "playoffOpponents",
-              label: VIEW_LABEL.playoffOpponents,
-              count: groups.playoffOpponents.length,
-            },
-          ]}
-        />
+  const [filter, setFilter] = useState<RivalFilter>("all");
+  const rows = filterSeries(preview.series, filter);
+  const softSpot = preview.softSpot;
+  const nemesis = preview.nemesis;
 
-        {featured ? (
-          <>
-            <FeaturedSeries
+  return (
+    <div id="rivals-panel" className="space-y-3">
+      {softSpot || nemesis ? (
+        <div
+          className={cn(
+            "grid gap-2",
+            softSpot && nemesis ? "grid-cols-2" : "grid-cols-1",
+          )}
+        >
+          {nemesis ? (
+            <StoryTile
               leagueId={leagueId}
               managerId={managerId}
-              item={featured}
-              kicker={VIEW_LABEL[view]}
-              playoff={view === "playoffOpponents"}
+              item={nemesis}
+              kicker="Nemesis"
+              tone="danger"
             />
-            {rest.length > 0 ? (
-              <ul className="divide-y divide-(--border)">
-                {rest.map((item) => (
-                  <li key={`${item.managerBId}-${view}`}>
-                    <SeriesRow
-                      leagueId={leagueId}
-                      managerId={managerId}
-                      item={item}
-                      playoff={view === "playoffOpponents"}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </>
-        ) : (
-          <EmptyState
-            title="No series yet"
-            description={
-              view === "playoffOpponents"
-                ? "No playoff games against another manager in this league yet."
-                : "Need regular-season games against another manager in this league first."
-            }
-          />
-        )}
+          ) : null}
+          {softSpot ? (
+            <StoryTile
+              leagueId={leagueId}
+              managerId={managerId}
+              item={softSpot}
+              kicker="Soft spot"
+              tone="success"
+            />
+          ) : null}
+        </div>
+      ) : null}
 
-        <Link
-          to={`/leagues/${leagueId}/h2h?managerA=${encodeURIComponent(managerId)}`}
-          className="min-h-touch inline-flex items-center gap-1.5 text-sm font-semibold"
-        >
-          All series
-          <span aria-hidden>&rarr;</span>
-        </Link>
-      </div>
-    </CollapsibleCard>
+      <ChipToggleGroup
+        label="Rival filters"
+        variant="pills"
+        edgeFade
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: "all", label: "All series" },
+          { value: "playoff", label: "Playoff" },
+        ]}
+      />
+
+      {rows.length === 0 ? (
+        <EmptyState title="No series yet" description={emptyDescription(filter)} />
+      ) : (
+        <Card padded={false} className="overflow-hidden">
+          <ul className="divide-y divide-(--border)">
+            {rows.map((item) => (
+              <li key={item.managerBId}>
+                <SeriesRow
+                  leagueId={leagueId}
+                  managerId={managerId}
+                  item={item}
+                  mode={filter === "playoff" ? "playoff" : "regular"}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <Link
+        to={`/leagues/${leagueId}/h2h?managerA=${encodeURIComponent(managerId)}`}
+        className="min-h-touch inline-flex items-center gap-1.5 text-sm font-semibold"
+      >
+        Rivalry board
+        <span aria-hidden>&rarr;</span>
+      </Link>
+    </div>
   );
 }
 
-function ExtremeTile({
+function StoryTile({
   leagueId,
   managerId,
   item,
   kicker,
+  tone,
 }: {
   leagueId: string;
   managerId: string;
-  item: RivalryPreview;
+  item: ManagerRivalrySeries;
   kicker: string;
+  tone: "success" | "danger";
 }) {
-  const name = managerLabel({
-    displayName: item.displayNameB,
-    managerId: item.managerBId,
-  });
+  const name = opponentName(item);
+  const meta = [
+    shortRivalryLabel(item.rivalryLabel),
+    item.currentStreak ? `streak ${item.currentStreak}` : null,
+    item.playoffMeetings > 0 ? `${item.playoffMeetings} PO` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Link
       to={seriesHref(leagueId, managerId, item.managerBId)}
-      className="min-w-0 rounded-lg border border-(--border) bg-(--surface-elevated) p-3 transition hover:border-(--accent)"
+      className="min-w-0 rounded-lg border border-(--border) bg-(--surface) p-3 transition hover:border-(--accent)"
     >
       <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
         {kicker}
@@ -164,64 +135,13 @@ function ExtremeTile({
       <p className="mt-1.5 truncate font-medium text-(--text-primary)">{name}</p>
       <p
         className={cn(
-          "mt-1 font-stat text-sm font-semibold",
-          seriesRecordClass(item),
+          "mt-1 font-display text-2xl font-semibold tabular-nums leading-none",
+          tone === "success" ? "text-(--success)" : "text-(--danger)",
         )}
       >
         {formatSeries(item)}
       </p>
-      <p className="mt-0.5 text-xs text-(--text-secondary)">
-        {countLabel(item.games, "regular-season game")}
-      </p>
-    </Link>
-  );
-}
-
-function FeaturedSeries({
-  leagueId,
-  managerId,
-  item,
-  kicker,
-  playoff,
-}: {
-  leagueId: string;
-  managerId: string;
-  item: RivalryPreview;
-  kicker: string;
-  playoff: boolean;
-}) {
-  const name = managerLabel({
-    displayName: item.displayNameB,
-    managerId: item.managerBId,
-  });
-
-  return (
-    <Link
-      to={seriesHref(leagueId, managerId, item.managerBId)}
-      className="block rounded-lg border border-(--border) bg-(--surface-elevated) p-4 transition hover:border-(--accent) hover:shadow-glow"
-    >
-      <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-        {kicker}
-      </p>
-      <div className="mt-2 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-display truncate text-xl font-semibold text-(--text-primary)">{name}</p>
-          <p className="mt-1 text-xs text-(--text-secondary)">
-            {gamesCaption(item.games, playoff)}
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p
-            className={cn(
-              "font-display text-3xl font-semibold tabular-nums leading-none",
-              seriesRecordClass(item),
-            )}
-          >
-            {formatSeries(item)}
-          </p>
-        </div>
-      </div>
-      <SeriesBar item={item} />
+      {meta ? <p className="mt-1.5 truncate text-xs text-(--text-secondary)">{meta}</p> : null}
     </Link>
   );
 }
@@ -230,71 +150,146 @@ function SeriesRow({
   leagueId,
   managerId,
   item,
-  playoff,
+  mode,
 }: {
   leagueId: string;
   managerId: string;
-  item: RivalryPreview;
-  playoff: boolean;
+  item: ManagerRivalrySeries;
+  mode: "regular" | "playoff";
 }) {
-  const name = managerLabel({
-    displayName: item.displayNameB,
-    managerId: item.managerBId,
-  });
+  const name = opponentName(item);
+  const playoff = item.playoffRecord;
+  const playoffPct =
+    item.playoffMeetings > 0
+      ? (playoff.wins + 0.5 * (playoff.ties ?? 0)) / item.playoffMeetings
+      : null;
+
+  const meetingsLine =
+    mode === "playoff"
+      ? countLabel(item.playoffMeetings, "playoff game")
+      : [countLabel(item.games, "meeting"), item.currentStreak ? `streak ${item.currentStreak}` : null]
+          .filter(Boolean)
+          .join(" · ");
+
+  const record =
+    mode === "playoff"
+      ? formatRecord(playoff)
+      : formatSeries(item);
+
+  const recordClass =
+    mode === "playoff"
+      ? recordTone(playoff.wins, playoff.losses)
+      : seriesRecordClass(item);
+
+  const statsLine =
+    mode === "playoff"
+      ? formatWholePct(playoffPct)
+      : [
+          formatWholePct(item.winPercentageForA),
+          item.playoffMeetings > 0 ? `PO ${formatRecord(playoff)}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
+  const badge = rivalryBadge(item.rivalryLabel);
 
   return (
     <Link
       to={seriesHref(leagueId, managerId, item.managerBId)}
-      className="-mx-4 flex items-center justify-between gap-3 px-4 py-3 hover:bg-(--surface-elevated) sm:-mx-5 sm:px-5"
+      className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-(--surface-elevated) sm:px-5"
     >
       <div className="min-w-0">
         <p className="truncate font-medium text-(--text-primary)">{name}</p>
-        <p className="text-xs text-(--text-secondary)">{gamesCaption(item.games, playoff)}</p>
+        <p className="mt-0.5 text-xs text-(--text-secondary)">{meetingsLine}</p>
+        {badge ? (
+          <span className="mt-1.5 inline-flex">
+            <Badge tone={badge.tone}>{badge.label}</Badge>
+          </span>
+        ) : null}
       </div>
-      <p
-        className={cn(
-          "shrink-0 font-stat text-sm font-semibold",
-          seriesRecordClass(item),
-        )}
-      >
-        {formatSeries(item)}
-      </p>
+      <div className="shrink-0 text-right">
+        <p className={cn("font-stat text-base font-semibold", recordClass)}>{record}</p>
+        {statsLine ? (
+          <p className="mt-0.5 text-xs text-(--text-secondary)">{statsLine}</p>
+        ) : null}
+      </div>
     </Link>
   );
 }
 
-function SeriesBar({ item }: { item: RivalryPreview }) {
-  const decided = item.winsForA + item.winsForB;
-  const share = decided > 0 ? Math.round((item.winsForA / decided) * 100) : 50;
-
-  return (
-    <div
-      className="mt-3 h-1.5 overflow-hidden rounded-full bg-(--surface)"
-      aria-hidden
-    >
-      <div className="h-full rounded-full bg-(--accent)" style={{ width: `${share}%` }} />
-    </div>
-  );
+function filterSeries(series: ManagerRivalrySeries[], filter: RivalFilter): ManagerRivalrySeries[] {
+  if (filter === "playoff") {
+    return [...series]
+      .filter((row) => row.playoffMeetings > 0)
+      .sort(
+        (a, b) =>
+          b.playoffMeetings - a.playoffMeetings ||
+          b.playoffRecord.wins - a.playoffRecord.wins,
+      );
+  }
+  return series.filter((row) => row.membershipStatus === "current");
 }
 
-function gamesCaption(games: number, playoff: boolean): string {
-  return playoff
-    ? countLabel(games, "playoff game")
-    : countLabel(games, "regular-season game");
+function emptyDescription(filter: RivalFilter): string {
+  if (filter === "playoff") {
+    return "No playoff games against another manager in this league yet.";
+  }
+  return "No series against current leaguemates yet.";
 }
 
-function seriesRecordClass(item: RivalryPreview): string {
-  if (item.winsForA > item.winsForB) return "text-(--success)";
-  if (item.winsForA < item.winsForB) return "text-(--danger)";
-  return "text-(--text-primary)";
+function opponentName(item: ManagerRivalrySeries): string {
+  return managerLabel({
+    displayName: item.displayNameB,
+    username: item.usernameB,
+    managerId: item.managerBId,
+  });
 }
 
-function formatSeries(item: RivalryPreview): string {
+function formatSeries(item: ManagerRivalrySeries): string {
   return formatRecord({
     wins: item.winsForA,
     losses: item.winsForB,
     ties: item.ties,
   });
+}
+
+function seriesRecordClass(item: ManagerRivalrySeries): string {
+  return recordTone(item.winsForA, item.winsForB);
+}
+
+function recordTone(wins: number, losses: number): string {
+  if (wins > losses) return "text-(--success)";
+  if (wins < losses) return "text-(--danger)";
+  return "text-(--text-primary)";
+}
+
+function formatWholePct(value: number | null): string | null {
+  if (value == null) return null;
+  return `${Math.round(value * 100)}%`;
+}
+
+function shortRivalryLabel(label: RivalryLabelDto): string {
+  switch (label) {
+    case "Strong Rivalry":
+    case "Rivalry":
+      return "Rivalry";
+    case "Competitive Series":
+      return "Competitive";
+    case "One-Sided Series":
+      return "One-sided";
+    case "Insufficient History":
+      return "Thin";
+  }
+}
+
+function rivalryBadge(
+  label: RivalryLabelDto,
+): { label: string; tone: BadgeTone } | null {
+  if (label === "Insufficient History") return null;
+  const short = shortRivalryLabel(label);
+  if (short === "Rivalry") return { label: short, tone: "warning" };
+  if (short === "Competitive") return { label: short, tone: "accent" };
+  return { label: short, tone: "neutral" };
 }
 
 function seriesHref(leagueId: string, managerA: string, managerB: string): string {

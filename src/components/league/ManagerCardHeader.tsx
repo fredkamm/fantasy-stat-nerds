@@ -36,35 +36,35 @@ export function ManagerCardHeader({
 }) {
   const TitleTag = heading ? "h3" : "p";
   const tenure = formatManagerTenure(seasons, coOwnerSeasons);
-  const hasRank = rank != null;
   const hasAwards = Boolean(awards && awards.length > 0);
 
   return (
-    <div className={cn("grid items-center gap-x-3 gap-y-1", headerGrid(hasRank, hasAwards))}>
-      {hasRank ? (
-        <span
-          className={cn(
-            "[grid-area:rank] font-display flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold tabular-nums narrow:size-8 narrow:text-sm sm:size-9",
-            rank === 1
-              ? "bg-(--warning-soft) text-(--warning)"
-              : rank === 2
-                ? "bg-(--surface-elevated) text-(--text-primary)"
-                : "text-(--text-secondary)",
-          )}
-          aria-label={`Rank ${rank}`}
-        >
-          {rank}
-        </span>
-      ) : null}
-
+    <div className={cn("grid items-center gap-x-3 gap-y-1", headerGrid(hasAwards))}>
       <div className="[grid-area:identity] flex min-w-0 items-center gap-3">
-        <ManagerAvatar
-          url={avatarUrl}
-          displayName={displayName}
-          username={username}
-          size="sm"
-          className="transition group-hover:ring-(--accent)"
-        />
+        <div className="relative shrink-0">
+          <ManagerAvatar
+            url={avatarUrl}
+            displayName={displayName}
+            username={username}
+            size="sm"
+            className="transition group-hover:ring-(--accent)"
+          />
+          {rank != null ? (
+            <span
+              className={cn(
+                "font-display absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full",
+                "border border-(--border) text-[10px] font-semibold tabular-nums leading-none",
+                "ring-2 ring-(--surface)",
+                rank === 1
+                  ? "bg-(--warning) text-(--accent-contrast)"
+                  : "bg-(--surface-elevated) text-(--text-primary)",
+              )}
+              aria-label={`Rank ${rank}`}
+            >
+              {rank}
+            </span>
+          ) : null}
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <TitleTag className="font-display min-w-0 truncate text-base font-semibold text-(--text-primary)">
@@ -87,7 +87,7 @@ export function ManagerCardHeader({
         <ManagerAwardBadges
           awards={awards ?? []}
           size="sm"
-          className="[grid-area:awards] relative z-10 min-w-0 w-max max-w-full max-narrow:w-full"
+          className="[grid-area:awards] relative z-10 min-w-0 w-full"
         />
       ) : null}
 
@@ -110,15 +110,9 @@ function HeaderTrailing({ trailing }: { trailing?: ReactNode }) {
   );
 }
 
-function headerGrid(hasRank: boolean, hasAwards: boolean): string {
-  if (hasRank && hasAwards) {
-    return "grid-cols-[auto_minmax(0,1fr)_max-content_auto] [grid-template-areas:'rank_identity_awards_chevron'] max-narrow:grid-cols-[auto_minmax(0,1fr)_auto] max-narrow:[grid-template-areas:'rank_identity_chevron'_'awards_awards_awards']";
-  }
+function headerGrid(hasAwards: boolean): string {
   if (hasAwards) {
-    return "grid-cols-[minmax(0,1fr)_max-content_auto] [grid-template-areas:'identity_awards_chevron'] max-narrow:grid-cols-[minmax(0,1fr)_auto] max-narrow:[grid-template-areas:'identity_chevron'_'awards_awards']";
-  }
-  if (hasRank) {
-    return "grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:'rank_identity_chevron']";
+    return "grid-cols-[minmax(0,1fr)_auto] [grid-template-areas:'identity_chevron'_'awards_awards']";
   }
   return "grid-cols-[minmax(0,1fr)_auto] [grid-template-areas:'identity_chevron']";
 }

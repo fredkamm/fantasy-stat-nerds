@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useParams } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { PlayoffLeaderboardRow, SeasonsHubResponse } from "../../../shared/api/seasons";
+import { cn } from "../../lib/cn";
 import { MembershipSection } from "../../components/league/MembershipSection";
 import { PlayoffHistoryCard } from "../../components/league/PlayoffHistoryCard";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -17,6 +19,7 @@ export function PlayoffsPage() {
   const [data, setData] = useState<SeasonsHubResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showAlumni, setShowAlumni] = useState(false);
 
   const cards = useMemo(
     () => new Map((overview?.managers ?? []).map((manager) => [manager.managerId, manager])),
@@ -76,9 +79,14 @@ export function PlayoffsPage() {
         <>
           <WarningList warnings={data.warnings} />
           {grouped ? (
-            <div className="space-y-8">
+            <div className="space-y-6">
               <PlayoffList title="Current" entries={current} leagueId={leagueId} />
-              <PlayoffList title="Alumni" entries={alumni} leagueId={leagueId} />
+              <AlumniPlayoffList
+                entries={alumni}
+                leagueId={leagueId}
+                open={showAlumni}
+                onToggle={() => setShowAlumni((value) => !value)}
+              />
             </div>
           ) : (
             <PlayoffList entries={ungrouped} leagueId={leagueId} />
@@ -95,17 +103,19 @@ type RankedRow = {
   card: DirectoryManagerCard | undefined;
 };
 
-function PlayoffList({
-  title,
+function PlayoffRowList({
   entries,
   leagueId,
+  title,
 }: {
-  title?: string;
   entries: RankedRow[];
   leagueId: string;
+  title?: string;
 }) {
-  const list = (
-    <ul className="flex flex-col gap-2">
+  if (entries.length === 0) return null;
+
+  return (
+    <ul className="divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface) shadow-soft">
       {entries.map((entry) => (
         <li key={entry.row.manager.managerId ?? `${entry.rank ?? title ?? "row"}`}>
           <PlayoffHistoryCard
@@ -118,10 +128,57 @@ function PlayoffList({
       ))}
     </ul>
   );
+}
+
+function PlayoffList({
+  title,
+  entries,
+  leagueId,
+}: {
+  title?: string;
+  entries: RankedRow[];
+  leagueId: string;
+}) {
+  const list = <PlayoffRowList entries={entries} leagueId={leagueId} title={title} />;
   if (!title) return list;
   return (
     <MembershipSection title={title} count={entries.length}>
       {list}
     </MembershipSection>
+  );
+}
+
+function AlumniPlayoffList({
+  entries,
+  leagueId,
+  open,
+  onToggle,
+}: {
+  entries: RankedRow[];
+  leagueId: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  if (entries.length === 0) return null;
+
+  return (
+    <section className="space-y-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-semibold text-(--text-primary) transition hover:text-(--accent)"
+      >
+        <span>Alumni ({entries.length})</span>
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-4 shrink-0 text-(--text-secondary) transition-transform",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      {open ? <PlayoffRowList entries={entries} leagueId={leagueId} title="Alumni" /> : null}
+    </section>
   );
 }

@@ -3,10 +3,8 @@ import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { PlayoffLeaderboardRow } from "../../../shared/api/seasons";
 import { buildManagerAwards } from "../../../shared/domain/managerAwards";
 import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
-import { formatPct, formatRecord } from "../../lib/format/record";
+import { formatRecord } from "../../lib/format/record";
 import { Badge } from "../ui/Badge";
-import { Card } from "../ui/Card";
-import { interactiveCardClassName } from "../ui/interactiveCard";
 import { ManagerCardHeader } from "./ManagerCardHeader";
 import { ManagerStatRail } from "./ManagerStatRail";
 
@@ -29,12 +27,12 @@ export function PlayoffHistoryCard({
   const managerId = row.manager.managerId;
   const blank =
     row.playoffGames === 0 && row.championships === 0 && row.runnerUpFinishes === 0;
-  const winPct = !blank && row.sampleMet ? formatPct(row.playoffWinningPercentage) : "—";
+  const winPct = !blank && row.sampleMet ? formatWholePct(row.playoffWinningPercentage) : "—";
   const smallSample = !row.sampleMet && row.playoffGames > 0;
   const awards = awardsForPlayoffCard(row, card);
 
   return (
-    <Card as="article" padded={false} className={interactiveCardClassName}>
+    <article className="group relative min-w-0 px-3 py-2.5 transition hover:bg-(--surface-elevated) sm:px-4 sm:py-3">
       <ManagerCardHeader
         rank={rank}
         avatarUrl={card?.avatarUrl}
@@ -49,20 +47,14 @@ export function PlayoffHistoryCard({
         trailing={managerId ? undefined : null}
       />
 
-      {smallSample ? (
-        <div className="mt-2">
-          <Badge tone="neutral">Small sample</Badge>
-        </div>
-      ) : null}
-
       <ManagerStatRail
-        className="mt-3"
+        className="mt-2"
         items={[
           {
             label: "App%",
             value: blank
               ? "—"
-              : `${formatPct(row.playoffAppearancePercentage)} (${row.playoffAppearances})`,
+              : `${formatWholePct(row.playoffAppearancePercentage)} · ${row.playoffAppearances}`,
           },
           { label: "Games", value: blank ? "—" : row.playoffGames },
           {
@@ -73,15 +65,26 @@ export function PlayoffHistoryCard({
         ]}
       />
 
+      {smallSample ? (
+        <div className="mt-2">
+          <Badge tone="neutral">Small sample</Badge>
+        </div>
+      ) : null}
+
       {managerId ? (
         <Link
           to={`/leagues/${leagueId}/managers/${managerId}`}
-          className="absolute inset-0 z-0 rounded-lg"
+          className="absolute inset-0 z-0"
           aria-label={`Open ${title} profile`}
         />
       ) : null}
-    </Card>
+    </article>
   );
+}
+
+function formatWholePct(value: number | null): string {
+  if (value == null) return "—";
+  return `${Math.round(value * 100)}%`;
 }
 
 function awardsForPlayoffCard(

@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -110,7 +111,8 @@ function HubWrapper({ children }: { children: ReactNode }) {
 }
 
 describe("DraftPage", () => {
-  it("renders current and alumni draft cards", async () => {
+  it("renders current loyalty lists and hides alumni until expanded", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -126,22 +128,24 @@ describe("DraftPage", () => {
     );
 
     expect(await screen.findByRole("link", { name: "Open Mike profile" })).toBeTruthy();
-    expect(screen.getByText("Current (1)")).toBeTruthy();
-    expect(screen.getByText("Alumni (1)")).toBeTruthy();
+    const alumniToggle = screen.getByRole("button", { name: "Alumni (1)" });
+    expect(alumniToggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Top repeat")).toBeTruthy();
+    expect(screen.getByText("×1")).toBeTruthy();
     expect(screen.getByText("Patrick Mahomes")).toBeTruthy();
     expect(screen.getByText("Justin Jefferson")).toBeTruthy();
     expect(screen.getByText("QB · 2024")).toBeTruthy();
     expect(screen.getByText("WR · 2024")).toBeTruthy();
-    expect(screen.getAllByText("Most drafted").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Seasons")).toBeNull();
+    expect(screen.queryByText("Most drafted")).toBeNull();
+    expect(screen.queryByText("Tony")).toBeNull();
+
+    await user.click(alumniToggle);
+    expect(alumniToggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Tony")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Show alumni" })).toBeNull();
-    expect(screen.queryByText("Draft history")).toBeNull();
-    expect(screen.queryByText("Future pick lineage")).toBeNull();
-    expect(screen.queryByText("Coming soon.")).toBeNull();
+    expect(screen.getByText("No repeat draft history yet.")).toBeTruthy();
   });
 
-  it("shows only future pick lineage for dynasty leagues", async () => {
+  it("keeps loyalty lists on dynasty and still shows future pick lineage", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -159,14 +163,14 @@ describe("DraftPage", () => {
       </HubWrapper>,
     );
 
-    expect(await screen.findByText("Future pick lineage")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Open Mike profile" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Alumni (1)" })).toBeTruthy();
+    expect(screen.getByText("Future pick lineage")).toBeTruthy();
     expect(screen.getByText("Coming soon.")).toBeTruthy();
-    expect(screen.queryByText("Current (1)")).toBeNull();
-    expect(screen.queryByText("Alumni (1)")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Open Mike profile" })).toBeNull();
   });
 
   it("hides alumni who were only co-owners", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -199,7 +203,7 @@ describe("DraftPage", () => {
       </HubWrapper>,
     );
 
-    expect(await screen.findByText("Alumni (1)")).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: "Alumni (1)" }));
     expect(screen.getByText("Tony")).toBeTruthy();
     expect(screen.queryByText("Matt")).toBeNull();
     expect(screen.queryByRole("link", { name: "Open Matt profile" })).toBeNull();
@@ -239,9 +243,8 @@ describe("DraftPage", () => {
       </HubWrapper>,
     );
 
-    expect(await screen.findByText("Current (2)")).toBeTruthy();
-    const current = screen.getByText("Current (2)").closest("section");
-    const links = current!.querySelectorAll("a[aria-label^='Open ']");
-    expect(links[0]?.getAttribute("aria-label")).toBe("Open Mike profile");
+    expect(await screen.findByRole("link", { name: "Open Mike profile" })).toBeTruthy();
+    const links = screen.getAllByRole("link", { name: /Open .+ profile/ });
+    expect(links[0]).toHaveAttribute("aria-label", "Open Mike profile");
   });
 });
