@@ -2,7 +2,7 @@ import { Badge } from "../ui/Badge";
 import { Breadcrumb } from "./Breadcrumb";
 import { focusUserLeaguesPath } from "../../lib/discovery/focusUser";
 import { countLabel } from "../../lib/format/count";
-import { leagueTypeTone, type LeagueTypeLabel } from "../../lib/format/leagueType";
+import type { LeagueTypeLabel } from "../../lib/format/leagueType";
 import { formatSeasonSpan } from "../../lib/format/seasons";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
@@ -40,14 +40,16 @@ export function LeagueHeader({ name, season, leagueType }: LeagueHeaderProps) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {leagueType ? (
-          <Badge tone={leagueTypeTone(leagueType)}>{leagueType}</Badge>
+          <span className="rounded-md border border-(--accent)/50 px-2.5 py-1 text-xs font-medium text-(--accent)">
+            {leagueType}
+          </span>
         ) : (
           <Badge>Format unknown</Badge>
         )}
         {overview ? (
           <Badge>{countLabel(overview.membershipCounts.current, "team")}</Badge>
         ) : null}
-        <Badge tone="accent">{seasonLabel}</Badge>
+        <Badge>{seasonLabel}</Badge>
       </div>
     </div>
   );

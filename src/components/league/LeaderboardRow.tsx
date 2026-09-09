@@ -12,6 +12,7 @@ export function LeaderboardRow({
   valueClass,
   valueLabel,
   detail,
+  dense = false,
 }: {
   rank: number;
   leagueId: string;
@@ -23,9 +24,10 @@ export function LeaderboardRow({
   valueClass: string;
   valueLabel?: string;
   detail?: string;
+  dense?: boolean;
 }) {
   return (
-    <li className="flex items-start gap-3 py-3">
+    <li className={cn("flex items-start gap-3", dense ? "py-2" : "py-3")}>
       <span className="w-5 shrink-0 pt-0.5 text-right font-stat text-xs text-(--text-secondary)">
         {rank}
       </span>
@@ -38,13 +40,21 @@ export function LeaderboardRow({
             username={username}
           />
         </p>
-        {detail ? <p className="mt-0.5 text-xs text-(--text-secondary)">{detail}</p> : null}
+        {detail && !dense ? (
+          <p className="mt-0.5 text-xs text-(--text-secondary)">{detail}</p>
+        ) : null}
       </div>
       <div className="shrink-0 pt-0.5 text-right">
-        <p className={cn("font-display text-xl font-semibold tabular-nums leading-none", valueClass)}>
+        <p
+          className={cn(
+            "font-display font-semibold tabular-nums leading-none",
+            dense ? "text-base" : "text-xl",
+            valueClass,
+          )}
+        >
           {display ?? value}
         </p>
-        {valueLabel ? (
+        {valueLabel && !dense ? (
           <p className="mt-1 text-xs text-(--text-secondary)">{valueLabel}</p>
         ) : null}
       </div>

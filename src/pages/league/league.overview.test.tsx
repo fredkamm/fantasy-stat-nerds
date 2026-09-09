@@ -250,23 +250,26 @@ describe("league overview / members UI", () => {
     expect(screen.getAllByText("Second place").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Mike").length).toBeGreaterThan(0);
     expect(screen.getByText("1 title")).toBeInTheDocument();
-    expect(screen.getByText(/1 second · 0 titles/)).toBeInTheDocument();
-    expect(screen.getByText("Wins")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /H2H wins/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Median wins/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Scoring")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Highest scores/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Avg points per season/ })).toBeInTheDocument();
-    expect(screen.getByText("Playoffs")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Playoff wins/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Playoff losses/ })).toBeInTheDocument();
+    expect(screen.getByText("1 second")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Leaderboards" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Titles" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByRole("button", { name: /Championships/ })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
+    expect(screen.getByRole("button", { name: /Second place/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "Wins" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Scoring" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Playoffs" })).toBeInTheDocument();
   });
 
-  it("opens one overview board at a time", async () => {
+  it("opens one leaderboard dropdown at a time within a category", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
@@ -283,19 +286,29 @@ describe("league overview / members UI", () => {
       "true",
     );
 
-    await user.click(screen.getByRole("button", { name: /H2H wins/ }));
-
-    expect(screen.getByRole("button", { name: /Championships/ })).toHaveAttribute(
-      "aria-expanded",
-      "false",
+    await user.click(screen.getByRole("button", { name: "Wins" }));
+    expect(screen.getByRole("button", { name: "Wins" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
     expect(screen.getByRole("button", { name: /H2H wins/ })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
+
+    await user.click(screen.getByRole("button", { name: "Titles" }));
+    const championships = screen.getByRole("button", { name: /Championships/ });
+    const secondPlace = screen.getByRole("button", { name: /Second place/ });
+    expect(championships).toHaveAttribute("aria-expanded", "true");
+    expect(secondPlace).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(secondPlace);
+    expect(championships).toHaveAttribute("aria-expanded", "false");
+    expect(secondPlace).toHaveAttribute("aria-expanded", "true");
   });
 
   it("shows median wins only when the league has used a median", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -323,7 +336,8 @@ describe("league overview / members UI", () => {
 
     renderWithSummary(<LeagueOverviewPage />, "/leagues/100");
 
-    expect(await screen.findByRole("button", { name: /Median wins/ })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Wins" }));
+    expect(screen.getByRole("button", { name: /Median wins/ })).toBeInTheDocument();
     expect(screen.getByText(/Mike · 4-2/)).toBeInTheDocument();
   });
 

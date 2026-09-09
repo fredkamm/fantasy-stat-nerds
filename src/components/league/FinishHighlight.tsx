@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ChampionPreview } from "../../../shared/api/overview";
+import { cn } from "../../lib/cn";
 import { Card } from "../ui/Card";
 import { IconWell, type IconTone } from "../ui/IconWell";
 import { ManagerName } from "./ManagerName";
@@ -13,15 +14,18 @@ export function FinishHighlight({
   empty,
   detail,
   showSeason = true,
+  nameClassName,
 }: {
   label: string;
-  icon: LucideIcon;
-  iconTone: IconTone;
+  icon?: LucideIcon;
+  iconTone?: IconTone;
   finish: ChampionPreview | null;
   leagueId: string;
   empty: string;
   detail?: string;
   showSeason?: boolean;
+  /** Override manager name color (e.g. gold for champion). */
+  nameClassName?: string;
 }) {
   const subtitle = [
     showSeason ? (finish?.season ?? "Unknown season") : null,
@@ -32,15 +36,20 @@ export function FinishHighlight({
 
   return (
     <Card padded={false} className="p-3 sm:p-4">
-      <div className="flex items-center gap-3">
-        <IconWell icon={icon} tone={iconTone} />
+      <div className={cn("flex items-center gap-3", !icon && "block space-y-1")}>
+        {icon && iconTone ? <IconWell icon={icon} tone={iconTone} /> : null}
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold tracking-[0.14em] text-(--text-secondary) uppercase">
             {label}
           </p>
           {finish?.managerId ? (
             <>
-              <p className="font-display truncate text-lg font-semibold tracking-tight text-(--text-primary)">
+              <p
+                className={cn(
+                  "font-display truncate text-lg font-semibold tracking-tight",
+                  nameClassName ?? "text-(--text-primary)",
+                )}
+              >
                 <ManagerName
                   leagueId={leagueId}
                   managerId={finish.managerId}

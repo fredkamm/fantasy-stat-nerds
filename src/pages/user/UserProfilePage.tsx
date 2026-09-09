@@ -278,13 +278,13 @@ function UserProfileLoaded({ userId }: { userId: string }) {
             <img
               src={shell.user.avatarUrl}
               alt=""
-              className="row-span-2 size-16 shrink-0 self-center rounded-full object-cover sm:size-20"
+              className="row-span-2 size-16 shrink-0 self-center rounded-lg border border-(--border) object-cover sm:size-20"
               width={80}
               height={80}
             />
           ) : (
             <div
-              className="font-display row-span-2 flex size-16 shrink-0 items-center justify-center self-center rounded-full bg-(--surface) text-xl font-semibold text-(--accent) ring-1 ring-(--border) sm:size-20 sm:text-2xl"
+              className="font-display row-span-2 flex size-16 shrink-0 items-center justify-center self-center rounded-lg border border-(--border) bg-(--surface) text-xl font-semibold text-(--accent) sm:size-20 sm:text-2xl"
               aria-hidden
             >
               {initials(shell.user.displayName, shell.user.username)}

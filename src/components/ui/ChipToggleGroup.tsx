@@ -12,8 +12,8 @@ type ChipToggleGroupProps<T extends string> = {
   value: T;
   onChange: (value: NoInfer<T>) => void;
   options: ChipOption<NoInfer<T>>[];
-  /** `segmented` = track control; `pills` = separate outline chips. */
-  variant?: "segmented" | "pills";
+  /** `segmented` = track control; `pills` = outline chips; `chips` = filled-active chips. */
+  variant?: "segmented" | "pills" | "chips";
 };
 
 export function ChipToggleGroup<T extends string>({
@@ -23,7 +23,8 @@ export function ChipToggleGroup<T extends string>({
   options,
   variant = "segmented",
 }: ChipToggleGroupProps<T>) {
-  if (variant === "pills") {
+  if (variant === "pills" || variant === "chips") {
+    const filled = variant === "chips";
     return (
       <div className="min-w-0 w-full max-w-full overflow-x-auto scrollbar-none">
         <div role="group" aria-label={label} className="flex w-max min-w-full gap-2">
@@ -37,7 +38,9 @@ export function ChipToggleGroup<T extends string>({
                 className={cn(
                   "min-h-touch inline-flex min-w-max items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-sm font-medium transition",
                   selected
-                    ? "border-(--accent) text-(--accent)"
+                    ? filled
+                      ? "border-transparent bg-(--accent) text-(--accent-contrast)"
+                      : "border-(--accent) text-(--accent)"
                     : "border-(--border) text-(--text-secondary) hover:border-(--text-secondary) hover:text-(--text-primary)",
                 )}
                 onClick={() => onChange(option.value)}
