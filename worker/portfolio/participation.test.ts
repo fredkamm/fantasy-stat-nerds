@@ -24,7 +24,9 @@ function roster(
   };
 }
 
-function card(overrides: Partial<DiscoveryLeagueCard> & Pick<DiscoveryLeagueCard, "leagueSeasonId">): DiscoveryLeagueCard {
+function card(
+  overrides: Partial<DiscoveryLeagueCard> & Pick<DiscoveryLeagueCard, "leagueSeasonId">,
+): DiscoveryLeagueCard {
   return {
     name: "League",
     season: "2026",
@@ -108,9 +110,11 @@ describe("enrichLeaguesWithParticipation", () => {
         roster_positions: null,
         metadata: null,
       }),
-      getLeagueRosters: vi.fn().mockResolvedValue([
-        roster({ roster_id: 1, owner_id: "user-1", players: ["4046"] }),
-      ]),
+      getLeagueRosters: vi
+        .fn()
+        .mockResolvedValue([
+          roster({ roster_id: 1, owner_id: "user-1", players: ["4046"] }),
+        ]),
     });
 
     const leagues = await enrichLeaguesWithParticipation(
@@ -153,9 +157,11 @@ describe("enrichLeaguesWithParticipation", () => {
         roster_positions: null,
         metadata: null,
       }),
-      getLeagueRosters: vi.fn().mockResolvedValue([
-        roster({ roster_id: 1, owner_id: "someone-else", players: ["4046"] }),
-      ]),
+      getLeagueRosters: vi
+        .fn()
+        .mockResolvedValue([
+          roster({ roster_id: 1, owner_id: "someone-else", players: ["4046"] }),
+        ]),
     });
 
     const leagues = await enrichLeaguesWithParticipation(
@@ -179,9 +185,9 @@ describe("enrichLeaguesWithParticipation", () => {
       { leagueSeasonId: tipId, season: "2025" },
     );
     const client = createClient({
-      getWinnersBracket: vi.fn().mockResolvedValue([
-        { r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
-      ]),
+      getWinnersBracket: vi
+        .fn()
+        .mockResolvedValue([{ r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 }]),
     });
     const leagues = await enrichLeaguesWithParticipation(
       client,
@@ -201,9 +207,9 @@ describe("enrichLeaguesWithParticipation", () => {
       { leagueSeasonId: tipId, season: "2025" },
     );
     const client = createClient({
-      getWinnersBracket: vi.fn().mockResolvedValue([
-        { r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
-      ]),
+      getWinnersBracket: vi
+        .fn()
+        .mockResolvedValue([{ r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 }]),
     });
     const leagues = await enrichLeaguesWithParticipation(
       client,

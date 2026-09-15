@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useParams } from "react-router";
-import type { DraftsHubResponse, ManagerDraftHistoryDto } from "../../../shared/api/draft";
+import type {
+  DraftsHubResponse,
+  ManagerDraftHistoryDto,
+} from "../../../shared/api/draft";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import { includeInMemberDirectory } from "../../../shared/domain/membership";
 import { FuturePickLineageSection } from "../../components/league/FuturePickLineageSection";
@@ -24,7 +27,8 @@ export function DraftPage() {
   const [loading, setLoading] = useState(true);
 
   const cards = useMemo(
-    () => new Map((overview?.managers ?? []).map((manager) => [manager.managerId, manager])),
+    () =>
+      new Map((overview?.managers ?? []).map((manager) => [manager.managerId, manager])),
     [overview],
   );
 

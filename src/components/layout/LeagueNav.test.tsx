@@ -4,8 +4,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { LeagueNav } from "./LeagueNav";
 
-const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
-const originalScrollWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth");
+const originalClientWidth = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "clientWidth",
+);
+const originalScrollWidth = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "scrollWidth",
+);
 
 afterEach(() => {
   cleanup();
@@ -27,7 +33,9 @@ describe("LeagueNav", () => {
     mockOverflow(false);
     renderNav();
 
-    expect(screen.getByRole("navigation", { name: "League sections" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "League sections" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
       "href",
       "/leagues/100",

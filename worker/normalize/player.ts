@@ -12,7 +12,9 @@ export function normalizePlayer(
   fallbackId?: string,
   options?: { includeRaw?: boolean },
 ): Player {
-  const playerId = (optionalString(dto.player_id) ?? optionalString(fallbackId) ?? "") as PlayerId;
+  const playerId = (optionalString(dto.player_id) ??
+    optionalString(fallbackId) ??
+    "") as PlayerId;
   return {
     playerId,
     firstName: optionalString(dto.first_name),

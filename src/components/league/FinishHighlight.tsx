@@ -27,10 +27,7 @@ export function FinishHighlight({
   /** Override manager name color (e.g. gold for champion). */
   nameClassName?: string;
 }) {
-  const subtitle = [
-    showSeason ? (finish?.season ?? "Unknown season") : null,
-    detail,
-  ]
+  const subtitle = [showSeason ? (finish?.season ?? "Unknown season") : null, detail]
     .filter((part): part is string => Boolean(part))
     .join(" · ");
 

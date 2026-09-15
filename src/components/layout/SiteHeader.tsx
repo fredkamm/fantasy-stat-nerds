@@ -15,7 +15,7 @@ export function SiteHeader({ variant = "default" }: SiteHeaderProps) {
           "border-b border-(--border) bg-(--surface)/90 backdrop-blur",
       )}
     >
-      <div className="min-h-touch max-w-content mx-auto flex items-center justify-between gap-4 py-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+      <div className="min-h-touch max-w-content mx-auto flex items-center justify-between gap-4 py-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
         <Link
           to="/"
           className="font-display text-base font-semibold tracking-tight text-(--text-primary) sm:text-lg"

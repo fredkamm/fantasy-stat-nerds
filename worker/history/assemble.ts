@@ -92,7 +92,10 @@ export async function assembleLeagueHistory(
     },
   );
 
-  for (const [index, { league, isTip, isCurrentSeason, loaded }] of seasonLoads.entries()) {
+  for (const [
+    index,
+    { league, isTip, isCurrentSeason, loaded },
+  ] of seasonLoads.entries()) {
     if (loaded.warnings.length > 0) {
       warnings.push(...loaded.warnings);
       partialData = true;

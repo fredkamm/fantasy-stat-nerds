@@ -52,9 +52,7 @@ export type ManagerStatSheet = {
   playoffAppearances: number;
 };
 
-export function leagueMedianEnabled(
-  flags: ReadonlyMap<string, boolean>,
-): boolean {
+export function leagueMedianEnabled(flags: ReadonlyMap<string, boolean>): boolean {
   return [...flags.values()].some(Boolean);
 }
 
@@ -69,10 +67,7 @@ export function computeLeagueManagerSheets(
   const pointsBySeason = new Map<string, Map<string, number>>();
   const sheets = new Map<string, ManagerStatSheet>();
   for (const manager of input.managers) {
-    sheets.set(
-      manager.managerId,
-      buildSheet(input, manager, median, pointsBySeason),
-    );
+    sheets.set(manager.managerId, buildSheet(input, manager, median, pointsBySeason));
   }
   applyScoringTitles(sheets, input.leagueSeasons, pointsBySeason);
   return sheets;
@@ -121,7 +116,12 @@ function buildSheet(
       role: snapshot?.role,
     });
     if (participated) {
-      addSeasonPoints(pointsBySeason, season.leagueSeasonId, manager.managerId, stats.pointsFor);
+      addSeasonPoints(
+        pointsBySeason,
+        season.leagueSeasonId,
+        manager.managerId,
+        stats.pointsFor,
+      );
     }
     if (stats.playoffAppearance) playoffAppearances += 1;
     if (stats.championship) {

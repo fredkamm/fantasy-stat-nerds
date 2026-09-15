@@ -12,10 +12,17 @@ import {
   type RemainingGameInput,
 } from "../analytics/playoffImplications";
 import { computeManagerSeasonStats } from "../analytics/season";
-import { nflRegularSeasonUnderway, resolveRemainingRegularWeeks } from "../history/weekBounds";
+import {
+  nflRegularSeasonUnderway,
+  resolveRemainingRegularWeeks,
+} from "../history/weekBounds";
 import { RequestMemo } from "../history/memo";
 import { createMemoizedSleeper } from "../history/memoizedClient";
-import { normalizeLeague, normalizeMatchupEntries, pairNormalizedMatchups } from "../normalize";
+import {
+  normalizeLeague,
+  normalizeMatchupEntries,
+  pairNormalizedMatchups,
+} from "../normalize";
 import type { SleeperClient } from "../sleeper/client";
 import { mapWithConcurrency } from "../sleeper/concurrency";
 import {
@@ -36,8 +43,9 @@ function franchiseFor(
   if (bySlot) return bySlot.franchiseId;
   if (!managerId) return null;
   return (
-    membership.managers.find((m) => m.managerId === managerId)?.seasons.find((s) => s.franchiseId)
-      ?.franchiseId ?? null
+    membership.managers
+      .find((m) => m.managerId === managerId)
+      ?.seasons.find((s) => s.franchiseId)?.franchiseId ?? null
   );
 }
 
@@ -100,15 +108,19 @@ async function loadFutureRegularMatchups(
   if (weeks.length === 0) return [];
   const memo = new RequestMemo();
   const sleeper = createMemoizedSleeper(client, memo);
-  const entries = await mapWithConcurrency(weeks, DEFAULT_WEEK_CONCURRENCY, async (week) => {
-    const dtos = await sleeper.getLeagueMatchups(leagueSeasonId, week);
-    return normalizeMatchupEntries(dtos, {
-      leagueSeasonId,
-      season: seasonLabel,
-      week,
-      ownersByRoster,
-    });
-  });
+  const entries = await mapWithConcurrency(
+    weeks,
+    DEFAULT_WEEK_CONCURRENCY,
+    async (week) => {
+      const dtos = await sleeper.getLeagueMatchups(leagueSeasonId, week);
+      return normalizeMatchupEntries(dtos, {
+        leagueSeasonId,
+        season: seasonLabel,
+        week,
+        ownersByRoster,
+      });
+    },
+  );
   const paired: NormalizedMatchup[] = [];
   for (const weekEntries of entries) {
     paired.push(
@@ -134,7 +146,8 @@ export async function buildPlayoffImplications(
   if (!season.isCurrentSeason) {
     return emptyResponse(ctx, season, {
       support: "unsupported",
-      unsupportedReason: "Playoff implications are only calculated for the current NFL season.",
+      unsupportedReason:
+        "Playoff implications are only calculated for the current NFL season.",
     });
   }
 
@@ -174,7 +187,8 @@ export async function buildPlayoffImplications(
   ) {
     return emptyResponse(ctx, season, {
       support: "unsupported",
-      unsupportedReason: "Regular season is complete or playoffs have started for this league.",
+      unsupportedReason:
+        "Regular season is complete or playoffs have started for this league.",
       currentWeek,
       playoffWeekStart: support.playoffWeekStart,
       playoffSlots: support.playoffSlots,
@@ -189,9 +203,7 @@ export async function buildPlayoffImplications(
     (m) => m.stage === "regular" && m.countsAsGame,
   );
   const completedWeek =
-    regularCompleted.length > 0
-      ? Math.max(...regularCompleted.map((m) => m.week))
-      : null;
+    regularCompleted.length > 0 ? Math.max(...regularCompleted.map((m) => m.week)) : null;
 
   const ownersByRoster = new Map<number, string | null>();
   for (const roster of ctx.rostersBySeason.get(season.leagueSeasonId) ?? []) {
@@ -267,7 +279,8 @@ export async function buildPlayoffImplications(
         (m) =>
           m.countsAsGame &&
           m.stage === "regular" &&
-          (m.home?.rosterSlotId === rosterSlotId || m.away?.rosterSlotId === rosterSlotId),
+          (m.home?.rosterSlotId === rosterSlotId ||
+            m.away?.rosterSlotId === rosterSlotId),
       );
       if (!hasGames) continue;
     }

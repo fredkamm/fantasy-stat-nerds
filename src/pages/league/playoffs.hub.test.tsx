@@ -7,7 +7,10 @@ import { PlayoffsPage } from "./PlayoffsPage";
 import { LeagueOverviewContext } from "../../lib/league/leagueOverviewContextObject";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
 import type { LeagueSummaryResponse } from "../../../shared/api/discovery";
-import type { DirectoryManagerCard, LeagueOverviewResponse } from "../../../shared/api/overview";
+import type {
+  DirectoryManagerCard,
+  LeagueOverviewResponse,
+} from "../../../shared/api/overview";
 
 afterEach(() => {
   cleanup();
@@ -150,12 +153,21 @@ describe("PlayoffsPage", () => {
         ok: true,
         json: async () => ({
           ...hubPayload,
-          playoffLeaderboard: [hubPayload.playoffLeaderboard[1], hubPayload.playoffLeaderboard[0]],
+          playoffLeaderboard: [
+            hubPayload.playoffLeaderboard[1],
+            hubPayload.playoffLeaderboard[0],
+          ],
         }),
       }),
     );
 
-    const directory = (overrides: Partial<DirectoryManagerCard> & Pick<DirectoryManagerCard, "managerId" | "displayName" | "username" | "membershipStatus">): DirectoryManagerCard => ({
+    const directory = (
+      overrides: Partial<DirectoryManagerCard> &
+        Pick<
+          DirectoryManagerCard,
+          "managerId" | "displayName" | "username" | "membershipStatus"
+        >,
+    ): DirectoryManagerCard => ({
       avatarUrl: null,
       teamName: null,
       seasons: ["2024"],

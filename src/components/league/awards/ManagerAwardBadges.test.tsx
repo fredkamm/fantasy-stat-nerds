@@ -18,7 +18,11 @@ describe("ManagerAwardBadges", () => {
         size="sm"
         awards={[
           { kind: "champion", count: 2, seasons: ["2024", "2022"] },
-          { kind: "runnerUp", count: 5, seasons: ["2019", "2020", "2021", "2023", "2025"] },
+          {
+            kind: "runnerUp",
+            count: 5,
+            seasons: ["2019", "2020", "2021", "2023", "2025"],
+          },
           { kind: "scoringTitle", count: 1, seasons: ["2024"] },
         ]}
       />,

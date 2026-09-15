@@ -1,9 +1,6 @@
 import type { PublicApiError } from "../../shared/api/discovery";
 import { SleeperClient, toPublicSleeperError } from "../sleeper";
-import {
-  buildManagerProfile,
-  ManagerNotInLeagueError,
-} from "../league/managerProfile";
+import { buildManagerProfile, ManagerNotInLeagueError } from "../league/managerProfile";
 import { withJsonCache } from "../http/cachedJson";
 
 function json(data: unknown, status = 200, cacheable = false): Response {

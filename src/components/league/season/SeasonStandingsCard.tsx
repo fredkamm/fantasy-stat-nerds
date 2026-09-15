@@ -42,7 +42,10 @@ export function SeasonStandingsCard({
     >
       {rows.length === 0 ? (
         <div className="pt-4">
-          <EmptyState title="No standings" description="No scored regular-season games yet." />
+          <EmptyState
+            title="No standings"
+            description="No scored regular-season games yet."
+          />
         </div>
       ) : (
         <>
@@ -153,8 +156,16 @@ function StandingCard({
       </div>
       {medianOn ? (
         <>
-          <LabeledStat label="Overall" value={formatRecord(row.overallRecord)} className="[grid-area:overall]" />
-          <LabeledStat label="H2H" value={formatRecord(row.regularSeason)} className="[grid-area:h2h]" />
+          <LabeledStat
+            label="Overall"
+            value={formatRecord(row.overallRecord)}
+            className="[grid-area:overall]"
+          />
+          <LabeledStat
+            label="H2H"
+            value={formatRecord(row.regularSeason)}
+            className="[grid-area:h2h]"
+          />
           <LabeledStat
             label="Median"
             value={formatRecord(row.medianRecord ?? { wins: 0, losses: 0, ties: 0 })}
@@ -163,9 +174,21 @@ function StandingCard({
         </>
       ) : (
         <>
-          <LabeledStat label="H2H" value={formatRecord(row.regularSeason)} className="[grid-area:h2h]" />
-          <LabeledStat label="PF" value={row.pointsFor.toFixed(1)} className="[grid-area:pf]" />
-          <LabeledStat label="PA" value={row.pointsAgainst.toFixed(1)} className="[grid-area:pa]" />
+          <LabeledStat
+            label="H2H"
+            value={formatRecord(row.regularSeason)}
+            className="[grid-area:h2h]"
+          />
+          <LabeledStat
+            label="PF"
+            value={row.pointsFor.toFixed(1)}
+            className="[grid-area:pf]"
+          />
+          <LabeledStat
+            label="PA"
+            value={row.pointsAgainst.toFixed(1)}
+            className="[grid-area:pa]"
+          />
         </>
       )}
       <div className="justify-self-end [grid-area:finish]">
@@ -196,26 +219,26 @@ function StandingTableRow({
       <th className="py-3 pr-3 align-middle font-normal" scope="row">
         <ManagerCell leagueId={leagueId} row={row} subtitle={subtitle} />
       </th>
-      <td className="py-3 pr-3 align-middle font-stat text-base font-semibold text-(--text-primary)">
+      <td className="font-stat py-3 pr-3 align-middle text-base font-semibold text-(--text-primary)">
         {formatRecord(medianOn ? row.overallRecord : row.regularSeason)}
       </td>
       {medianOn ? (
         <>
-          <td className="py-3 pr-3 align-middle font-stat text-sm text-(--text-secondary)">
+          <td className="font-stat py-3 pr-3 align-middle text-sm text-(--text-secondary)">
             {formatRecord(row.regularSeason)}
           </td>
-          <td className="py-3 pr-3 align-middle font-stat text-sm text-(--text-secondary)">
+          <td className="font-stat py-3 pr-3 align-middle text-sm text-(--text-secondary)">
             {formatRecord(row.medianRecord ?? { wins: 0, losses: 0, ties: 0 })}
           </td>
         </>
       ) : null}
-      <td className="py-3 pr-3 align-middle font-stat text-sm text-(--text-secondary)">
+      <td className="font-stat py-3 pr-3 align-middle text-sm text-(--text-secondary)">
         {row.pointsFor.toFixed(1)}
       </td>
-      <td className="py-3 pr-3 align-middle font-stat text-sm text-(--text-secondary)">
+      <td className="font-stat py-3 pr-3 align-middle text-sm text-(--text-secondary)">
         {row.pointsAgainst.toFixed(1)}
       </td>
-      <td className="py-3 align-middle text-right">
+      <td className="py-3 text-right align-middle">
         <Badge tone={seasonFinishTone(finish)}>{seasonFinishLabel(finish)}</Badge>
       </td>
     </tr>
@@ -245,7 +268,9 @@ function ManagerCell({
           managerTitle(row.manager)
         )}
       </p>
-      {subtitle ? <p className="truncate text-xs text-(--text-secondary)">{subtitle}</p> : null}
+      {subtitle ? (
+        <p className="truncate text-xs text-(--text-secondary)">{subtitle}</p>
+      ) : null}
     </>
   );
 }

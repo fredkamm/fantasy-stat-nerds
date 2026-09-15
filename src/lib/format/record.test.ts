@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatPct, formatRecord, formatRecordSplit, formatSigned, recordGames } from "./record";
+import {
+  formatPct,
+  formatRecord,
+  formatRecordSplit,
+  formatSigned,
+  recordGames,
+} from "./record";
 
 describe("formatRecord", () => {
   it("renders a dash when no games have been played", () => {

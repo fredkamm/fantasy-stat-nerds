@@ -1,4 +1,7 @@
-import type { DataAvailability, DataUnavailableReason } from "../../shared/domain/availability";
+import type {
+  DataAvailability,
+  DataUnavailableReason,
+} from "../../shared/domain/availability";
 import { available, partial, unavailable } from "../../shared/domain/availability";
 
 export function mergeAvailability(...items: DataAvailability[]): DataAvailability {

@@ -1,5 +1,11 @@
 import type { DataAvailability, MaybeValue } from "./availability";
-import type { FranchiseId, LeagueSeasonId, ManagerId, PlayerId, RosterSlotId } from "./ids";
+import type {
+  FranchiseId,
+  LeagueSeasonId,
+  ManagerId,
+  PlayerId,
+  RosterSlotId,
+} from "./ids";
 
 export type MatchupEntry = {
   leagueSeasonId: LeagueSeasonId;
@@ -27,12 +33,7 @@ export type MatchupEntry = {
 
 export type MatchupOutcome = "win" | "loss" | "tie" | "unavailable";
 
-export type MatchupPairKind =
-  | "two_team"
-  | "bye"
-  | "incomplete"
-  | "malformed"
-  | "unknown";
+export type MatchupPairKind = "two_team" | "bye" | "incomplete" | "malformed" | "unknown";
 
 export type MatchupStage = "regular" | "playoffs" | "consolation" | "unknown";
 

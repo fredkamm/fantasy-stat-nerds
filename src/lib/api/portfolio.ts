@@ -35,7 +35,9 @@ async function parsePortfolioJson(response: Response): Promise<PortfolioResponse
     const err = json as PublicApiError;
     throw new PortfolioApiError(
       typeof err.error === "string" ? err.error : "unknown",
-      typeof err.message === "string" ? err.message : `Request failed (${response.status})`,
+      typeof err.message === "string"
+        ? err.message
+        : `Request failed (${response.status})`,
       response.status,
     );
   }

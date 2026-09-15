@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  buildSeasonDetail,
-  buildSeasonsHub,
-  PLAYOFF_SAMPLE_MINIMUM,
-} from "./seasons";
+import { buildSeasonDetail, buildSeasonsHub, PLAYOFF_SAMPLE_MINIMUM } from "./seasons";
 import type { SleeperClient } from "../sleeper/client";
 
 function leagueDto(overrides: { league_id: string } & Record<string, unknown>) {

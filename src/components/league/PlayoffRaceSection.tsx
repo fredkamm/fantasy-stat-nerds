@@ -55,7 +55,9 @@ function seedRange(row: PlayoffImplicationTeamDto): string {
 function RaceHeading({ description }: { description?: string }) {
   return (
     <div className="space-y-1">
-      <h2 className="font-display text-xl font-semibold text-(--text-primary)">Playoff race</h2>
+      <h2 className="font-display text-xl font-semibold text-(--text-primary)">
+        Playoff race
+      </h2>
       {description ? (
         <p className="max-w-prose text-sm text-(--text-secondary)">{description}</p>
       ) : null}
@@ -153,7 +155,11 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
         <tbody>
           {data.teams.map((row) => (
             <tr
-              key={row.manager.rosterSlotId ?? row.manager.managerId ?? managerLabel(row.manager)}
+              key={
+                row.manager.rosterSlotId ??
+                row.manager.managerId ??
+                managerLabel(row.manager)
+              }
               className="border-t border-(--border)"
             >
               <td className="py-3 pr-3 text-(--text-secondary)">{row.position ?? "—"}</td>
@@ -169,14 +175,14 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
                   managerLabel(row.manager)
                 )}
               </td>
-              <td className="py-3 pr-3 font-stat font-semibold">
+              <td className="font-stat py-3 pr-3 font-semibold">
                 {formatRecord(row.record.wins, row.record.losses, row.record.ties)}
               </td>
               <td className="py-3 pr-3">{row.gamesRemaining}</td>
               <td className="py-3 pr-3">
                 <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
               </td>
-              <td className="py-3 text-right font-stat">{seedRange(row)}</td>
+              <td className="font-stat py-3 text-right">{seedRange(row)}</td>
             </tr>
           ))}
         </tbody>
@@ -184,8 +190,8 @@ export function PlayoffRaceSection({ leagueId, data, loading, error }: Props) {
 
       {data.teams.some((t) => t.seedRangeTiebreakDependent) ? (
         <p className="text-xs text-(--text-secondary)">
-          * Seed range touches a record tie at the cutoff — exact order depends on
-          points / commissioner tiebreak, not claimed here.
+          * Seed range touches a record tie at the cutoff — exact order depends on points
+          / commissioner tiebreak, not claimed here.
         </p>
       ) : null}
 

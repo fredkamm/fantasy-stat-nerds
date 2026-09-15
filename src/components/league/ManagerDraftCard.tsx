@@ -42,8 +42,12 @@ export function ManagerDraftCard({
   return (
     <Card id="draft-panel" padded={false} className="overflow-hidden">
       <div className="flex items-baseline justify-between gap-3 px-4 py-3 sm:px-5">
-        <h3 className="font-display text-base font-semibold text-(--text-primary)">Draft</h3>
-        <p className="shrink-0 text-sm text-(--text-secondary)">{DRAFT_VIEWS[view].subtitle}</p>
+        <h3 className="font-display text-base font-semibold text-(--text-primary)">
+          Draft
+        </h3>
+        <p className="shrink-0 text-sm text-(--text-secondary)">
+          {DRAFT_VIEWS[view].subtitle}
+        </p>
       </div>
 
       <div className="space-y-4 border-t border-(--border) px-4 py-4 sm:px-5">
@@ -116,7 +120,7 @@ function DraftYearRow({
   return (
     <div className="flex items-start gap-3 py-3">
       <div className="w-18 shrink-0 pt-0.5">
-        <p className="font-display text-lg font-semibold leading-none tabular-nums text-(--text-primary)">
+        <p className="font-display text-lg leading-none font-semibold text-(--text-primary) tabular-nums">
           {identity.year}
         </p>
         {identity.note ? (
@@ -175,7 +179,7 @@ function MostRosteredPanel({ players }: { players: MostRosteredPlayer[] }) {
 function StatSlot({ lead, name, meta }: { lead: string; name: string; meta: string }) {
   return (
     <div className="flex min-w-0 items-baseline gap-2">
-      <p className="w-10 shrink-0 font-stat text-sm font-semibold text-(--accent)">
+      <p className="font-stat w-10 shrink-0 text-sm font-semibold text-(--accent)">
         {lead}
       </p>
       <div className="min-w-0">

@@ -71,11 +71,7 @@ body {
   min-height: 100vh;
   font-family: var(--font-sans);
   background:
-    repeating-linear-gradient(
-      to right,
-      var(--grid-line) 0 1px,
-      transparent 1px 72px
-    ),
+    repeating-linear-gradient(to right, var(--grid-line) 0 1px, transparent 1px 72px),
     repeating-linear-gradient(to bottom, var(--grid-line) 0 1px, transparent 1px 72px),
     radial-gradient(1100px 520px at 12% -12%, rgb(69 199 184 / 0.1), transparent 60%),
     radial-gradient(900px 420px at 100% 0%, rgb(88 130 220 / 0.07), transparent 55%),

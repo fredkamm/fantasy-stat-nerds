@@ -10,6 +10,8 @@ export function LeagueSummaryProvider({
   children: ReactNode;
 }) {
   return (
-    <LeagueSummaryContext.Provider value={value}>{children}</LeagueSummaryContext.Provider>
+    <LeagueSummaryContext.Provider value={value}>
+      {children}
+    </LeagueSummaryContext.Provider>
   );
 }

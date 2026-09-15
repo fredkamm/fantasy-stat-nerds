@@ -43,7 +43,9 @@ async function parseApiJson<T>(
     const err = json as PublicApiError;
     throw new DiscoveryApiError(
       typeof err.error === "string" ? err.error : "unknown",
-      typeof err.message === "string" ? err.message : `Request failed (${response.status})`,
+      typeof err.message === "string"
+        ? err.message
+        : `Request failed (${response.status})`,
       response.status,
     );
   }
@@ -53,7 +55,9 @@ async function parseApiJson<T>(
   return json;
 }
 
-export async function fetchDiscoveryByUsername(username: string): Promise<DiscoveryResponse> {
+export async function fetchDiscoveryByUsername(
+  username: string,
+): Promise<DiscoveryResponse> {
   const response = await fetch(
     `/api/discovery/by-username/${encodeURIComponent(username)}`,
   );
@@ -65,7 +69,9 @@ export async function fetchDiscoveryByUserId(userId: string): Promise<DiscoveryR
   return parseApiJson(response, isDiscoveryResponse);
 }
 
-export async function fetchLeagueSummary(leagueId: string): Promise<LeagueSummaryResponse> {
+export async function fetchLeagueSummary(
+  leagueId: string,
+): Promise<LeagueSummaryResponse> {
   const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}`);
   return parseApiJson(response, isLeagueSummaryResponse);
 }

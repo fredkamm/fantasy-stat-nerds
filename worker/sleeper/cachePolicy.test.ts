@@ -15,9 +15,13 @@ describe("sleeper cache policy", () => {
 
   it("classifies paths", () => {
     expect(sleeperTtlFromPath("/state/nfl")).toBe(SLEEPER_CACHE_TTL_SECONDS.nflState);
-    expect(sleeperTtlFromPath("/players/nfl")).toBe(SLEEPER_CACHE_TTL_SECONDS.playerCatalog);
+    expect(sleeperTtlFromPath("/players/nfl")).toBe(
+      SLEEPER_CACHE_TTL_SECONDS.playerCatalog,
+    );
     expect(sleeperTtlFromPath("/user/abc")).toBe(SLEEPER_CACHE_TTL_SECONDS.discovery);
-    expect(sleeperTtlFromPath("/league/1/matchups/3")).toBe(SLEEPER_CACHE_TTL_SECONDS.live);
+    expect(sleeperTtlFromPath("/league/1/matchups/3")).toBe(
+      SLEEPER_CACHE_TTL_SECONDS.live,
+    );
   });
 
   it("detects league identity paths", () => {

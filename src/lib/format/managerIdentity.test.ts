@@ -4,7 +4,11 @@ import { managerSubtitle, managerTitle, seasonTeamLabel } from "./managerIdentit
 describe("managerIdentity", () => {
   it("uses display name as the title", () => {
     expect(
-      managerTitle({ displayName: "fredkamm", username: "fredkamm", teamName: "fredkamm" }),
+      managerTitle({
+        displayName: "fredkamm",
+        username: "fredkamm",
+        teamName: "fredkamm",
+      }),
     ).toBe("fredkamm");
   });
 

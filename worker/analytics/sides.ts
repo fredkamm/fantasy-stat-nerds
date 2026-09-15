@@ -1,4 +1,8 @@
-import type { MatchupEntry, MatchupOutcome, NormalizedMatchup } from "../../shared/domain/matchup";
+import type {
+  MatchupEntry,
+  MatchupOutcome,
+  NormalizedMatchup,
+} from "../../shared/domain/matchup";
 import type { ManagerId } from "../../shared/domain/ids";
 
 export type SideView = {
@@ -16,7 +20,8 @@ export function iterCountableSides(matchups: NormalizedMatchup[]): SideView[] {
   const sides: SideView[] = [];
   for (const matchup of matchups) {
     if (!matchup.countsAsGame || !matchup.home || !matchup.away) continue;
-    if (matchup.home.points.kind !== "value" || matchup.away.points.kind !== "value") continue;
+    if (matchup.home.points.kind !== "value" || matchup.away.points.kind !== "value")
+      continue;
 
     const homeScore = matchup.home.points.value;
     const awayScore = matchup.away.points.value;
@@ -46,7 +51,9 @@ export function iterCountableSides(matchups: NormalizedMatchup[]): SideView[] {
   return sides;
 }
 
-function invert(outcome: Exclude<MatchupOutcome, "unavailable">): Exclude<MatchupOutcome, "unavailable"> {
+function invert(
+  outcome: Exclude<MatchupOutcome, "unavailable">,
+): Exclude<MatchupOutcome, "unavailable"> {
   if (outcome === "win") return "loss";
   if (outcome === "loss") return "win";
   return "tie";
@@ -56,7 +63,9 @@ export function sidesForManager(
   matchups: NormalizedMatchup[],
   managerId: ManagerId,
 ): SideView[] {
-  return iterCountableSides(matchups).filter((side) => side.entry.managerId === managerId);
+  return iterCountableSides(matchups).filter(
+    (side) => side.entry.managerId === managerId,
+  );
 }
 
 export function managerHasCountableGames(

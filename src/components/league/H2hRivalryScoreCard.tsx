@@ -27,12 +27,12 @@ export function H2hRivalryScoreCard({ rivalry }: { rivalry: RivalryScoreDto }) {
     : `Does not qualify · min ${rivalry.minMeetings} meetings`;
 
   return (
-    <div className="space-y-3 rounded-lg border border-(--border) bg-(--surface) p-3 shadow-soft sm:p-4">
+    <div className="shadow-soft space-y-3 rounded-lg border border-(--border) bg-(--surface) p-3 sm:p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p
             className={cn(
-              "font-display text-lg font-semibold leading-tight",
+              "font-display text-lg leading-tight font-semibold",
               rivalry.qualifies ? "text-(--accent)" : "text-(--text-primary)",
             )}
           >
@@ -44,7 +44,7 @@ export function H2hRivalryScoreCard({ rivalry }: { rivalry: RivalryScoreDto }) {
           <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
             Weighted
           </p>
-          <p className="font-display text-2xl font-semibold tabular-nums leading-none text-(--text-primary)">
+          <p className="font-display text-2xl leading-none font-semibold text-(--text-primary) tabular-nums">
             {rivalry.weightedScore.toFixed(2)}
           </p>
         </div>
@@ -59,7 +59,7 @@ export function H2hRivalryScoreCard({ rivalry }: { rivalry: RivalryScoreDto }) {
             <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
               {factor.label}
             </dt>
-            <dd className="font-stat mt-0.5 text-sm font-semibold tabular-nums text-(--text-primary)">
+            <dd className="font-stat mt-0.5 text-sm font-semibold text-(--text-primary) tabular-nums">
               {rivalry[factor.key].toFixed(2)}
             </dd>
           </div>

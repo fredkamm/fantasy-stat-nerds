@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
-import {
-  segmentedTabBarClassName,
-  segmentedTabTriggerClassName,
-} from "./segmentedTabs";
+import { segmentedTabBarClassName, segmentedTabTriggerClassName } from "./segmentedTabs";
 
 type TabItem = {
   id: string;
@@ -28,11 +25,7 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
   return (
     <div>
       <div className="max-w-full overflow-x-auto">
-        <div
-          role="tablist"
-          aria-label={label}
-          className={segmentedTabBarClassName}
-        >
+        <div role="tablist" aria-label={label} className={segmentedTabBarClassName}>
           {items.map((item) => {
             const selected = item.id === active.id;
             return (

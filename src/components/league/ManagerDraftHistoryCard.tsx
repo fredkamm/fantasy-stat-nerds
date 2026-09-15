@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { DraftedPlayerStatDto, ManagerDraftHistoryDto } from "../../../shared/api/draft";
+import type {
+  DraftedPlayerStatDto,
+  ManagerDraftHistoryDto,
+} from "../../../shared/api/draft";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import { countLabel } from "../../lib/format/count";
 import { managerTitle } from "../../lib/format/managerIdentity";
@@ -28,7 +31,7 @@ export function ManagerDraftHistoryCard({
   const hiddenCount = Math.max(0, players.length - PREVIEW_COUNT);
 
   return (
-    <article className="space-y-3 rounded-lg border border-(--border) bg-(--surface) p-3 shadow-soft sm:p-4">
+    <article className="shadow-soft space-y-3 rounded-lg border border-(--border) bg-(--surface) p-3 sm:p-4">
       <div className="flex items-start gap-3">
         {managerId ? (
           <Link
@@ -43,7 +46,9 @@ export function ManagerDraftHistoryCard({
               size="sm"
             />
             <div className="min-w-0">
-              <p className="font-display truncate font-semibold text-(--text-primary)">{title}</p>
+              <p className="font-display truncate font-semibold text-(--text-primary)">
+                {title}
+              </p>
               <p className="truncate text-xs text-(--text-secondary)">
                 {countLabel(row.seasonsInLeague, "season")} in league
               </p>
@@ -58,7 +63,9 @@ export function ManagerDraftHistoryCard({
               size="sm"
             />
             <div className="min-w-0">
-              <p className="font-display truncate font-semibold text-(--text-primary)">{title}</p>
+              <p className="font-display truncate font-semibold text-(--text-primary)">
+                {title}
+              </p>
               <p className="truncate text-xs text-(--text-secondary)">
                 {countLabel(row.seasonsInLeague, "season")} in league
               </p>
@@ -70,7 +77,7 @@ export function ManagerDraftHistoryCard({
           <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
             Top repeat
           </p>
-          <p className="font-stat text-xl font-semibold leading-none text-(--accent)">
+          <p className="font-stat text-xl leading-none font-semibold text-(--accent)">
             {top ? `×${top.timesDrafted}` : "—"}
           </p>
         </div>
@@ -113,11 +120,15 @@ function LoyaltyPlayerRow({
   player: DraftedPlayerStatDto;
   rank: number;
 }) {
-  const meta = [player.position, formatSeasonSpan(player.seasons)].filter(Boolean).join(" · ");
+  const meta = [player.position, formatSeasonSpan(player.seasons)]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
-      <span className="font-stat w-4 shrink-0 text-sm text-(--text-secondary)">{rank}</span>
+      <span className="font-stat w-4 shrink-0 text-sm text-(--text-secondary)">
+        {rank}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-(--text-primary)">
           {playerDisplayName(player.fullName, player.playerId)}

@@ -1,7 +1,11 @@
 import type { PublicApiError } from "../../shared/api/discovery";
 import { validateSleeperUsername } from "../../shared/validation/username";
 import { SleeperClient, toPublicSleeperError } from "../sleeper";
-import { discoverByUserId, discoverByUsername, getLeagueSummary } from "../discovery/service";
+import {
+  discoverByUserId,
+  discoverByUsername,
+  getLeagueSummary,
+} from "../discovery/service";
 
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {

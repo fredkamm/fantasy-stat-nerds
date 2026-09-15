@@ -67,12 +67,7 @@ describe("detectPlayoffImplicationsSupport", () => {
 describe("already clinched", () => {
   it("marks a runaway leader clinched with one game left", () => {
     // 4 teams, 2 playoff spots. Team 1 at 10-0; others at most 8 wins even if they win out.
-    const teams = [
-      team(1, 10, 0),
-      team(2, 7, 3),
-      team(3, 6, 4),
-      team(4, 5, 5),
-    ];
+    const teams = [team(1, 10, 0), team(2, 7, 3), team(3, 6, 4), team(4, 5, 5)];
     const result = computePlayoffImplications({
       teams,
       playoffSlots: 2,
@@ -87,12 +82,7 @@ describe("already clinched", () => {
 
 describe("mathematically eliminated", () => {
   it("marks a last-place team eliminated", () => {
-    const teams = [
-      team(1, 9, 1),
-      team(2, 8, 2),
-      team(3, 7, 3),
-      team(4, 0, 10),
-    ];
+    const teams = [team(1, 9, 1), team(2, 8, 2), team(3, 7, 3), team(4, 0, 10)];
     const result = computePlayoffImplications({
       teams,
       playoffSlots: 2,
@@ -115,18 +105,11 @@ describe("one game remaining", () => {
     // So team 3 requires help but help isn't available this week — eliminated if only this game?
     // Wait - team 3 max 8-4, always behind two 8-3 teams → eliminated.
     // Adjust: team 2 at 7-4 so team 3 can catch.
-    const teams = [
-      team(1, 8, 3),
-      team(2, 7, 4),
-      team(3, 7, 4),
-      team(4, 6, 5),
-    ];
+    const teams = [team(1, 8, 3), team(2, 7, 4), team(3, 7, 4), team(4, 6, 5)];
     const result = computePlayoffImplications({
       teams,
       playoffSlots: 2,
-      remainingMatchups: [
-        { week: 11, homeRosterSlotId: 2, awayRosterSlotId: 3 },
-      ],
+      remainingMatchups: [{ week: 11, homeRosterSlotId: 2, awayRosterSlotId: 3 }],
       focusWeek: 11,
     });
 
@@ -147,12 +130,7 @@ describe("one game remaining", () => {
 
 describe("several teams tied", () => {
   it("labels seed range as tiebreak-dependent when records tie at cutoff", () => {
-    const teams = [
-      team(1, 8, 5),
-      team(2, 8, 5),
-      team(3, 8, 5),
-      team(4, 5, 8),
-    ];
+    const teams = [team(1, 8, 5), team(2, 8, 5), team(3, 8, 5), team(4, 5, 8)];
     const result = computePlayoffImplications({
       teams,
       playoffSlots: 2,
@@ -185,9 +163,9 @@ describe("unusual playoff size", () => {
       remainingMatchups: [],
       focusWeek: null,
     });
-    expect(result.teams.filter((t) => t.status === "clinched").map((t) => t.rosterSlotId)).toEqual([
-      1, 2, 3,
-    ]);
+    expect(
+      result.teams.filter((t) => t.status === "clinched").map((t) => t.rosterSlotId),
+    ).toEqual([1, 2, 3]);
     expect(result.teams.filter((t) => t.status === "eliminated")).toHaveLength(3);
   });
 });
@@ -222,8 +200,22 @@ describe("enumeration helpers", () => {
   });
 
   it("adverse compare places focus last among ties", () => {
-    const a = { rosterSlotId: 1, wins: 5, losses: 5, ties: 0, pointsFor: 1, pointsAgainst: 1 };
-    const b = { rosterSlotId: 2, wins: 5, losses: 5, ties: 0, pointsFor: 1, pointsAgainst: 1 };
+    const a = {
+      rosterSlotId: 1,
+      wins: 5,
+      losses: 5,
+      ties: 0,
+      pointsFor: 1,
+      pointsAgainst: 1,
+    };
+    const b = {
+      rosterSlotId: 2,
+      wins: 5,
+      losses: 5,
+      ties: 0,
+      pointsFor: 1,
+      pointsAgainst: 1,
+    };
     expect(compareAdverseFor(1, a, b)).toBeGreaterThan(0);
     expect(compareAdverseFor(1, b, a)).toBeLessThan(0);
   });
@@ -243,12 +235,7 @@ describe("enumeration helpers", () => {
 
 describe("what matters this week", () => {
   it("surfaces games involving teams still alive", () => {
-    const teams = [
-      team(1, 9, 1),
-      team(2, 7, 3),
-      team(3, 7, 3),
-      team(4, 1, 9),
-    ];
+    const teams = [team(1, 9, 1), team(2, 7, 3), team(3, 7, 3), team(4, 1, 9)];
     const result = computePlayoffImplications({
       teams,
       playoffSlots: 2,

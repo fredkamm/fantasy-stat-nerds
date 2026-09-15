@@ -61,12 +61,17 @@ describe("sleeper display helpers", () => {
   });
 
   it("builds depth-chart columns from league slots without inventing K or D/ST", () => {
-    expect(
-      depthChartColumns(["QB", "RB", "RB", "WR", "TE", "FLEX", "BN", "BN"]),
-    ).toEqual(["QB", "RB", "WR", "TE"]);
-    expect(
-      depthChartColumns(["QB", "RB", "WR", "TE", "K", "DEF", "BN"]),
-    ).toEqual(["QB", "RB", "WR", "TE", "K", "DEF"]);
+    expect(depthChartColumns(["QB", "RB", "RB", "WR", "TE", "FLEX", "BN", "BN"])).toEqual(
+      ["QB", "RB", "WR", "TE"],
+    );
+    expect(depthChartColumns(["QB", "RB", "WR", "TE", "K", "DEF", "BN"])).toEqual([
+      "QB",
+      "RB",
+      "WR",
+      "TE",
+      "K",
+      "DEF",
+    ]);
     expect(depthChartColumns(null)).toBeNull();
     expect(orderChartPositions(["WR", "DST", "QB", null])).toEqual(["QB", "WR", "DEF"]);
   });

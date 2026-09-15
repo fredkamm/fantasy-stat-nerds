@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { RivalryPreview } from "../../shared/api/overview";
 import { pickSeriesExtremes } from "./seriesExtremes";
 
-function series(overrides: Partial<RivalryPreview> & { managerBId: string }): RivalryPreview {
+function series(
+  overrides: Partial<RivalryPreview> & { managerBId: string },
+): RivalryPreview {
   return {
     managerAId: "self",
     displayNameA: "Self",

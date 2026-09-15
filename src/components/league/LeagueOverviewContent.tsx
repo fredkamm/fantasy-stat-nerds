@@ -43,10 +43,7 @@ export function LeagueOverviewContent({
     : 0;
   const honorSeason = champion?.season ?? runnerUp?.season;
 
-  const boardsByCategory = useMemo(
-    () => buildCategoryBoards(overview),
-    [overview],
-  );
+  const boardsByCategory = useMemo(() => buildCategoryBoards(overview), [overview]);
 
   const categoryBoards = boardsByCategory[category];
 
@@ -81,9 +78,7 @@ export function LeagueOverviewContent({
             finish={runnerUp}
             leagueId={leagueId}
             empty="No second-place finish on record yet."
-            detail={
-              runnerUp ? countLabel(runnerUpFinishes, "second") : undefined
-            }
+            detail={runnerUp ? countLabel(runnerUpFinishes, "second") : undefined}
             showSeason={false}
           />
         </div>

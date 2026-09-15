@@ -26,7 +26,9 @@ async function parseJson<T>(
     const err = json as PublicApiError;
     throw new H2hApiError(
       typeof err.error === "string" ? err.error : "unknown",
-      typeof err.message === "string" ? err.message : `Request failed (${response.status})`,
+      typeof err.message === "string"
+        ? err.message
+        : `Request failed (${response.status})`,
       response.status,
     );
   }

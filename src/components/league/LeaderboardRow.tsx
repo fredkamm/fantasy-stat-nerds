@@ -28,7 +28,7 @@ export function LeaderboardRow({
 }) {
   return (
     <li className={cn("flex items-start gap-3", dense ? "py-2" : "py-3")}>
-      <span className="w-5 shrink-0 pt-0.5 text-right font-stat text-xs text-(--text-secondary)">
+      <span className="font-stat w-5 shrink-0 pt-0.5 text-right text-xs text-(--text-secondary)">
         {rank}
       </span>
       <div className="min-w-0 flex-1">
@@ -47,7 +47,7 @@ export function LeaderboardRow({
       <div className="shrink-0 pt-0.5 text-right">
         <p
           className={cn(
-            "font-display font-semibold tabular-nums leading-none",
+            "font-display leading-none font-semibold tabular-nums",
             dense ? "text-base" : "text-xl",
             valueClass,
           )}

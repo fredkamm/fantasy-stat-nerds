@@ -194,7 +194,7 @@ export function Select({
         className={cn(
           children
             ? "min-h-touch flex w-full min-w-0 items-center rounded-lg text-left transition hover:bg-(--surface-elevated)"
-            : "min-h-touch flex w-full items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--surface) px-3.5 text-left text-sm font-medium text-(--text-primary) shadow-soft transition hover:border-(--accent) hover:bg-(--surface-elevated)",
+            : "min-h-touch shadow-soft flex w-full items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--surface) px-3.5 text-left text-sm font-medium text-(--text-primary) transition hover:border-(--accent) hover:bg-(--surface-elevated)",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)",
           open &&
             (children

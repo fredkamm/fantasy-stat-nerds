@@ -18,10 +18,7 @@ import {
 } from "../analytics/draft";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
-import {
-  assembleLeagueDraftContext,
-  type LeagueDraftContext,
-} from "./assembleContext";
+import { assembleLeagueDraftContext, type LeagueDraftContext } from "./assembleContext";
 import { labelFactory, type LabelFn, teamNameFor } from "./managerLabels";
 
 function managerIdForRoster(
@@ -199,7 +196,11 @@ async function loadCatalog(
 export async function buildDraftsHub(
   client: SleeperClient,
   leagueId: string,
-  options?: { concurrency?: number; seasonConcurrency?: number; includeLineage?: boolean },
+  options?: {
+    concurrency?: number;
+    seasonConcurrency?: number;
+    includeLineage?: boolean;
+  },
 ): Promise<DraftsHubResponse> {
   const includeLineage = options?.includeLineage ?? FUTURE_PICK_LINEAGE_ENABLED;
   const ctx = await assembleLeagueDraftContext(client, leagueId, {
@@ -216,7 +217,10 @@ export async function buildDraftsHub(
 
   const futurePickLineage: PickLineageDto[] = includeLineage
     ? buildPickLineages({
-        tradedPicks: dedupeTradedPicks([...ctx.draftTradedPicks, ...ctx.leagueTradedPicks]),
+        tradedPicks: dedupeTradedPicks([
+          ...ctx.draftTradedPicks,
+          ...ctx.leagueTradedPicks,
+        ]),
         draftPicks: ctx.draftPicks,
         drafts: ctx.drafts,
         playersById,
@@ -266,9 +270,12 @@ export async function buildDraftsHub(
       };
     })
     .sort((a, b) => {
-      if (b.seasonsInLeague !== a.seasonsInLeague) return b.seasonsInLeague - a.seasonsInLeague;
-      const aName = a.manager.displayName || a.manager.username || a.manager.managerId || "";
-      const bName = b.manager.displayName || b.manager.username || b.manager.managerId || "";
+      if (b.seasonsInLeague !== a.seasonsInLeague)
+        return b.seasonsInLeague - a.seasonsInLeague;
+      const aName =
+        a.manager.displayName || a.manager.username || a.manager.managerId || "";
+      const bName =
+        b.manager.displayName || b.manager.username || b.manager.managerId || "";
       return aName.localeCompare(bName);
     });
 

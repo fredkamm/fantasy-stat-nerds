@@ -60,7 +60,8 @@ export async function walkLeagueChain(
         ? season.previousLeagueSeasonId
         : null;
       if (!cursorId) {
-        chainStoppedReason = seasonsNewestFirst.length === 1 ? "single_season" : "end_of_chain";
+        chainStoppedReason =
+          seasonsNewestFirst.length === 1 ? "single_season" : "end_of_chain";
       }
     } catch (error) {
       const message =

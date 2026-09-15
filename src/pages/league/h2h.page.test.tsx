@@ -298,8 +298,12 @@ describe("H2H page", () => {
       "true",
     );
     expect(screen.getByTestId("query").textContent).toContain("view=board");
-    expect(screen.getByRole("button", { name: "Focus manager" })).toHaveTextContent("Mike");
-    expect(screen.getByRole("button", { name: "Sort" })).toHaveTextContent("Strongest rivalry");
+    expect(screen.getByRole("button", { name: "Focus manager" })).toHaveTextContent(
+      "Mike",
+    );
+    expect(screen.getByRole("button", { name: "Sort" })).toHaveTextContent(
+      "Strongest rivalry",
+    );
     expect(await screen.findByText(/1 opponent/)).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Tony/ })).toBeInTheDocument();
 

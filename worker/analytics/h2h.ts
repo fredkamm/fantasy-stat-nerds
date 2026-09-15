@@ -159,7 +159,9 @@ function invert(outcome: "win" | "loss" | "tie"): "win" | "loss" | "tie" {
   return "tie";
 }
 
-export function currentStreak(outcomesChronological: Array<"win" | "loss" | "tie">): string | null {
+export function currentStreak(
+  outcomesChronological: Array<"win" | "loss" | "tie">,
+): string | null {
   if (outcomesChronological.length === 0) return null;
   const last = outcomesChronological[outcomesChronological.length - 1]!;
   let count = 0;
@@ -171,7 +173,9 @@ export function currentStreak(outcomesChronological: Array<"win" | "loss" | "tie
   return `${letter}${count}`;
 }
 
-export function longestWinStreak(outcomesChronological: Array<"win" | "loss" | "tie">): number {
+export function longestWinStreak(
+  outcomesChronological: Array<"win" | "loss" | "tie">,
+): number {
   let best = 0;
   let run = 0;
   for (const outcome of outcomesChronological) {

@@ -118,10 +118,10 @@ describe("buildUserPortfolio", () => {
         [roster({ roster_id: 1, owner_id: "u1", players: ["4046", "4046", "6794"] })],
         { leagueSeasonId: "lg-a", season: "2026" },
       ),
-      ...normalizeRosters(
-        [roster({ roster_id: 1, owner_id: "u1", players: ["4046"] })],
-        { leagueSeasonId: "lg-b", season: "2026" },
-      ),
+      ...normalizeRosters([roster({ roster_id: 1, owner_id: "u1", players: ["4046"] })], {
+        leagueSeasonId: "lg-b",
+        season: "2026",
+      }),
     ];
     const portfolio = buildUserPortfolio({
       managerId: "u1",
@@ -153,9 +153,11 @@ describe("buildCurrentPortfolio", () => {
   it("handles one league", async () => {
     const client = createClientMock({
       getUserLeagues: vi.fn().mockResolvedValue([leagueDto("111", "League A")]),
-      getLeagueRosters: vi.fn().mockResolvedValue([
-        roster({ roster_id: 1, owner_id: "111222333", players: ["4046"] }),
-      ]),
+      getLeagueRosters: vi
+        .fn()
+        .mockResolvedValue([
+          roster({ roster_id: 1, owner_id: "111222333", players: ["4046"] }),
+        ]),
       getNflPlayers: vi.fn().mockResolvedValue(playersMap),
     });
 
@@ -171,11 +173,7 @@ describe("buildCurrentPortfolio", () => {
   });
 
   it("aggregates duplicate players across many leagues", async () => {
-    const leagues = [
-      leagueDto("111", "A"),
-      leagueDto("222", "B"),
-      leagueDto("333", "C"),
-    ];
+    const leagues = [leagueDto("111", "A"), leagueDto("222", "B"), leagueDto("333", "C")];
     const client = createClientMock({
       getUserLeagues: vi.fn().mockResolvedValue(leagues),
       getLeagueRosters: vi.fn().mockImplementation(async (leagueId: string) => {
@@ -197,10 +195,9 @@ describe("buildCurrentPortfolio", () => {
 
   it("handles no roster for the user in one league", async () => {
     const client = createClientMock({
-      getUserLeagues: vi.fn().mockResolvedValue([
-        leagueDto("111", "A"),
-        leagueDto("222", "B"),
-      ]),
+      getUserLeagues: vi
+        .fn()
+        .mockResolvedValue([leagueDto("111", "A"), leagueDto("222", "B")]),
       getLeagueRosters: vi.fn().mockImplementation(async (leagueId: string) => {
         if (leagueId === "111") {
           return [roster({ roster_id: 1, owner_id: "someone-else", players: ["4046"] })];
@@ -218,9 +215,11 @@ describe("buildCurrentPortfolio", () => {
   it("marks missing player metadata without inventing names", async () => {
     const client = createClientMock({
       getUserLeagues: vi.fn().mockResolvedValue([leagueDto("111", "A")]),
-      getLeagueRosters: vi.fn().mockResolvedValue([
-        roster({ roster_id: 1, owner_id: "111222333", players: ["9999"] }),
-      ]),
+      getLeagueRosters: vi
+        .fn()
+        .mockResolvedValue([
+          roster({ roster_id: 1, owner_id: "111222333", players: ["9999"] }),
+        ]),
       getNflPlayers: vi.fn().mockResolvedValue(playersMap),
     });
 
@@ -232,11 +231,13 @@ describe("buildCurrentPortfolio", () => {
 
   it("discloses partial league failure and does not treat missing as zero ownership", async () => {
     const client = createClientMock({
-      getUserLeagues: vi.fn().mockResolvedValue([
-        leagueDto("111", "A"),
-        leagueDto("222", "B"),
-        leagueDto("333", "C"),
-      ]),
+      getUserLeagues: vi
+        .fn()
+        .mockResolvedValue([
+          leagueDto("111", "A"),
+          leagueDto("222", "B"),
+          leagueDto("333", "C"),
+        ]),
       getLeagueRosters: vi.fn().mockImplementation(async (leagueId: string) => {
         if (leagueId === "222") throw new Error("boom");
         return [roster({ roster_id: 1, owner_id: "111222333", players: ["4046"] })];
@@ -258,9 +259,11 @@ describe("buildCurrentPortfolio", () => {
     const getNflPlayers = vi.fn().mockResolvedValue(playersMap);
     const client = createClientMock({
       getUserLeagues: vi.fn().mockResolvedValue([leagueDto("111", "A")]),
-      getLeagueRosters: vi.fn().mockResolvedValue([
-        roster({ roster_id: 1, owner_id: "111222333", players: ["4046"] }),
-      ]),
+      getLeagueRosters: vi
+        .fn()
+        .mockResolvedValue([
+          roster({ roster_id: 1, owner_id: "111222333", players: ["4046"] }),
+        ]),
       getNflPlayers,
     });
 

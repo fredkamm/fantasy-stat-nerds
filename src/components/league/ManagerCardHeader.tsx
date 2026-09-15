@@ -40,7 +40,7 @@ export function ManagerCardHeader({
 
   return (
     <div className={cn("grid items-center gap-x-3 gap-y-1", headerGrid(hasAwards))}>
-      <div className="[grid-area:identity] flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3 [grid-area:identity]">
         <div className="relative shrink-0">
           <ManagerAvatar
             url={avatarUrl}
@@ -53,7 +53,7 @@ export function ManagerCardHeader({
             <span
               className={cn(
                 "font-display absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full",
-                "border border-(--border) text-[10px] font-semibold tabular-nums leading-none",
+                "border border-(--border) text-[10px] leading-none font-semibold tabular-nums",
                 "ring-2 ring-(--surface)",
                 rank === 1
                   ? "bg-(--warning) text-(--accent-contrast)"
@@ -70,9 +70,7 @@ export function ManagerCardHeader({
             <TitleTag className="font-display min-w-0 truncate text-base font-semibold text-(--text-primary)">
               {title}
             </TitleTag>
-            {membershipStatus ? (
-              <MembershipStatusIcon status={membershipStatus} />
-            ) : null}
+            {membershipStatus ? <MembershipStatusIcon status={membershipStatus} /> : null}
           </div>
           {subtitle ? (
             <p className="truncate text-xs text-(--text-secondary)">{subtitle}</p>
@@ -87,7 +85,7 @@ export function ManagerCardHeader({
         <ManagerAwardBadges
           awards={awards ?? []}
           size="sm"
-          className="[grid-area:awards] relative z-10 min-w-0 w-full"
+          className="relative z-10 w-full min-w-0 [grid-area:awards]"
         />
       ) : null}
 
@@ -101,7 +99,7 @@ function HeaderTrailing({ trailing }: { trailing?: ReactNode }) {
   const className =
     "[grid-area:chevron] flex size-7 shrink-0 items-center justify-center rounded-md text-(--text-secondary) transition group-hover:bg-(--accent-soft) group-hover:text-(--accent) narrow:size-8 sm:size-9";
   if (trailing !== undefined) {
-    return <div className="[grid-area:chevron] justify-self-end">{trailing}</div>;
+    return <div className="justify-self-end [grid-area:chevron]">{trailing}</div>;
   }
   return (
     <span className={className} aria-hidden>

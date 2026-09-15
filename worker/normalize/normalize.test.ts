@@ -18,7 +18,11 @@ import {
   toManager,
 } from "./index";
 import type { SleeperUser } from "../sleeper/schemas/user";
-import type { SleeperLeague, SleeperLeagueUser, SleeperRoster } from "../sleeper/schemas/league";
+import type {
+  SleeperLeague,
+  SleeperLeagueUser,
+  SleeperRoster,
+} from "../sleeper/schemas/league";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
 import { emptyBracketFrom } from "./bracketFixtures";
 
@@ -122,7 +126,10 @@ describe("rosters + members", () => {
     const dtos = Array.from({ length: 16 }, (_, i) =>
       roster({ roster_id: i + 1, owner_id: `u-${i + 1}`, league_id: "lg-big" }),
     );
-    const normalized = normalizeRosters(dtos, { leagueSeasonId: "lg-big", season: "2024" });
+    const normalized = normalizeRosters(dtos, {
+      leagueSeasonId: "lg-big",
+      season: "2024",
+    });
     expect(normalized).toHaveLength(16);
     expect(normalized.every((r) => r.managerId?.startsWith("u-"))).toBe(true);
   });
@@ -139,7 +146,10 @@ describe("rosters + members", () => {
         metadata: null,
       },
     ];
-    const members = normalizeLeagueUsers(users, { leagueSeasonId: "lg-1", season: "2024" });
+    const members = normalizeLeagueUsers(users, {
+      leagueSeasonId: "lg-1",
+      season: "2024",
+    });
     expect(members[0]?.isCommissioner).toBe(true);
     expect(members[0]?.managerId).toBe(mikeId);
   });
@@ -157,7 +167,16 @@ describe("matchups", () => {
 
   it("uses explicit custom_points override including zero", () => {
     const [entry] = normalizeMatchupEntries(
-      [{ roster_id: 1, matchup_id: 1, points: 99.5, custom_points: 0, starters: [], players: [] }],
+      [
+        {
+          roster_id: 1,
+          matchup_id: 1,
+          points: 99.5,
+          custom_points: 0,
+          starters: [],
+          players: [],
+        },
+      ],
       { leagueSeasonId: "lg-1", week: 1, season: "2024" },
     );
     expect(entry.points).toEqual({ kind: "value", value: 0 });
@@ -206,8 +225,22 @@ describe("matchups", () => {
   it("does not count unplayed 0-0 shells as ties", () => {
     const entries = normalizeMatchupEntries(
       [
-        { roster_id: 1, matchup_id: 1, points: 0, custom_points: null, starters: [], players: [] },
-        { roster_id: 2, matchup_id: 1, points: 0, custom_points: null, starters: [], players: [] },
+        {
+          roster_id: 1,
+          matchup_id: 1,
+          points: 0,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
+        {
+          roster_id: 2,
+          matchup_id: 1,
+          points: 0,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
       ],
       { leagueSeasonId: "lg-1", week: 1, season: "2026" },
     );
@@ -223,8 +256,22 @@ describe("matchups", () => {
   it("counts a 0-0 when a commissioner custom_points override is present", () => {
     const entries = normalizeMatchupEntries(
       [
-        { roster_id: 1, matchup_id: 1, points: 12, custom_points: 0, starters: [], players: [] },
-        { roster_id: 2, matchup_id: 1, points: 8, custom_points: 0, starters: [], players: [] },
+        {
+          roster_id: 1,
+          matchup_id: 1,
+          points: 12,
+          custom_points: 0,
+          starters: [],
+          players: [],
+        },
+        {
+          roster_id: 2,
+          matchup_id: 1,
+          points: 8,
+          custom_points: 0,
+          starters: [],
+          players: [],
+        },
       ],
       { leagueSeasonId: "lg-1", week: 1, season: "2026" },
     );
@@ -245,7 +292,14 @@ describe("matchups", () => {
           players: ["4046"],
           players_points: { "4046": 10 },
         },
-        { roster_id: 2, matchup_id: 1, points: 0, custom_points: null, starters: [], players: [] },
+        {
+          roster_id: 2,
+          matchup_id: 1,
+          points: 0,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
       ],
       { leagueSeasonId: "lg-1", week: 1, season: "2026" },
     );
@@ -505,7 +559,9 @@ describe("matchups", () => {
 
 describe("league history + drafts + players", () => {
   it("marks broken previous_league_id chains as partial", () => {
-    const tip = normalizeLeague(leagueDto({ league_id: "lg-2024", previous_league_id: "missing" }));
+    const tip = normalizeLeague(
+      leagueDto({ league_id: "lg-2024", previous_league_id: "missing" }),
+    );
     const history = buildLeagueHistory([tip]);
     expect(history.availability.status).toBe("partial");
   });
@@ -667,7 +723,9 @@ function seasonSlice(season: string, leagueSeasonId: string, ownerId: string) {
   };
 }
 
-function leagueDto(overrides: Partial<SleeperLeague> & Pick<SleeperLeague, "league_id">): SleeperLeague {
+function leagueDto(
+  overrides: Partial<SleeperLeague> & Pick<SleeperLeague, "league_id">,
+): SleeperLeague {
   return {
     name: "Test",
     status: "complete",

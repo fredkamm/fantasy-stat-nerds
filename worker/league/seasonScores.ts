@@ -1,6 +1,9 @@
 import type { NormalizedMatchup } from "../../shared/domain/matchup";
 
-export type RosterOwners = Map<number, { managerId: string | null; franchiseId: string | null }>;
+export type RosterOwners = Map<
+  number,
+  { managerId: string | null; franchiseId: string | null }
+>;
 
 export function scoreValue(entry: NormalizedMatchup["home"]): number | null {
   if (!entry || entry.points.kind !== "value") return null;

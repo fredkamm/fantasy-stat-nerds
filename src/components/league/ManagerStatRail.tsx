@@ -31,12 +31,12 @@ export function ManagerStatRail({
       {items.map((item) => (
         <div
           key={item.label}
-          className="flex min-w-0 flex-col gap-0.5 narrow:shrink-0 narrow:flex-row narrow:items-baseline narrow:gap-1.5"
+          className="narrow:shrink-0 narrow:flex-row narrow:items-baseline narrow:gap-1.5 flex min-w-0 flex-col gap-0.5"
         >
-          <dt className="truncate text-[11px] font-medium text-(--text-secondary) narrow:text-sm">
+          <dt className="narrow:text-sm truncate text-[11px] font-medium text-(--text-secondary)">
             {item.label}
           </dt>
-          <dd className="font-stat truncate text-xs font-semibold text-(--text-primary) narrow:text-base">
+          <dd className="font-stat narrow:text-base truncate text-xs font-semibold text-(--text-primary)">
             {item.value}
           </dd>
         </div>

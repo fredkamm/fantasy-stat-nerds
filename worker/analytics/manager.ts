@@ -71,10 +71,7 @@ function bucketFor(
   return null;
 }
 
-export function applyOutcome(
-  outcome: "win" | "loss" | "tie",
-  record: RecordLine,
-): void {
+export function applyOutcome(outcome: "win" | "loss" | "tie", record: RecordLine): void {
   if (outcome === "win") record.wins += 1;
   else if (outcome === "loss") record.losses += 1;
   else record.ties += 1;

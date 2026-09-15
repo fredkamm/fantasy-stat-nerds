@@ -21,8 +21,7 @@ export type LeagueChainStats = {
 
 function rosterIncludesManager(rosters: SeasonRoster[], managerId: string): boolean {
   return rosters.some(
-    (roster) =>
-      roster.managerId === managerId || roster.coOwnerIds.includes(managerId),
+    (roster) => roster.managerId === managerId || roster.coOwnerIds.includes(managerId),
   );
 }
 
@@ -55,10 +54,8 @@ async function titleFinishForManager(
     const final = findChampionshipGame(games);
     if (!final) return { champion: false, runnerUp: false };
     return {
-      champion:
-        final.winnerRosterSlotId != null && slotIds.has(final.winnerRosterSlotId),
-      runnerUp:
-        final.loserRosterSlotId != null && slotIds.has(final.loserRosterSlotId),
+      champion: final.winnerRosterSlotId != null && slotIds.has(final.winnerRosterSlotId),
+      runnerUp: final.loserRosterSlotId != null && slotIds.has(final.loserRosterSlotId),
     };
   } catch {
     return { champion: false, runnerUp: false };

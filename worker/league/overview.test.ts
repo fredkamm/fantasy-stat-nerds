@@ -2,9 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { buildLeagueOverview } from "./overview";
 import type { SleeperClient } from "../sleeper/client";
 
-function leagueDto(
-  overrides: { league_id: string } & Record<string, unknown>,
-) {
+function leagueDto(overrides: { league_id: string } & Record<string, unknown>) {
   return {
     name: "Test League",
     status: "complete",
@@ -77,13 +75,27 @@ function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
     getLeagueMatchups: vi.fn().mockImplementation(async (_id: string, week: number) => {
       if (week !== 1) return [];
       return [
-        { roster_id: 1, matchup_id: 1, points: 120, custom_points: null, starters: [], players: [] },
-        { roster_id: 2, matchup_id: 1, points: 100, custom_points: null, starters: [], players: [] },
+        {
+          roster_id: 1,
+          matchup_id: 1,
+          points: 120,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
+        {
+          roster_id: 2,
+          matchup_id: 1,
+          points: 100,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
       ];
     }),
-    getWinnersBracket: vi.fn().mockResolvedValue([
-      { r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
-    ]),
+    getWinnersBracket: vi
+      .fn()
+      .mockResolvedValue([{ r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 }]),
     getLosersBracket: vi.fn().mockResolvedValue([]),
     getNflState: vi.fn().mockResolvedValue({
       week: 18,
@@ -340,16 +352,36 @@ describe("buildLeagueOverview", () => {
       getLeagueMatchups: vi.fn().mockImplementation(async (id: string, week: number) => {
         if (id === "200" || week !== 1) return [];
         return [
-          { roster_id: 1, matchup_id: 1, points: 120, custom_points: null, starters: [], players: [] },
-          { roster_id: 2, matchup_id: 1, points: 100, custom_points: null, starters: [], players: [] },
+          {
+            roster_id: 1,
+            matchup_id: 1,
+            points: 120,
+            custom_points: null,
+            starters: [],
+            players: [],
+          },
+          {
+            roster_id: 2,
+            matchup_id: 1,
+            points: 100,
+            custom_points: null,
+            starters: [],
+            players: [],
+          },
         ];
       }),
     });
 
     const result = await buildLeagueOverview(client, "200");
-    const mikeMedian = result.leaderboards.medianWins.find((row) => row.managerId === "mike");
-    const tonyMedian = result.leaderboards.medianWins.find((row) => row.managerId === "tony");
-    const mikeH2h = result.leaderboards.careerWins.find((row) => row.managerId === "mike");
+    const mikeMedian = result.leaderboards.medianWins.find(
+      (row) => row.managerId === "mike",
+    );
+    const tonyMedian = result.leaderboards.medianWins.find(
+      (row) => row.managerId === "tony",
+    );
+    const mikeH2h = result.leaderboards.careerWins.find(
+      (row) => row.managerId === "mike",
+    );
 
     expect(result.leagueMedianEnabled).toBe(true);
     expect(mikeH2h?.seasons).toBe(2);

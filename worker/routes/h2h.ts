@@ -1,11 +1,7 @@
 import type { PublicApiError } from "../../shared/api/discovery";
 import type { H2hBoardSort } from "../../shared/api/h2h";
 import { SleeperClient, toPublicSleeperError } from "../sleeper";
-import {
-  buildH2hBoard,
-  buildH2hSeries,
-  H2hManagerMissingError,
-} from "../league/h2h";
+import { buildH2hBoard, buildH2hSeries, H2hManagerMissingError } from "../league/h2h";
 import { withJsonCache } from "../http/cachedJson";
 
 function json(data: unknown, status = 200, cacheable = false): Response {
@@ -107,7 +103,10 @@ export async function handleH2hBoard(
   }
   if (!isManagerId(managerId)) {
     return json(
-      { error: "invalid_input", message: "Query param managerId must be a valid Sleeper user id." },
+      {
+        error: "invalid_input",
+        message: "Query param managerId must be a valid Sleeper user id.",
+      },
       400,
     );
   }
@@ -125,4 +124,3 @@ export async function handleH2hBoard(
     }
   });
 }
-

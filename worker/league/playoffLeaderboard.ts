@@ -9,10 +9,7 @@ import { leagueSheetInputFrom } from "./sheetInput";
 /** Minimum countable playoff-stage games for sample disclosure. */
 export const PLAYOFF_SAMPLE_MINIMUM = 3;
 
-function emptyPlayoffRow(
-  managerId: string,
-  labelFor: LabelFn,
-): PlayoffLeaderboardRow {
+function emptyPlayoffRow(managerId: string, labelFor: LabelFn): PlayoffLeaderboardRow {
   return {
     manager: seasonManagerRef(managerId, labelFor, { teamName: null }),
     playoffAppearances: 0,

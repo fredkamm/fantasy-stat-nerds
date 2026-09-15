@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useParams } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
-import type { PlayoffLeaderboardRow, SeasonsHubResponse } from "../../../shared/api/seasons";
+import type {
+  PlayoffLeaderboardRow,
+  SeasonsHubResponse,
+} from "../../../shared/api/seasons";
 import { cn } from "../../lib/cn";
 import { MembershipSection } from "../../components/league/MembershipSection";
 import { PlayoffHistoryCard } from "../../components/league/PlayoffHistoryCard";
@@ -22,7 +25,8 @@ export function PlayoffsPage() {
   const [showAlumni, setShowAlumni] = useState(false);
 
   const cards = useMemo(
-    () => new Map((overview?.managers ?? []).map((manager) => [manager.managerId, manager])),
+    () =>
+      new Map((overview?.managers ?? []).map((manager) => [manager.managerId, manager])),
     [overview],
   );
 
@@ -38,7 +42,9 @@ export function PlayoffsPage() {
         if (!cancelled) {
           setData(null);
           setError(
-            err instanceof SeasonsApiError ? err.message : "Could not load playoff history.",
+            err instanceof SeasonsApiError
+              ? err.message
+              : "Could not load playoff history.",
           );
         }
       } finally {
@@ -115,7 +121,7 @@ function PlayoffRowList({
   if (entries.length === 0) return null;
 
   return (
-    <ul className="divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface) shadow-soft">
+    <ul className="shadow-soft divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
       {entries.map((entry) => (
         <li key={entry.row.manager.managerId ?? `${entry.rank ?? title ?? "row"}`}>
           <PlayoffHistoryCard
@@ -178,7 +184,9 @@ function AlumniPlayoffList({
           )}
         />
       </button>
-      {open ? <PlayoffRowList entries={entries} leagueId={leagueId} title="Alumni" /> : null}
+      {open ? (
+        <PlayoffRowList entries={entries} leagueId={leagueId} title="Alumni" />
+      ) : null}
     </section>
   );
 }

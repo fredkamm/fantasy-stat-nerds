@@ -333,7 +333,10 @@ function resolvePickManagerId(
 }
 
 export function rosterOwnersBySeason(
-  rostersBySeason: Map<string, ReadonlyArray<{ rosterSlotId: number; managerId: string | null }>>,
+  rostersBySeason: Map<
+    string,
+    ReadonlyArray<{ rosterSlotId: number; managerId: string | null }>
+  >,
 ): Map<string, Map<number, string | null>> {
   const owners = new Map<string, Map<number, string | null>>();
   for (const [leagueSeasonId, rosters] of rostersBySeason) {
@@ -394,7 +397,7 @@ export function buildManagerDraftPickStats(input: {
         const seasons = [
           ...new Set(
             playerPicks
-              .map((p) => (p.draftId ? draftById.get(p.draftId)?.season ?? null : null))
+              .map((p) => (p.draftId ? (draftById.get(p.draftId)?.season ?? null) : null))
               .filter((s): s is string => s != null && s !== ""),
           ),
         ].sort();
@@ -519,4 +522,3 @@ export function buildManagerFirstRoundHistory(input: {
 
   return results;
 }
-

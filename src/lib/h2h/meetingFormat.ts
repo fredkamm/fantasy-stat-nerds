@@ -4,7 +4,10 @@ export function meetingKey(meeting: H2hMeetingDto): string {
   return `${meeting.leagueSeasonId}-${meeting.week}-${meeting.managerAScore}-${meeting.managerBScore}`;
 }
 
-export function outcomeLabel(outcome: H2hMeetingDto["outcomeForA"], nameA: string): string {
+export function outcomeLabel(
+  outcome: H2hMeetingDto["outcomeForA"],
+  nameA: string,
+): string {
   if (outcome === "win") return `${nameA} win`;
   if (outcome === "loss") return `${nameA} loss`;
   return "Tie";

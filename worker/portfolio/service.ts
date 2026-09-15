@@ -54,8 +54,7 @@ export async function buildCurrentPortfolio(
     }
     tipRostersByLeagueId.set(result.leagueSeasonId, result.rosters);
     const owned = result.rosters.filter(
-      (roster) =>
-        roster.managerId === managerId || roster.coOwnerIds.includes(managerId),
+      (roster) => roster.managerId === managerId || roster.coOwnerIds.includes(managerId),
     );
     if (owned.length > 0) leaguesWithRoster += 1;
     loadedRosters.push(...result.rosters);

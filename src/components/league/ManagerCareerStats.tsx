@@ -15,7 +15,7 @@ export function ManagerCareerStats({ items, className }: ManagerCareerStatsProps
       role="region"
       aria-label="Career"
       className={cn(
-        "min-w-0 overflow-x-auto scrollbar-none mask-[linear-gradient(90deg,#000_0%,#000_calc(100%-1.25rem),transparent)]",
+        "min-w-0 scrollbar-none overflow-x-auto mask-[linear-gradient(90deg,#000_0%,#000_calc(100%-1.25rem),transparent)]",
         className,
       )}
     >

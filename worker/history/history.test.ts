@@ -3,15 +3,17 @@ import { assembleLeagueHistory } from "./assemble";
 import { walkLeagueChain } from "./chain";
 import { RequestMemo } from "./memo";
 import { createMemoizedSleeper } from "./memoizedClient";
-import { resolveMatchupWeeks, resolveRemainingRegularWeeks, resolveTransactionRounds } from "./weekBounds";
+import {
+  resolveMatchupWeeks,
+  resolveRemainingRegularWeeks,
+  resolveTransactionRounds,
+} from "./weekBounds";
 import { isUsablePreviousLeagueId } from "./bounds";
 import { SleeperNotFoundError, SleeperUnavailableError } from "../sleeper/errors";
 import type { SleeperClient } from "../sleeper/client";
 import type { LeagueSeason } from "../../shared/domain/league";
 
-function leagueDto(
-  overrides: { league_id: string } & Record<string, unknown>,
-) {
+function leagueDto(overrides: { league_id: string } & Record<string, unknown>) {
   return {
     name: "Test League",
     status: "complete",
@@ -211,7 +213,9 @@ describe("week bounds", () => {
 describe("walkLeagueChain", () => {
   it("assembles a one-season league", async () => {
     const client = createClient({
-      getLeague: vi.fn().mockResolvedValue(leagueDto({ league_id: "100", season: "2026" })),
+      getLeague: vi
+        .fn()
+        .mockResolvedValue(leagueDto({ league_id: "100", season: "2026" })),
     });
     const memo = new RequestMemo();
     const result = await walkLeagueChain(createMemoizedSleeper(client, memo), "100");
@@ -297,9 +301,11 @@ describe("walkLeagueChain", () => {
 
   it("treats tip failure as critical", async () => {
     const client = createClient({
-      getLeague: vi.fn().mockRejectedValue(
-        new SleeperUnavailableError({ endpoint: "GET /league/{league_id}" }),
-      ),
+      getLeague: vi
+        .fn()
+        .mockRejectedValue(
+          new SleeperUnavailableError({ endpoint: "GET /league/{league_id}" }),
+        ),
     });
     await expect(
       assembleLeagueHistory(client, "999", { groups: ["leagueIdentityData"] }),

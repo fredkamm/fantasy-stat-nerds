@@ -62,13 +62,7 @@ function ManagerLink({
   return <Link to={`/leagues/${leagueId}/managers/${manager.managerId}`}>{label}</Link>;
 }
 
-function LineageCard({
-  leagueId,
-  row,
-}: {
-  leagueId: string;
-  row: PickLineageDto;
-}) {
+function LineageCard({ leagueId, row }: { leagueId: string; row: PickLineageDto }) {
   return (
     <li className="rounded-lg border border-(--border) bg-(--surface) p-4 text-sm">
       <div className="mb-2 flex flex-wrap items-center gap-2">

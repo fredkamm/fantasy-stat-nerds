@@ -7,18 +7,11 @@ import type { HistoryRequestSummary } from "./history";
 import type { SeasonManagerRef } from "./seasons";
 
 export type PlayoffQualificationStatus =
-  | "clinched"
-  | "eliminated"
-  | "controls_own_path"
-  | "requires_help"
-  | "still_alive";
+  "clinched" | "eliminated" | "controls_own_path" | "requires_help" | "still_alive";
 
 export type PlayoffTiebreakMode = "points_for_then_against" | "unknown";
 
-export type PlayoffImplicationsSupport =
-  | "supported"
-  | "unsupported"
-  | "partial";
+export type PlayoffImplicationsSupport = "supported" | "unsupported" | "partial";
 
 export type PlayoffImplicationTeamDto = {
   manager: SeasonManagerRef;

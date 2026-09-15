@@ -36,6 +36,10 @@ describe("managerSelectOptions", () => {
       "3",
     );
     expect(options.map((option) => option.value)).toEqual(["3", "1", "2"]);
-    expect(options.map((option) => option.group)).toEqual(["Current", "Current", "Alumni"]);
+    expect(options.map((option) => option.group)).toEqual([
+      "Current",
+      "Current",
+      "Alumni",
+    ]);
   });
 });

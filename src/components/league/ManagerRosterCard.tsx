@@ -18,7 +18,9 @@ export function ManagerRosterCard({
   return (
     <Card id="roster-panel" padded={false} className="overflow-hidden">
       <div className="px-4 py-3 sm:px-5">
-        <h3 className="font-display text-base font-semibold text-(--text-primary)">Roster</h3>
+        <h3 className="font-display text-base font-semibold text-(--text-primary)">
+          Roster
+        </h3>
       </div>
 
       <div className="border-t border-(--border) px-4 py-4 sm:px-5">
@@ -46,14 +48,17 @@ function DepthChart({ roster }: { roster: NonNullable<ManagerCurrentRoster> }) {
   return (
     <div className="divide-y divide-(--border)">
       {rows.map((row) => (
-        <div key={row.position} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+        <div
+          key={row.position}
+          className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
+        >
           <p className="w-9 shrink-0 text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
             {positionLabel(row.position)}
           </p>
           {row.players.length === 0 ? (
             <p className="text-xs text-(--text-secondary)">—</p>
           ) : (
-            <ul className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto scrollbar-none">
+            <ul className="flex min-w-0 flex-1 scrollbar-none gap-1.5 overflow-x-auto">
               {row.players.map((player) => (
                 <li key={player.playerId}>
                   <DepthCard player={player} />

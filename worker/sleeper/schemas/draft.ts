@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { nullableNumber, nullableString, optionalSleeperId, sleeperId, stringRecord } from "./common";
+import {
+  nullableNumber,
+  nullableString,
+  optionalSleeperId,
+  sleeperId,
+  stringRecord,
+} from "./common";
 
 export const sleeperDraftSchema = z
   .object({

@@ -86,7 +86,11 @@ function pickScoringSeason(input: {
   tipLeagueSeasonId: string;
   seasons: TopPlayerSeason[];
   matchups: NormalizedMatchup[];
-}): { leagueSeasonId: string; season: string | null; basis: "current_season" | "previous_season" } | null {
+}): {
+  leagueSeasonId: string;
+  season: string | null;
+  basis: "current_season" | "previous_season";
+} | null {
   const tipIndex = input.seasons.findIndex(
     (season) => season.leagueSeasonId === input.tipLeagueSeasonId,
   );
@@ -102,7 +106,10 @@ function pickScoringSeason(input: {
     return {
       leagueSeasonId: season.leagueSeasonId,
       season: season.season ?? null,
-      basis: season.leagueSeasonId === input.tipLeagueSeasonId ? "current_season" : "previous_season",
+      basis:
+        season.leagueSeasonId === input.tipLeagueSeasonId
+          ? "current_season"
+          : "previous_season",
     };
   }
   return null;
@@ -110,11 +117,15 @@ function pickScoringSeason(input: {
 
 function seasonHasPlayerPoints(matchups: NormalizedMatchup[]): boolean {
   return matchups.some(
-    (matchup) => hasNumericPoints(matchup.home?.playersPoints) || hasNumericPoints(matchup.away?.playersPoints),
+    (matchup) =>
+      hasNumericPoints(matchup.home?.playersPoints) ||
+      hasNumericPoints(matchup.away?.playersPoints),
   );
 }
 
-function hasNumericPoints(points: Record<string, number | null> | null | undefined): boolean {
+function hasNumericPoints(
+  points: Record<string, number | null> | null | undefined,
+): boolean {
   if (!points) return false;
   return Object.values(points).some((value) => typeof value === "number");
 }
@@ -147,10 +158,9 @@ function addSide(
 }
 
 function slotFor(player: Player | undefined): ManagerTopPlayerSlot | null {
-  const positions = [
-    ...(player?.fantasyPositions ?? []),
-    player?.position,
-  ].filter((value): value is string => Boolean(value));
+  const positions = [...(player?.fantasyPositions ?? []), player?.position].filter(
+    (value): value is string => Boolean(value),
+  );
   if (positions.includes("QB")) return "QB";
   if (positions.includes("RB")) return "RB";
   if (positions.includes("WR") || positions.includes("TE")) return "WR/TE";
@@ -159,7 +169,9 @@ function slotFor(player: Player | undefined): ManagerTopPlayerSlot | null {
 
 function better(candidate: ManagerTopPlayer, current: ManagerTopPlayer): boolean {
   if (candidate.points !== current.points) return candidate.points > current.points;
-  return (candidate.fullName ?? candidate.playerId).localeCompare(
-    current.fullName ?? current.playerId,
-  ) < 0;
+  return (
+    (candidate.fullName ?? candidate.playerId).localeCompare(
+      current.fullName ?? current.playerId,
+    ) < 0
+  );
 }

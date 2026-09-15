@@ -11,8 +11,7 @@ const MEETINGS_PAGE_SIZE = 15;
 export function MeetingBadges({ meeting }: { meeting: H2hMeetingDto }) {
   const championship = meeting.isChampionshipMeeting;
   const playoff =
-    !championship &&
-    (meeting.isEliminationMeeting || meeting.stage === "playoffs");
+    !championship && (meeting.isEliminationMeeting || meeting.stage === "playoffs");
 
   const label = championship
     ? "Championship"
@@ -56,16 +55,21 @@ export function H2hMeetingsCard({
 
   if (ordered.length === 0) {
     return (
-      <EmptyState title="No meetings yet" description="These managers have not played each other." />
+      <EmptyState
+        title="No meetings yet"
+        description="These managers have not played each other."
+      />
     );
   }
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-lg border border-(--border) bg-(--surface) shadow-soft">
+      <div className="shadow-soft overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
         <div className="flex items-baseline justify-between gap-3 border-b border-(--border) px-3 py-2.5 sm:px-4">
           <h3 className="text-sm font-medium text-(--text-secondary)">All meetings</h3>
-          <p className="text-sm text-(--text-secondary)">{countLabel(ordered.length, "game")}</p>
+          <p className="text-sm text-(--text-secondary)">
+            {countLabel(ordered.length, "game")}
+          </p>
         </div>
         <ul className="divide-y divide-(--border)">
           {slice.map((meeting) => (
@@ -114,12 +118,12 @@ function MeetingRow({
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <p className="min-w-0 wrap-break-word text-sm font-semibold text-(--text-primary)">
+        <p className="min-w-0 text-sm font-semibold wrap-break-word text-(--text-primary)">
           {nameA}
         </p>
 
         <div className="flex flex-col items-center gap-0.5">
-          <p className="font-display flex items-baseline gap-1.5 text-lg font-semibold tabular-nums leading-none">
+          <p className="font-display flex items-baseline gap-1.5 text-lg leading-none font-semibold tabular-nums">
             <span className={aWon ? "text-(--success)" : "text-(--text-primary)"}>
               {meeting.managerAScore.toFixed(1)}
             </span>
@@ -133,7 +137,7 @@ function MeetingRow({
           {marker ? (
             <span
               className={cn(
-                "font-stat text-[11px] font-bold leading-none",
+                "font-stat text-[11px] leading-none font-bold",
                 aWon && "text-(--success)",
                 bWon && "text-(--danger)",
                 tied && "text-(--text-secondary)",
@@ -145,7 +149,7 @@ function MeetingRow({
           ) : null}
         </div>
 
-        <p className="min-w-0 wrap-break-word text-right text-sm font-semibold text-(--text-primary)">
+        <p className="min-w-0 text-right text-sm font-semibold wrap-break-word text-(--text-primary)">
           {nameB}
         </p>
       </div>

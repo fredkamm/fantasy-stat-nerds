@@ -35,16 +35,21 @@ function toFinish(
   };
 }
 
+function defaultOpenCard(data: SeasonDetailResponse): CardId {
+  return data.standings.length === 0 && data.bracket.available ? "bracket" : "standings";
+}
+
 export function SeasonPage() {
   const { leagueId = "", season = "" } = useParams();
 
   const [data, setData] = useState<SeasonDetailResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [implications, setImplications] = useState<PlayoffImplicationsResponse | null>(null);
+  const [implications, setImplications] = useState<PlayoffImplicationsResponse | null>(
+    null,
+  );
   const [implicationsError, setImplicationsError] = useState<string | null>(null);
   const [implicationsLoading, setImplicationsLoading] = useState(false);
-  const [openCard, setOpenCard] = useState<CardId | null>("standings");
   const seasonKey = `${leagueId}:${season}`;
 
   useEffect(() => {
@@ -58,7 +63,9 @@ export function SeasonPage() {
       } catch (err) {
         if (!cancelled) {
           setData(null);
-          setError(err instanceof SeasonsApiError ? err.message : "Could not load season.");
+          setError(
+            err instanceof SeasonsApiError ? err.message : "Could not load season.",
+          );
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -103,17 +110,47 @@ export function SeasonPage() {
     };
   }, [leagueId, season, data]);
 
-  useEffect(() => {
-    if (!data) return;
-    setOpenCard(data.standings.length === 0 && data.bracket.available ? "bracket" : "standings");
-  }, [seasonKey, data]);
-
   if (loading) return <LoadingState label="Loading season" />;
   if (error) return <ErrorState title="Season unavailable" message={error} />;
   if (!data) return null;
 
-  const champion = toFinish(data.season.season, data.season.leagueSeasonId, data.champion);
-  const runnerUp = toFinish(data.season.season, data.season.leagueSeasonId, data.runnerUp);
+  return (
+    <SeasonPageContent
+      key={seasonKey}
+      leagueId={leagueId}
+      data={data}
+      implications={implications}
+      implicationsError={implicationsError}
+      implicationsLoading={implicationsLoading}
+    />
+  );
+}
+
+function SeasonPageContent({
+  leagueId,
+  data,
+  implications,
+  implicationsError,
+  implicationsLoading,
+}: {
+  leagueId: string;
+  data: SeasonDetailResponse;
+  implications: PlayoffImplicationsResponse | null;
+  implicationsError: string | null;
+  implicationsLoading: boolean;
+}) {
+  const [openCard, setOpenCard] = useState<CardId | null>(() => defaultOpenCard(data));
+
+  const champion = toFinish(
+    data.season.season,
+    data.season.leagueSeasonId,
+    data.champion,
+  );
+  const runnerUp = toFinish(
+    data.season.season,
+    data.season.leagueSeasonId,
+    data.runnerUp,
+  );
   const showFinishes = Boolean(champion || runnerUp);
 
   function toggle(id: CardId) {
