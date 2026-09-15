@@ -1,7 +1,8 @@
 import type { JSX } from "react";
 import type { ManagerAwardKind } from "../../../../shared/api/managerAwards";
 import { cn } from "../../../lib/cn";
-import { pinIconClass, PinWell, type PinSize } from "../pins/PinWell";
+import { PinWell } from "../pins/PinWell";
+import { pinIconClass, type PinSize } from "../pins/pinClasses";
 
 const awardTone: Record<ManagerAwardKind, "champion" | "runnerUp" | "scoringTitle"> = {
   champion: "champion",
