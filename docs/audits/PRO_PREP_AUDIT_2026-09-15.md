@@ -89,13 +89,19 @@ And update Vite `resolve.alias` accordingly. Then bulk-replace `../../../shared/
 
 ---
 
-### P1-2: Large analytics module (880 lines)
+### P1-2: Large analytics module (880 lines) + file-size guidance
 
-**Where:** `worker/analytics/playoffImplications.ts`
+**Where:** `worker/analytics/playoffImplications.ts` (verified 880 lines)
 
-**Why it matters:** Single-file modules above ~500 lines become hard to navigate and test in isolation.
+**Why it matters:** Single-file modules above ~400–500 lines of mixed concerns become hard to navigate, test in isolation, and review. The standing auditor checklist prefers **many small single-job files** — one clear job per module (UI vs analytics vs Worker route vs types) — over monolithic thousand-line files.
 
-**Recommended fix:** Extract sub-concerns (e.g., `tiebreakers.ts`, `scenarioEnumeration.ts`, `clinchMath.ts`) when the next iteration touches this file. Not urgent, but flag for Phase 19 if playoff-implications work continues.
+**Scope clarification:** File and module structure is an **Auditor + Head Dev** lane, not Designer.
+
+**Recommended fix:**
+- Flag modules in the ~400–500+ line range as split candidates during future work in those files.
+- For `playoffImplications.ts`, extract sub-concerns (e.g., `tiebreakers.ts`, `scenarioEnumeration.ts`, `clinchMath.ts`) when the next iteration touches this file.
+- Avoid accumulating new `utils.ts` / `helpers.ts` catch-alls; naming should make ownership obvious.
+- Not urgent for the current file, but flag for Phase 19 if playoff-implications work continues.
 
 ---
 
@@ -132,6 +138,25 @@ console.warn("FSN service worker registration failed", error);
 **Why it matters:** Markers indicate incomplete documentation that may confuse future developers or auditors.
 
 **Recommended fix:** Audit each TODO—either complete the section or remove the marker and note "Not planned" / "Out of scope."
+
+---
+
+### P1-6: Cold league overview latency (known architectural risk)
+
+**Where:** `/api/leagues/:id/overview` route, `worker/history` assembly
+
+**What happens:** When a user navigates from the leagues list to an individual league, the overview endpoint walks `previous_league_id` links and fans out many Sleeper API calls to assemble multi-season history. For long-running dynasty leagues, this can result in noticeable latency on cold requests.
+
+**Cache behavior:**
+- **Cold path (cache miss / new colo):** Must wait on Sleeper as the source of truth. This is the floor; no internal optimization can be faster than Sleeper's response time × number of seasons.
+- **Warm assembled cache (~90s TTL):** Subsequent requests in the same Cloudflare location are fast.
+- **Completed-season origin cache (up to 24h):** Sleeper league data for `status: complete` seasons is cached longer, reducing repeat origin calls.
+
+**Why this is documented here:** This is a **known architectural risk** per the audit checklist (see also `KNOWN_LIMITATIONS.md`), not a mystery bug. The app has no application database — Sleeper is the sole source of truth. Cold-path latency is the expected cost of that architecture choice.
+
+**Recommended awareness:**
+- Do not treat slow cold loads as a bug to hotfix; the behavior is intentional given the no-DB philosophy.
+- See "Recommended next steps (perf)" below for cheap UX wins and potential future cache ADR.
 
 ---
 
@@ -193,6 +218,38 @@ console.warn("FSN service worker registration failed", error);
 
 Total estimated effort for P0 + P1: ~2 hours of focused cleanup.
 
+**Note:** P1-6 (cold league overview latency) is **awareness/documentation only** — it is not a bug to fix but a known architectural characteristic. See "Recommended next steps (perf)" for optional UX improvements.
+
+---
+
+## Recommended next steps (perf)
+
+Cold league overview latency (P1-6 above) is architectural, not a bug. Below are options in order of cost/impact.
+
+### Cheap wins (before or alongside Phase 0)
+
+These improve **perceived** performance without new infrastructure:
+
+1. **Prefetch overview on league-card hover** — Start the `/api/leagues/:id/overview` request when the user hovers a league card; by the time they click, the response may already be in-flight or cached.
+2. **Progressive UI / tip season first** — Show the current (most recent) season immediately while older history loads; users often care most about the current season anyway.
+3. **Clearer loading skeletons** — Make the "loading" state visually informative rather than a spinner; users tolerate waits better when they see structure.
+4. **Longer TTLs for fully assembled completed leagues** — If a league's most recent season is `status: complete`, consider extending the assembled-page cache beyond 90s (e.g., 1h or longer). Completed leagues do not change.
+
+### Step-change: assembled-season warm cache ADR
+
+A **deliberate ADR** (Architecture Decision Record) should evaluate whether to add an assembled-season warm cache (KV, Queues, or similar) so that cold loads for popular or recently-visited leagues hit pre-warmed data instead of fanning out to Sleeper.
+
+**Constraints to document in the ADR:**
+- Sleeper **remains source of truth**; the cache is a read-through optimization, not a second database.
+- Clear TTLs and invalidation rules are required so stale league data is never shipped as fresh.
+- Storage and egress costs vs. cold-load improvement tradeoff.
+
+**Sequence:** This is a deliberate architectural change, not a sneak-in fix. Cheap UX/cache-TTL wins should land first (lower risk, faster payoff); assembled-season warm cache as a separate, well-scoped ADR.
+
+### What will NOT speed up league pages
+
+- **Pro user / billing / accounts database alone** — Adding D1 or another database for user accounts and Stripe entitlements does **not** speed up league data loads. Account/billing DB ≠ league-data cache. Do not conflate Phase 0 (accounts + Stripe) with a league-data cache ADR.
+
 ---
 
 ## Pro readiness checklist
@@ -228,4 +285,31 @@ The following areas were **not audited** per the brief:
 
 ---
 
+## Auditor role clarification
+
+This section documents the standing auditor responsibilities for future reference.
+
+### When audits happen
+
+- **Milestone-only audits** — Audits are performed at development pauses and big milestones, not continuously.
+- Audit scope is defined by the milestone (e.g., "Pro-prep" for this audit).
+
+### Deliverable scope
+
+- **List-only findings** — Auditors document findings and recommendations; they do not submit fix PRs unless Fred or Head Dev explicitly greenlights fix work.
+- Audit reports are delivered as markdown documents in `docs/audits/`.
+
+### Handoff chain
+
+- **Fred is middleman to Cursor** — Fred reviews audit findings and decides what (if anything) to action.
+- **Head Dev reviews docs for Cursor-readiness** — Before Cursor receives a task, Head Dev ensures the documentation and context are sufficient for autonomous implementation.
+
+### Lane boundaries
+
+- **Codebase structure (file organization, module size)** — Auditor + Head Dev lane.
+- **Design/UX** — Designer lane; out of scope for code audits unless it blocks engineering standards.
+
+---
+
 *Audit performed by Cloud Agent. Report delivered to `docs/audits/PRO_PREP_AUDIT_2026-09-15.md`.*
+*Refreshed 2026-09-15: added file-size guidance, cold-load explanation, performance recommendations, auditor role clarification.*
