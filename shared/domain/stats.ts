@@ -136,7 +136,12 @@ export type LeagueAggregateStats = {
   playoffWinsByManager: Record<string, number>;
   playoffLossesByManager: Record<string, number>;
   playoffWinPercentageByManager: Record<string, number | null>;
-  highestSingleGameScore: { managerId: ManagerId | null; score: number; week: number; season: string | null } | null;
+  highestSingleGameScore: {
+    managerId: ManagerId | null;
+    score: number;
+    week: number;
+    season: string | null;
+  } | null;
   availability: DataAvailability;
 };
 

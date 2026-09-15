@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { computeMedianWins, computeSeasonMedianWins, medianOf, recordFromMedian } from "./median";
 import {
-  normalizeMatchupEntries,
-  pairNormalizedMatchups,
-} from "../normalize/matchup";
+  computeMedianWins,
+  computeSeasonMedianWins,
+  medianOf,
+  recordFromMedian,
+} from "./median";
+import { normalizeMatchupEntries, pairNormalizedMatchups } from "../normalize/matchup";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
 
 const mike = "mike";
@@ -34,7 +36,9 @@ function week(weekNum: number, rows: SleeperMatchup[], playoffWeekStart = 15) {
       [4, pat],
     ]),
   });
-  return pairNormalizedMatchups(entries, { settings: { playoff_week_start: playoffWeekStart } });
+  return pairNormalizedMatchups(entries, {
+    settings: { playoff_week_start: playoffWeekStart },
+  });
 }
 
 describe("medianOf", () => {
@@ -91,22 +95,14 @@ describe("computeMedianWins", () => {
   });
 
   it("does not count playoff weeks", () => {
-    const matchups = week(
-      15,
-      [dto(1, 1, 200), dto(2, 1, 10)],
-      15,
-    );
+    const matchups = week(15, [dto(1, 1, 200), dto(2, 1, 10)], 15);
     const { wins, seasons } = computeMedianWins(matchups, new Map([["lg-1", true]]));
     expect(wins[mike] ?? 0).toBe(0);
     expect(seasons[mike] ?? 0).toBe(0);
   });
 
   it("includes bye and unpaired scores in the weekly median field", () => {
-    const matchups = week(1, [
-      dto(1, 1, 120),
-      dto(2, 1, 100),
-      dto(3, 99, 90),
-    ]);
+    const matchups = week(1, [dto(1, 1, 120), dto(2, 1, 100), dto(3, 99, 90)]);
     const { wins, losses } = computeMedianWins(matchups, new Map([["lg-1", true]]));
     // Scores 120, 100, 90 — median 100. Mike above, Tony ties, Sam below.
     expect(wins[mike]).toBe(1);
@@ -114,12 +110,7 @@ describe("computeMedianWins", () => {
   });
 
   it("does not count unplayed 0-0 weeks as median ties", () => {
-    const matchups = week(1, [
-      dto(1, 1, 0),
-      dto(2, 1, 0),
-      dto(3, 2, 0),
-      dto(4, 2, 0),
-    ]);
+    const matchups = week(1, [dto(1, 1, 0), dto(2, 1, 0), dto(3, 2, 0), dto(4, 2, 0)]);
     const { wins, losses, ties, seasons } = computeMedianWins(
       matchups,
       new Map([["lg-1", true]]),
@@ -149,7 +140,10 @@ describe("recordFromMedian", () => {
   });
 
   it("reads a manager line out of a median table", () => {
-    const median = computeMedianWins(week(1, [dto(1, 1, 120), dto(2, 1, 100)]), new Map([["lg-1", true]]));
+    const median = computeMedianWins(
+      week(1, [dto(1, 1, 120), dto(2, 1, 100)]),
+      new Map([["lg-1", true]]),
+    );
     expect(recordFromMedian(median, mike)).toEqual({ wins: 1, losses: 0, ties: 0 });
     expect(recordFromMedian(median, tony)).toEqual({ wins: 0, losses: 1, ties: 0 });
   });
@@ -158,7 +152,11 @@ describe("recordFromMedian", () => {
 describe("computeSeasonMedianWins", () => {
   it("returns null when that season does not use median", () => {
     expect(
-      computeSeasonMedianWins(week(1, [dto(1, 1, 120), dto(2, 1, 100)]), new Map([["lg-1", false]]), "lg-1"),
+      computeSeasonMedianWins(
+        week(1, [dto(1, 1, 120), dto(2, 1, 100)]),
+        new Map([["lg-1", false]]),
+        "lg-1",
+      ),
     ).toBeNull();
   });
 });

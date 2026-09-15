@@ -17,23 +17,30 @@ export function SeasonHero({
 
   return (
     <header className="space-y-3">
-      <Link to={`/leagues/${leagueId}/seasons`} className="text-sm font-medium text-(--accent)">
+      <Link
+        to={`/leagues/${leagueId}/seasons`}
+        className="text-sm font-medium text-(--accent)"
+      >
         ← All seasons
       </Link>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <h2
           className={cn(
-            "font-display text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl",
+            "font-display text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl",
             live ? "text-(--accent)" : "text-(--text-primary)",
           )}
         >
           {year}
         </h2>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {season.isCurrentSeason && !live ? <Badge tone="success">This season</Badge> : null}
+          {season.isCurrentSeason && !live ? (
+            <Badge tone="success">This season</Badge>
+          ) : null}
           {status ? <Badge tone={live ? "success" : "neutral"}>{status}</Badge> : null}
           {season.leagueSize != null ? <Badge>{season.leagueSize} teams</Badge> : null}
-          {season.playoffSize != null ? <Badge>{season.playoffSize} playoff teams</Badge> : null}
+          {season.playoffSize != null ? (
+            <Badge>{season.playoffSize} playoff teams</Badge>
+          ) : null}
         </div>
       </div>
     </header>

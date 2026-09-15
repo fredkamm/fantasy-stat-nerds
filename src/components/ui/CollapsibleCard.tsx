@@ -36,7 +36,7 @@ export function CollapsibleCard({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
-          className="flex min-h-touch w-full items-center gap-3 px-4 py-3 text-left sm:px-5"
+          className="min-h-touch flex w-full items-center gap-3 px-4 py-3 text-left sm:px-5"
         >
           <IconWell icon={icon} tone={iconTone} />
           <span className="min-w-0 flex-1">
@@ -44,7 +44,9 @@ export function CollapsibleCard({
               {title}
             </span>
             {open && subtitle != null && subtitle !== "" ? (
-              <span className="mt-0.5 block text-sm text-(--text-secondary)">{subtitle}</span>
+              <span className="mt-0.5 block text-sm text-(--text-secondary)">
+                {subtitle}
+              </span>
             ) : null}
             {!open && preview != null && preview !== "" ? (
               typeof preview === "string" ? (
@@ -52,7 +54,9 @@ export function CollapsibleCard({
                   {preview}
                 </span>
               ) : (
-                <span className="mt-1 block text-sm text-(--text-secondary)">{preview}</span>
+                <span className="mt-1 block text-sm text-(--text-secondary)">
+                  {preview}
+                </span>
               )
             ) : null}
           </span>
@@ -66,7 +70,10 @@ export function CollapsibleCard({
         </button>
       </h3>
       {open ? (
-        <div id={panelId} className="border-t border-(--border) px-4 pb-4 sm:px-5 sm:pb-5">
+        <div
+          id={panelId}
+          className="border-t border-(--border) px-4 pb-4 sm:px-5 sm:pb-5"
+        >
           {children}
         </div>
       ) : null}

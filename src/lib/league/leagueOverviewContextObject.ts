@@ -8,4 +8,6 @@ export type LeagueOverviewContextValue = {
   reload: () => void;
 };
 
-export const LeagueOverviewContext = createContext<LeagueOverviewContextValue | null>(null);
+export const LeagueOverviewContext = createContext<LeagueOverviewContextValue | null>(
+  null,
+);

@@ -39,27 +39,17 @@ export function ManagerAwardBadges({
   );
 }
 
-function AwardCluster({
-  award,
-  size,
-}: {
-  award: ManagerAward;
-  size: PinSize;
-}) {
+function AwardCluster({ award, size }: { award: ManagerAward; size: PinSize }) {
   const label = managerAwardLabel(award);
 
   return (
-    <span
-      className="inline-flex items-center gap-1.5"
-      title={label}
-      aria-label={label}
-    >
+    <span className="inline-flex items-center gap-1.5" title={label} aria-label={label}>
       <AwardMark kind={award.kind} size={size} />
       <span
         aria-hidden
         className={cn(
-          "font-medium leading-none whitespace-nowrap",
-          size === "lg" ? "text-sm" : "text-xs max-narrow:text-[11px]",
+          "leading-none font-medium whitespace-nowrap",
+          size === "lg" ? "text-sm" : "max-narrow:text-[11px] text-xs",
           countClass[award.kind],
         )}
       >
@@ -68,8 +58,8 @@ function AwardCluster({
       {award.count > 1 ? (
         <span
           className={cn(
-            "font-stat font-semibold leading-none",
-            size === "lg" ? "text-sm" : "text-xs max-narrow:text-[11px]",
+            "font-stat leading-none font-semibold",
+            size === "lg" ? "text-sm" : "max-narrow:text-[11px] text-xs",
             countClass[award.kind],
           )}
         >

@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  discoverByUsername,
-  discoverByUserId,
-  getLeagueSummary,
-} from "./service";
+import { discoverByUsername, discoverByUserId, getLeagueSummary } from "./service";
 import type { SleeperClient } from "../sleeper/client";
 import { SleeperNotFoundError, SleeperUnavailableError } from "../sleeper/errors";
 
@@ -114,9 +110,11 @@ describe("discoverByUsername", () => {
 
   it("propagates not found", async () => {
     const client = createClientMock({
-      getUser: vi.fn().mockRejectedValue(
-        new SleeperNotFoundError({ endpoint: "GET /user/{username_or_user_id}" }),
-      ),
+      getUser: vi
+        .fn()
+        .mockRejectedValue(
+          new SleeperNotFoundError({ endpoint: "GET /user/{username_or_user_id}" }),
+        ),
     });
     await expect(discoverByUsername(client, "nope")).rejects.toBeInstanceOf(
       SleeperNotFoundError,
@@ -125,9 +123,11 @@ describe("discoverByUsername", () => {
 
   it("propagates unavailable Sleeper", async () => {
     const client = createClientMock({
-      getUser: vi.fn().mockRejectedValue(
-        new SleeperUnavailableError({ endpoint: "GET /user/{username_or_user_id}" }),
-      ),
+      getUser: vi
+        .fn()
+        .mockRejectedValue(
+          new SleeperUnavailableError({ endpoint: "GET /user/{username_or_user_id}" }),
+        ),
     });
     await expect(discoverByUsername(client, "fredkamm")).rejects.toBeInstanceOf(
       SleeperUnavailableError,

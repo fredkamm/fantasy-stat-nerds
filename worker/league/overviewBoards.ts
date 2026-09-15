@@ -42,7 +42,11 @@ export function buildOverviewLeaderboards({
 } {
   const currentWinsBoard = (
     valueFor: (sheet: ManagerStatSheet | undefined) => number,
-    recordFor: (sheet: ManagerStatSheet | undefined) => { wins: number; losses: number; ties: number },
+    recordFor: (sheet: ManagerStatSheet | undefined) => {
+      wins: number;
+      losses: number;
+      ties: number;
+    },
     seasonsFor: (sheet: ManagerStatSheet | undefined) => number,
   ): WinsLeaderboardEntry[] =>
     currentManagerIds
@@ -117,7 +121,8 @@ function finishBoard(
 ): FinishLeaderboardEntry[] {
   return [...sheets.entries()]
     .map(([managerId, sheet]) => {
-      const value = kind === "championships" ? sheet.championships : sheet.runnerUpFinishes;
+      const value =
+        kind === "championships" ? sheet.championships : sheet.runnerUpFinishes;
       const seasons =
         kind === "championships" ? sheet.championshipSeasons : sheet.runnerUpSeasons;
       return {

@@ -7,9 +7,7 @@ afterEach(() => {
   clearPlayerCatalogCache();
 });
 
-function leagueDto(
-  overrides: { league_id: string } & Record<string, unknown>,
-) {
+function leagueDto(overrides: { league_id: string } & Record<string, unknown>) {
   return {
     name: "Test League",
     status: "complete",
@@ -101,9 +99,9 @@ function createClient(overrides: Partial<SleeperClient> = {}): SleeperClient {
         },
       ];
     }),
-    getWinnersBracket: vi.fn().mockResolvedValue([
-      { r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
-    ]),
+    getWinnersBracket: vi
+      .fn()
+      .mockResolvedValue([{ r: 1, m: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 }]),
     getLosersBracket: vi.fn().mockResolvedValue([]),
     getNflPlayers: vi.fn().mockResolvedValue({
       "4046": {
@@ -172,7 +170,9 @@ describe("buildManagerProfile", () => {
     expect(result.seasonHistory[0]?.championship).toBe(true);
     expect(result.seasonHistory[0]?.finish).toBe(1);
     expect(result.seasonHistory[0]?.medianRecord).toBeNull();
-    expect(result.seasonHistory[0]?.overallRecord).toEqual(result.seasonHistory[0]?.record);
+    expect(result.seasonHistory[0]?.overallRecord).toEqual(
+      result.seasonHistory[0]?.record,
+    );
     expect(result.currentRoster?.players).toHaveLength(2);
     expect(result.currentRoster?.players.find((p) => p.playerId === "6794")?.points).toBe(
       30,
@@ -183,9 +183,9 @@ describe("buildManagerProfile", () => {
     expect(result.currentRoster?.players.find((p) => p.playerId === "4046")?.slot).toBe(
       "starter",
     );
-    expect(result.currentRoster?.players.find((p) => p.playerId === "4046")?.fullName).toBe(
-      "Justin Jefferson",
-    );
+    expect(
+      result.currentRoster?.players.find((p) => p.playerId === "4046")?.fullName,
+    ).toBe("Justin Jefferson");
     expect(result.currentRoster?.positions).toEqual(["QB", "RB"]);
     expect(result.currentRoster?.positions.includes("K")).toBe(false);
     expect(result.h2hPreview.series[0]?.managerBId).toBe("222222222");
@@ -214,8 +214,16 @@ describe("buildManagerProfile", () => {
     });
     const result = await buildManagerProfile(client, "100", "111111111");
     expect(result.seasonHistory[0]?.record).toEqual({ wins: 1, losses: 0, ties: 0 });
-    expect(result.seasonHistory[0]?.medianRecord).toEqual({ wins: 1, losses: 0, ties: 0 });
-    expect(result.seasonHistory[0]?.overallRecord).toEqual({ wins: 2, losses: 0, ties: 0 });
+    expect(result.seasonHistory[0]?.medianRecord).toEqual({
+      wins: 1,
+      losses: 0,
+      ties: 0,
+    });
+    expect(result.seasonHistory[0]?.overallRecord).toEqual({
+      wins: 2,
+      losses: 0,
+      ties: 0,
+    });
     expect(result.career.medianRecord).toEqual({ wins: 1, losses: 0, ties: 0 });
   });
 

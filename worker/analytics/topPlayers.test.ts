@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { available } from "../../shared/domain/availability";
 import type { Player } from "../../shared/domain/player";
-import {
-  normalizeMatchupEntries,
-  pairNormalizedMatchups,
-} from "../normalize/matchup";
+import { normalizeMatchupEntries, pairNormalizedMatchups } from "../normalize/matchup";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
 import { computeManagerTopPlayers } from "./topPlayers";
 
@@ -43,11 +40,7 @@ function week(
   return pairNormalizedMatchups(entries, { settings: { playoff_week_start: 15 } });
 }
 
-function player(
-  playerId: string,
-  fullName: string,
-  position: string,
-): Player {
+function player(playerId: string, fullName: string, position: string): Player {
   return {
     playerId,
     firstName: fullName.split(" ")[0] ?? null,
@@ -96,10 +89,7 @@ describe("computeManagerTopPlayers", () => {
   });
 
   it("uses league-wide points so an offseason acquisition still ranks", () => {
-    const matchups = week(1, [
-      dto(1, 1, 20, { wr1: 8 }),
-      dto(2, 1, 30, { te1: 22 }),
-    ]);
+    const matchups = week(1, [dto(1, 1, 20, { wr1: 8 }), dto(2, 1, 30, { te1: 22 })]);
 
     const result = computeManagerTopPlayers({
       tipLeagueSeasonId: "lg-2025",
@@ -123,8 +113,22 @@ describe("computeManagerTopPlayers", () => {
     const tip = week(
       1,
       [
-        { roster_id: 1, matchup_id: 1, points: 0, custom_points: null, starters: [], players: [] },
-        { roster_id: 2, matchup_id: 1, points: 0, custom_points: null, starters: [], players: [] },
+        {
+          roster_id: 1,
+          matchup_id: 1,
+          points: 0,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
+        {
+          roster_id: 2,
+          matchup_id: 1,
+          points: 0,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
       ],
       "lg-2025",
       "2025",

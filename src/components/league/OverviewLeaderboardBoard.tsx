@@ -83,7 +83,7 @@ export function OverviewLeaderboardBoard({
                 aria-controls={`overview-board-${board.id}`}
                 id={`overview-board-trigger-${board.id}`}
                 className={cn(
-                  "flex min-h-touch w-full items-center gap-3 px-3 text-left sm:px-4",
+                  "min-h-touch flex w-full items-center gap-3 px-3 text-left sm:px-4",
                   open && "border-b border-(--border)",
                 )}
                 onClick={() => onToggle(board.id)}
@@ -152,9 +152,7 @@ function scrollOpenBoardWithTrailing(openCard: HTMLElement) {
   const next = openCard.nextElementSibling;
   // Keep the open board and the next collapsed section below it in view together.
   const regionTop = openRect.top;
-  const regionBottom = next
-    ? next.getBoundingClientRect().bottom
-    : openRect.bottom;
+  const regionBottom = next ? next.getBoundingClientRect().bottom : openRect.bottom;
   const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
   const pad = 12;
 

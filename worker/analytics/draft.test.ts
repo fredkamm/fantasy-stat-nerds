@@ -36,9 +36,7 @@ function pick(
   };
 }
 
-function draft(
-  partial: Partial<Draft> & Pick<Draft, "draftId" | "type">,
-): Draft {
+function draft(partial: Partial<Draft> & Pick<Draft, "draftId" | "type">): Draft {
   return {
     leagueSeasonId: (partial.leagueSeasonId ?? "lg1") as Draft["leagueSeasonId"],
     season: partial.season ?? "2024",
@@ -70,9 +68,7 @@ describe("buildPickLineages", () => {
     });
 
     expect(results).toHaveLength(1);
-    expect(results[0]?.transfers).toEqual([
-      { fromRosterSlotId: 1, toRosterSlotId: 3 },
-    ]);
+    expect(results[0]?.transfers).toEqual([{ fromRosterSlotId: 1, toRosterSlotId: 3 }]);
     expect(results[0]?.finalOwnerRosterSlotId).toBe(3);
     expect(results[0]?.unresolved).toBe(false);
     expect(results[0]?.selectedPlayer).toBeNull();
@@ -289,9 +285,7 @@ describe("manager and repeat draft history", () => {
         rosterSlotId: 1,
       }),
     ];
-    const rosterOwnerBySeason = new Map([
-      ["lg1", new Map([[1, "m1"]])],
-    ]);
+    const rosterOwnerBySeason = new Map([["lg1", new Map([[1, "m1"]])]]);
     const history = buildManagerDraftPickStats({
       picks,
       drafts,
@@ -371,13 +365,23 @@ describe("manager and repeat draft history", () => {
 });
 
 describe("buildManagerFirstRoundHistory", () => {
-  const rosterOwnerBySeason = new Map([["lg1", new Map([[1, "m1"], [2, "m2"]])]]);
+  const rosterOwnerBySeason = new Map([
+    [
+      "lg1",
+      new Map([
+        [1, "m1"],
+        [2, "m2"],
+      ]),
+    ],
+  ]);
 
   it("lists every first-round pick the manager made in a draft", () => {
     const rows = buildManagerFirstRoundHistory({
       managerId: "m1",
       managerLeagueSeasonIds: ["lg1"],
-      drafts: [draft({ draftId: "d1", type: "linear", season: "2024", leagueSeasonId: "lg1" })],
+      drafts: [
+        draft({ draftId: "d1", type: "linear", season: "2024", leagueSeasonId: "lg1" }),
+      ],
       picks: [
         pick({
           draftId: "d1",
@@ -422,7 +426,9 @@ describe("buildManagerFirstRoundHistory", () => {
     const rows = buildManagerFirstRoundHistory({
       managerId: "m1",
       managerLeagueSeasonIds: ["lg1"],
-      drafts: [draft({ draftId: "d1", type: "linear", season: "2025", leagueSeasonId: "lg1" })],
+      drafts: [
+        draft({ draftId: "d1", type: "linear", season: "2025", leagueSeasonId: "lg1" }),
+      ],
       picks: [
         pick({
           draftId: "d1",
@@ -454,7 +460,9 @@ describe("buildManagerFirstRoundHistory", () => {
     const rows = buildManagerFirstRoundHistory({
       managerId: "m1",
       managerLeagueSeasonIds: ["lg1"],
-      drafts: [draft({ draftId: "d2", type: "linear", season: "2023", leagueSeasonId: "lg2" })],
+      drafts: [
+        draft({ draftId: "d2", type: "linear", season: "2023", leagueSeasonId: "lg2" }),
+      ],
       picks: [
         pick({
           draftId: "d2",
@@ -474,7 +482,9 @@ describe("buildManagerFirstRoundHistory", () => {
     const rows = buildManagerFirstRoundHistory({
       managerId: "m1",
       managerLeagueSeasonIds: ["lg1"],
-      drafts: [draft({ draftId: "d1", type: "snake", season: "2024", leagueSeasonId: "lg1" })],
+      drafts: [
+        draft({ draftId: "d1", type: "snake", season: "2024", leagueSeasonId: "lg1" }),
+      ],
       picks: [
         pick({
           draftId: "d1",

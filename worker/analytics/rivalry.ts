@@ -79,8 +79,7 @@ export function scoreRivalry(
 ): RivalryScoreBreakdown {
   const minMeetings = options?.minMeetings ?? DEFAULT_MIN_RIVALRY_MEETINGS;
   const games = result.games;
-  const playoffGames =
-    result.playoff.wins + result.playoff.losses + result.playoff.ties;
+  const playoffGames = result.playoff.wins + result.playoff.losses + result.playoff.ties;
   const championshipMeetings = options?.championshipMeetings ?? 0;
   const eliminationMeetings = options?.eliminationMeetings ?? 0;
 
@@ -243,8 +242,12 @@ export function enrichRivalrySeries(
     };
   });
 
-  const championshipMeetings = annotatedMeetings.filter((m) => m.isChampionshipMeeting).length;
-  const eliminationMeetings = annotatedMeetings.filter((m) => m.isEliminationMeeting).length;
+  const championshipMeetings = annotatedMeetings.filter(
+    (m) => m.isChampionshipMeeting,
+  ).length;
+  const eliminationMeetings = annotatedMeetings.filter(
+    (m) => m.isEliminationMeeting,
+  ).length;
   const playoffMeetings = annotatedMeetings.filter((m) => m.stage === "playoffs").length;
 
   const rivalry = scoreRivalry(result, {
@@ -256,9 +259,7 @@ export function enrichRivalrySeries(
   return {
     result,
     winPercentageForA:
-      result.games > 0
-        ? (result.winsForA + 0.5 * result.ties) / result.games
-        : null,
+      result.games > 0 ? (result.winsForA + 0.5 * result.ties) / result.games : null,
     playoffMeetings,
     championshipMeetings,
     eliminationMeetings,
@@ -278,7 +279,10 @@ function meetingKey(meeting: RivalryMeeting): string {
   return `${meeting.leagueSeasonId}:${meeting.week}:${meeting.season ?? ""}`;
 }
 
-function rosterIdsForManager(matchups: NormalizedMatchup[], managerId: string): Set<number> {
+function rosterIdsForManager(
+  matchups: NormalizedMatchup[],
+  managerId: string,
+): Set<number> {
   const ids = new Set<number>();
   for (const matchup of matchups) {
     for (const side of [matchup.home, matchup.away]) {
@@ -304,7 +308,9 @@ function pickBiggestWin(
   return [...wins].sort((a, b) => b.margin - a.margin)[0]!;
 }
 
-function pickHighestCombined(meetings: SeriesNotableMeeting[]): SeriesNotableMeeting | null {
+function pickHighestCombined(
+  meetings: SeriesNotableMeeting[],
+): SeriesNotableMeeting | null {
   if (meetings.length === 0) return null;
   return [...meetings].sort((a, b) => b.combined - a.combined)[0]!;
 }

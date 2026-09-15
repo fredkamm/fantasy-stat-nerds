@@ -31,12 +31,16 @@ export function ChipToggleGroup<T extends string>({
     return (
       <div
         className={cn(
-          "min-w-0 w-full max-w-full overflow-x-auto scrollbar-none",
+          "w-full max-w-full min-w-0 scrollbar-none overflow-x-auto",
           edgeFade &&
             "mask-[linear-gradient(90deg,#000_0%,#000_calc(100%-1.25rem),transparent)]",
         )}
       >
-        <div role="group" aria-label={label} className={cn("flex w-max min-w-full gap-2", edgeFade && "pr-3")}>
+        <div
+          role="group"
+          aria-label={label}
+          className={cn("flex w-max min-w-full gap-2", edgeFade && "pr-3")}
+        >
           {options.map((option) => {
             const selected = option.value === value;
             return (
@@ -45,7 +49,7 @@ export function ChipToggleGroup<T extends string>({
                 type="button"
                 aria-pressed={selected}
                 className={cn(
-                  "min-h-touch inline-flex min-w-max items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-sm font-medium transition",
+                  "min-h-touch inline-flex min-w-max items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium whitespace-nowrap transition",
                   selected
                     ? filled
                       ? "border-transparent bg-(--accent) text-(--accent-contrast)"
@@ -67,7 +71,7 @@ export function ChipToggleGroup<T extends string>({
   }
 
   return (
-    <div className="min-w-0 w-full max-w-full overflow-x-auto scrollbar-none">
+    <div className="w-full max-w-full min-w-0 scrollbar-none overflow-x-auto">
       <div
         role="group"
         aria-label={label}
@@ -81,7 +85,7 @@ export function ChipToggleGroup<T extends string>({
               type="button"
               aria-pressed={selected}
               className={cn(
-                "min-h-touch inline-flex min-w-max flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium transition sm:px-3.5",
+                "min-h-touch inline-flex min-w-max flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition sm:px-3.5",
                 selected
                   ? "bg-(--accent-soft) text-(--accent) ring-1 ring-(--accent)"
                   : "text-(--text-secondary) hover:bg-(--surface-elevated) hover:text-(--text-primary)",

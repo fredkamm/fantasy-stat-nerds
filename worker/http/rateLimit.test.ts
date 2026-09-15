@@ -35,8 +35,20 @@ describe("API rate limit helpers", () => {
 
   it("skips health and non-API paths", async () => {
     const env = {} as RateLimitEnv;
-    expect(await enforceApiRateLimits(request("/api/health"), env, new URL("https://x/api/health"))).toBeNull();
-    expect(await enforceApiRateLimits(request("/leagues/1"), env, new URL("https://x/leagues/1"))).toBeNull();
+    expect(
+      await enforceApiRateLimits(
+        request("/api/health"),
+        env,
+        new URL("https://x/api/health"),
+      ),
+    ).toBeNull();
+    expect(
+      await enforceApiRateLimits(
+        request("/leagues/1"),
+        env,
+        new URL("https://x/leagues/1"),
+      ),
+    ).toBeNull();
   });
 
   it("returns 429 when the API limiter rejects", async () => {

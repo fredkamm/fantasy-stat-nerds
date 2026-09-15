@@ -27,7 +27,8 @@ export function PlayoffHistoryCard({
   const managerId = row.manager.managerId;
   const blank =
     row.playoffGames === 0 && row.championships === 0 && row.runnerUpFinishes === 0;
-  const winPct = !blank && row.sampleMet ? formatWholePct(row.playoffWinningPercentage) : "—";
+  const winPct =
+    !blank && row.sampleMet ? formatWholePct(row.playoffWinningPercentage) : "—";
   const smallSample = !row.sampleMet && row.playoffGames > 0;
   const awards = awardsForPlayoffCard(row, card);
 

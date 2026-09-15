@@ -135,13 +135,15 @@ function StoryTile({
       <p className="mt-1.5 truncate font-medium text-(--text-primary)">{name}</p>
       <p
         className={cn(
-          "mt-1 font-display text-2xl font-semibold tabular-nums leading-none",
+          "font-display mt-1 text-2xl leading-none font-semibold tabular-nums",
           tone === "success" ? "text-(--success)" : "text-(--danger)",
         )}
       >
         {formatSeries(item)}
       </p>
-      {meta ? <p className="mt-1.5 truncate text-xs text-(--text-secondary)">{meta}</p> : null}
+      {meta ? (
+        <p className="mt-1.5 truncate text-xs text-(--text-secondary)">{meta}</p>
+      ) : null}
     </Link>
   );
 }
@@ -167,14 +169,14 @@ function SeriesRow({
   const meetingsLine =
     mode === "playoff"
       ? countLabel(item.playoffMeetings, "playoff game")
-      : [countLabel(item.games, "meeting"), item.currentStreak ? `streak ${item.currentStreak}` : null]
+      : [
+          countLabel(item.games, "meeting"),
+          item.currentStreak ? `streak ${item.currentStreak}` : null,
+        ]
           .filter(Boolean)
           .join(" · ");
 
-  const record =
-    mode === "playoff"
-      ? formatRecord(playoff)
-      : formatSeries(item);
+  const record = mode === "playoff" ? formatRecord(playoff) : formatSeries(item);
 
   const recordClass =
     mode === "playoff"
@@ -217,7 +219,10 @@ function SeriesRow({
   );
 }
 
-function filterSeries(series: ManagerRivalrySeries[], filter: RivalFilter): ManagerRivalrySeries[] {
+function filterSeries(
+  series: ManagerRivalrySeries[],
+  filter: RivalFilter,
+): ManagerRivalrySeries[] {
   if (filter === "playoff") {
     return [...series]
       .filter((row) => row.playoffMeetings > 0)
@@ -282,9 +287,7 @@ function shortRivalryLabel(label: RivalryLabelDto): string {
   }
 }
 
-function rivalryBadge(
-  label: RivalryLabelDto,
-): { label: string; tone: BadgeTone } | null {
+function rivalryBadge(label: RivalryLabelDto): { label: string; tone: BadgeTone } | null {
   if (label === "Insufficient History") return null;
   const short = shortRivalryLabel(label);
   if (short === "Rivalry") return { label: short, tone: "warning" };

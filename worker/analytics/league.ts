@@ -28,8 +28,7 @@ export function computeLeagueAggregateStats(
   }
 
   const seasons =
-    options?.leagueSeasons ??
-    uniqueSeasons(matchups, options?.winnersBracketBySeason);
+    options?.leagueSeasons ?? uniqueSeasons(matchups, options?.winnersBracketBySeason);
   const managers: LeagueSheetManager[] =
     options?.managers ??
     [...managerIds].map((managerId) => ({ managerId, snapshots: [] }));

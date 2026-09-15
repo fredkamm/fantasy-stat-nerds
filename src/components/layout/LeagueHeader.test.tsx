@@ -32,7 +32,9 @@ describe("LeagueHeader breadcrumb", () => {
       "href",
       "/users/12345",
     );
-    expect(screen.getByRole("heading", { name: "The Big Dynasty League" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "The Big Dynasty League" }),
+    ).toBeInTheDocument();
   });
 
   it("falls back to Search when no user was looked up this tab", () => {

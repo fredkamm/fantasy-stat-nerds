@@ -222,7 +222,7 @@ export function PortfolioPanel({
         />
       ) : (
         <>
-          <ul className="divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface) shadow-soft">
+          <ul className="shadow-soft divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
             {paged.map((share) => (
               <li key={share.playerId}>
                 <PortfolioPlayerRow
@@ -279,7 +279,7 @@ function PortfolioPlayerRow({
           {share.position ? (
             <span
               className={cn(
-                "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm px-1 text-[10px] font-semibold leading-none",
+                "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm px-1 text-[10px] leading-none font-semibold",
                 POSITION_TONE_CLASS[share.position] ?? POSITION_TONE_CLASS.neutral,
               )}
             >
@@ -287,7 +287,7 @@ function PortfolioPlayerRow({
             </span>
           ) : null}
           {share.team ? (
-            <span className="shrink-0 font-stat text-xs text-(--text-secondary)">
+            <span className="font-stat shrink-0 text-xs text-(--text-secondary)">
               {share.team}
             </span>
           ) : null}
@@ -306,7 +306,9 @@ function PortfolioPlayerRow({
           className="flex size-6 shrink-0 items-center justify-center text-(--text-secondary) transition group-hover:text-(--accent)"
           aria-hidden
         >
-          <ChevronDown className={cn("size-4 transition-transform", expanded && "rotate-180")} />
+          <ChevronDown
+            className={cn("size-4 transition-transform", expanded && "rotate-180")}
+          />
         </span>
       </button>
 

@@ -1,4 +1,8 @@
-import type { SeasonBracketGameDto, SeasonBracketRoundDto, SeasonManagerRef } from "../../shared/api/seasons";
+import type {
+  SeasonBracketGameDto,
+  SeasonBracketRoundDto,
+  SeasonManagerRef,
+} from "../../shared/api/seasons";
 import type { LeagueMembershipResolutionDto } from "../../shared/api/membership";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
 import { findChampionshipGame } from "../analytics";
@@ -21,7 +25,10 @@ function playoffMatchupForGame(
   return hits.find((matchup) => matchup.completed) ?? hits[0] ?? null;
 }
 
-function rosterScore(matchup: NormalizedMatchup | null, rosterId: number | null): number | null {
+function rosterScore(
+  matchup: NormalizedMatchup | null,
+  rosterId: number | null,
+): number | null {
   if (!matchup || rosterId == null) return null;
   for (const side of [matchup.home, matchup.away]) {
     if (side?.rosterSlotId === rosterId) return scoreValue(side);
@@ -73,7 +80,10 @@ function bracketGameDto(
   };
 }
 
-function feedPosition(game: PlayoffBracketMatch, previous: PlayoffBracketMatch[]): number {
+function feedPosition(
+  game: PlayoffBracketMatch,
+  previous: PlayoffBracketMatch[],
+): number {
   const feeds = [game.team1FromWinnerMatch, game.team2FromWinnerMatch];
   const indexes = feeds
     .map((match) => previous.findIndex((prior) => prior.match === match))
@@ -105,7 +115,11 @@ export function buildChampionRefs(
         ? seasonManagerRef(champOwner?.managerId ?? null, labelFor, {
             rosterSlotId: final.winnerRosterSlotId,
             franchiseId: champOwner?.franchiseId ?? null,
-            teamName: teamNameFor(membership, champOwner?.managerId ?? null, leagueSeasonId),
+            teamName: teamNameFor(
+              membership,
+              champOwner?.managerId ?? null,
+              leagueSeasonId,
+            ),
           })
         : null,
     runnerUp:
@@ -113,7 +127,11 @@ export function buildChampionRefs(
         ? seasonManagerRef(runnerOwner?.managerId ?? null, labelFor, {
             rosterSlotId: final.loserRosterSlotId,
             franchiseId: runnerOwner?.franchiseId ?? null,
-            teamName: teamNameFor(membership, runnerOwner?.managerId ?? null, leagueSeasonId),
+            teamName: teamNameFor(
+              membership,
+              runnerOwner?.managerId ?? null,
+              leagueSeasonId,
+            ),
           })
         : null,
   };

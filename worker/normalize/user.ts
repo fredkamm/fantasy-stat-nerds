@@ -15,7 +15,10 @@ export function normalizeSleeperUser(
       displayName: null,
       avatar: null,
       isBot: false,
-      availability: unavailable("missing_field", "user_id is required for manager identity"),
+      availability: unavailable(
+        "missing_field",
+        "user_id is required for manager identity",
+      ),
       ...(options?.includeRaw ? { raw: dto } : {}),
     };
   }

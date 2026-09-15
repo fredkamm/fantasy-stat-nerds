@@ -62,7 +62,9 @@ function ProfileStat({ label, value }: { label: string; value: string }) {
       <dt className="truncate text-[0.6rem] font-medium tracking-[0.12em] text-(--text-secondary) uppercase sm:text-[0.65rem] sm:tracking-[0.14em]">
         {label}
       </dt>
-      <dd className="font-stat mt-0.5 text-lg font-semibold text-(--accent) sm:text-xl">{value}</dd>
+      <dd className="font-stat mt-0.5 text-lg font-semibold text-(--accent) sm:text-xl">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -233,8 +235,7 @@ function UserProfileLoaded({ userId }: { userId: string }) {
     return null;
   }
 
-  const title =
-    shell.user.username || shell.user.displayName || shell.user.managerId;
+  const title = shell.user.username || shell.user.displayName || shell.user.managerId;
   const leagueCount = shell.leagues.length;
   const titles = sumChampionships(shell.leagues);
   const years = countParticipationYears(shell.leagues);

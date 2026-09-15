@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
-import type { H2hBoardResponse, H2hBoardRow, H2hBoardSort } from "../../../shared/api/h2h";
+import type {
+  H2hBoardResponse,
+  H2hBoardRow,
+  H2hBoardSort,
+} from "../../../shared/api/h2h";
 import { cn } from "../../lib/cn";
 import { fetchH2hBoard, H2hApiError } from "../../lib/api/h2h";
 import { countLabel } from "../../lib/format/count";
@@ -63,7 +67,9 @@ export function H2hBoardPanel({
       } catch (err) {
         if (!cancelled) {
           setData(null);
-          setError(err instanceof H2hApiError ? err.message : "Could not load rivalry board.");
+          setError(
+            err instanceof H2hApiError ? err.message : "Could not load rivalry board.",
+          );
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -111,7 +117,10 @@ export function H2hBoardPanel({
             </span>
             <span className="flex max-w-38 items-center gap-1 text-sm font-medium text-(--text-primary) sm:max-w-none">
               <span className="truncate">{sortLabel}</span>
-              <ChevronDown aria-hidden className="size-4 shrink-0 text-(--text-secondary)" />
+              <ChevronDown
+                aria-hidden
+                className="size-4 shrink-0 text-(--text-secondary)"
+              />
             </span>
           </span>
         </Select>
@@ -122,7 +131,10 @@ export function H2hBoardPanel({
 
       {data && !loading ? (
         data.rows.length === 0 ? (
-          <EmptyState title="No opponents" description="No H2H series for this manager." />
+          <EmptyState
+            title="No opponents"
+            description="No H2H series for this manager."
+          />
         ) : (
           <div className="space-y-4">
             <BoardList
@@ -149,8 +161,7 @@ function membershipOf(
   cards: Map<string, DirectoryManagerCard>,
 ): DirectoryManagerCard["membershipStatus"] {
   return (
-    cards.get(row.opponent.managerId)?.membershipStatus ??
-    row.opponent.membershipStatus
+    cards.get(row.opponent.managerId)?.membershipStatus ?? row.opponent.membershipStatus
   );
 }
 
@@ -232,7 +243,11 @@ function BoardRow({
 
   return (
     <Card as="article" padded={false} className={interactiveCardClassName}>
-      <button type="button" onClick={onSelect} className="flex w-full flex-col gap-3 text-left">
+      <button
+        type="button"
+        onClick={onSelect}
+        className="flex w-full flex-col gap-3 text-left"
+      >
         <ManagerCardHeader
           avatarUrl={card?.avatarUrl}
           displayName={row.opponent.displayName}
@@ -241,7 +256,9 @@ function BoardRow({
           subtitle={managerSubtitle({ ...row.opponent, teamName: card?.teamName })}
           heading={false}
           trailing={
-            <Badge tone={row.rivalry.qualifies ? "accent" : "neutral"}>{row.rivalry.label}</Badge>
+            <Badge tone={row.rivalry.qualifies ? "accent" : "neutral"}>
+              {row.rivalry.label}
+            </Badge>
           }
         />
         <ManagerStatRail

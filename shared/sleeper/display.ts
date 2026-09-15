@@ -54,7 +54,8 @@ export function mapReceptionScoring(
 ): "PPR" | "Half PPR" | "Standard" | null {
   if (!scoringSettings) return null;
   const raw = scoringSettings.rec;
-  const value = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
+  const value =
+    typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
   if (!Number.isFinite(value)) return null;
   if (value === 1) return "PPR";
   if (value === 0.5) return "Half PPR";
@@ -127,11 +128,13 @@ export function chartPosition(position: string | null | undefined): string | nul
   return key;
 }
 
-function sortBySeasonPoints<T extends {
-  playerId: string;
-  fullName?: string | null;
-  points?: number | null;
-}>(players: T[]): T[] {
+function sortBySeasonPoints<
+  T extends {
+    playerId: string;
+    fullName?: string | null;
+    points?: number | null;
+  },
+>(players: T[]): T[] {
   return [...players].sort((a, b) => {
     const pointsA = seasonPointsValue(a.points);
     const pointsB = seasonPointsValue(b.points);
@@ -158,16 +161,15 @@ function depthChartSlot(
   return null;
 }
 
-export function depthChartRows<T extends {
-  playerId: string;
-  fullName?: string | null;
-  position: string | null;
-  fantasyPositions?: string[];
-  points?: number | null;
-}>(
-  players: T[],
-  columns: string[],
-): Array<{ position: string; players: T[] }> {
+export function depthChartRows<
+  T extends {
+    playerId: string;
+    fullName?: string | null;
+    position: string | null;
+    fantasyPositions?: string[];
+    points?: number | null;
+  },
+>(players: T[], columns: string[]): Array<{ position: string; players: T[] }> {
   const grouped = new Map<string, T[]>();
   const leftover: T[] = [];
   for (const player of sortBySeasonPoints(players)) {
@@ -190,9 +192,7 @@ export function depthChartRows<T extends {
 }
 
 /** Stable depth-chart order for a set of player or slot positions. */
-export function orderChartPositions(
-  values: Array<string | null | undefined>,
-): string[] {
+export function orderChartPositions(values: Array<string | null | undefined>): string[] {
   const seen = new Set<string>();
   for (const value of values) {
     const position = chartPosition(value);
@@ -215,7 +215,8 @@ export function mapTePremium(
   if (!scoringSettings) return null;
   const raw = scoringSettings.bonus_rec_te;
   if (raw == null) return false;
-  const value = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
+  const value =
+    typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
   if (!Number.isFinite(value)) return null;
   return value > 0;
 }

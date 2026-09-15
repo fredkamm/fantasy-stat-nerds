@@ -127,12 +127,8 @@ export async function buildH2hSeries(
     },
     series: {
       currentStreakForA: currentStreak(h2hOutcomes),
-      mostRecent: enriched.mostRecent
-        ? meetingDto(enriched.mostRecent)
-        : null,
-      closestGame: enriched.closestGame
-        ? meetingDto(enriched.closestGame)
-        : null,
+      mostRecent: enriched.mostRecent ? meetingDto(enriched.mostRecent) : null,
+      closestGame: enriched.closestGame ? meetingDto(enriched.closestGame) : null,
       biggestWinForA: enriched.biggestWinForA
         ? meetingDto(enriched.biggestWinForA)
         : null,
@@ -161,7 +157,9 @@ export async function buildH2hBoard(
   const managers = ctx.membership?.managers ?? [];
   const focus = managers.find((m) => m.managerId === focusManagerId);
   if (!focus) {
-    throw new H2hManagerMissingError("Focus manager was not found in this league history.");
+    throw new H2hManagerMissingError(
+      "Focus manager was not found in this league history.",
+    );
   }
 
   const all = computeAllHeadToHeads(ctx.allMatchups);
@@ -223,7 +221,9 @@ function sortBoardRows(rows: H2hBoardRow[], sort: H2hBoardSort): void {
           b.meetings - a.meetings
         );
       case "most_meetings":
-        return b.meetings - a.meetings || b.rivalry.weightedScore - a.rivalry.weightedScore;
+        return (
+          b.meetings - a.meetings || b.rivalry.weightedScore - a.rivalry.weightedScore
+        );
       case "most_playoff_meetings":
         return (
           b.playoffMeetings - a.playoffMeetings ||

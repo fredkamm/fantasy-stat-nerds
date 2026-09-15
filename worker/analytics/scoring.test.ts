@@ -87,7 +87,12 @@ describe("averageSeasonPointsFor", () => {
       ],
       3,
     );
-    expect(top[0]).toMatchObject({ managerId: mike, score: 150, week: 1, season: "2023" });
+    expect(top[0]).toMatchObject({
+      managerId: mike,
+      score: 150,
+      week: 1,
+      season: "2023",
+    });
     expect(top).toHaveLength(3);
   });
 });

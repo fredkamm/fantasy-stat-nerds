@@ -3,7 +3,12 @@ import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { H2hSeriesResponse } from "../../../shared/api/h2h";
 import { fetchH2hSeries, H2hApiError } from "../../lib/api/h2h";
 import { managerLabel } from "../../lib/format/managerLabel";
-import { formatPct, formatRecord, formatSigned, recordGames } from "../../lib/format/record";
+import {
+  formatPct,
+  formatRecord,
+  formatSigned,
+  recordGames,
+} from "../../lib/format/record";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
 import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { ErrorState } from "../ui/ErrorState";
@@ -131,7 +136,7 @@ function SeriesStatStrip({ items }: { items: ManagerStatRailItem[] }) {
     <div
       role="region"
       aria-label="Series"
-      className="min-w-0 overflow-x-auto scrollbar-none mask-[linear-gradient(90deg,#000_0%,#000_calc(100%-1.25rem),transparent)]"
+      className="min-w-0 scrollbar-none overflow-x-auto mask-[linear-gradient(90deg,#000_0%,#000_calc(100%-1.25rem),transparent)]"
     >
       <dl className="flex w-max gap-2 pr-3">
         {items.map((item) => (

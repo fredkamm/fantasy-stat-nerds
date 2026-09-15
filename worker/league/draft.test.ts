@@ -246,12 +246,16 @@ describe("draft hub service", () => {
     const mike = hub.managerDraftHistory.find((m) => m.manager.managerId === "111111111");
     expect(mike?.seasonsInLeague).toBeGreaterThan(0);
 
-    const future = hub.futurePickLineage.find((l) => l.season === "2026" && l.round === 1);
+    const future = hub.futurePickLineage.find(
+      (l) => l.season === "2026" && l.round === 1,
+    );
     expect(future?.unresolved).toBe(false);
     expect(future?.selectedPlayer).toBeNull();
     expect(future?.transfers.length).toBe(1);
 
-    const incomplete = hub.futurePickLineage.find((l) => l.season === "2026" && l.round === 2);
+    const incomplete = hub.futurePickLineage.find(
+      (l) => l.season === "2026" && l.round === 2,
+    );
     expect(incomplete?.unresolved).toBe(true);
   });
 });

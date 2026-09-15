@@ -1,6 +1,15 @@
 import { available, partial } from "../../shared/domain/availability";
-import type { Franchise, FranchiseSeasonLink, SeasonRoster } from "../../shared/domain/league";
-import type { FranchiseId, LeagueHistoryId, LeagueSeasonId, ManagerId } from "../../shared/domain/ids";
+import type {
+  Franchise,
+  FranchiseSeasonLink,
+  SeasonRoster,
+} from "../../shared/domain/league";
+import type {
+  FranchiseId,
+  LeagueHistoryId,
+  LeagueSeasonId,
+  ManagerId,
+} from "../../shared/domain/ids";
 
 export type SeasonRosterSlice = {
   season: string;

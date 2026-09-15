@@ -1,5 +1,11 @@
 import type { DataAvailability } from "./availability";
-import type { FranchiseId, LeagueHistoryId, LeagueSeasonId, ManagerId, RosterSlotId } from "./ids";
+import type {
+  FranchiseId,
+  LeagueHistoryId,
+  LeagueSeasonId,
+  ManagerId,
+  RosterSlotId,
+} from "./ids";
 
 export type LeagueSummary = {
   leagueSeasonId: LeagueSeasonId;

@@ -23,7 +23,9 @@ export function SeasonTimelineCard({
   const teams = season.totalRosters;
   const playoffTeams = season.playoffTeams;
   const members =
-    season.memberCount != null && season.memberCount !== teams ? season.memberCount : null;
+    season.memberCount != null && season.memberCount !== teams
+      ? season.memberCount
+      : null;
 
   const meta: string[] = [];
   if (teams != null) meta.push(`${teams} teams`);
@@ -34,7 +36,7 @@ export function SeasonTimelineCard({
     <div className="flex min-w-0 items-center gap-4 sm:gap-6">
       <h3
         className={cn(
-          "font-display w-24 shrink-0 text-3xl font-semibold tabular-nums leading-none tracking-tight sm:w-28 sm:text-4xl",
+          "font-display w-24 shrink-0 text-3xl leading-none font-semibold tracking-tight tabular-nums sm:w-28 sm:text-4xl",
           live ? "text-(--accent)" : "text-(--text-primary)",
         )}
       >
@@ -44,13 +46,17 @@ export function SeasonTimelineCard({
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {showLeagueName && season.name ? (
-            <span className="truncate text-sm text-(--text-secondary)">{season.name}</span>
+            <span className="truncate text-sm text-(--text-secondary)">
+              {season.name}
+            </span>
           ) : null}
-          {season.isCurrentSeason && !live ? <Badge tone="success">This season</Badge> : null}
+          {season.isCurrentSeason && !live ? (
+            <Badge tone="success">This season</Badge>
+          ) : null}
           {status ? <Badge tone={live ? "success" : "neutral"}>{status}</Badge> : null}
         </div>
         {meta.length > 0 ? (
-          <p className="shrink-0 font-stat text-sm text-(--text-secondary)">
+          <p className="font-stat shrink-0 text-sm text-(--text-secondary)">
             {meta.join(" · ")}
           </p>
         ) : null}
@@ -69,7 +75,7 @@ export function SeasonTimelineCard({
     <Card
       as="article"
       padded={false}
-      className="group px-4 py-3.5 transition hover:border-(--accent) hover:shadow-glow focus-within:border-(--accent) sm:px-5"
+      className="group hover:shadow-glow px-4 py-3.5 transition focus-within:border-(--accent) hover:border-(--accent) sm:px-5"
     >
       {href ? (
         <Link to={href} className="block min-w-0" aria-label={`Open ${year} season`}>

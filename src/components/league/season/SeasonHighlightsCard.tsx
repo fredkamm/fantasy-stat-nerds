@@ -75,10 +75,12 @@ function HighlightCard({ item }: { item: SeasonNotableDto }) {
         <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
           {item.label}
         </p>
-        <p className="mt-1 truncate font-medium text-(--text-primary)">{item.managerLabel}</p>
+        <p className="mt-1 truncate font-medium text-(--text-primary)">
+          {item.managerLabel}
+        </p>
         <p className="mt-0.5 truncate text-xs text-(--text-secondary)">{item.detail}</p>
       </div>
-      <p className="shrink-0 font-stat text-sm font-semibold text-(--text-primary)">
+      <p className="font-stat shrink-0 text-sm font-semibold text-(--text-primary)">
         {item.highlight.toFixed(1)}
       </p>
     </div>
@@ -105,7 +107,7 @@ function HighlightTableRow({ item }: { item: SeasonNotableDto }) {
         )}
       </th>
       <td className="py-3 pr-3 align-middle font-medium">{item.managerLabel}</td>
-      <td className="py-3 pr-3 align-middle font-stat text-sm font-semibold">
+      <td className="font-stat py-3 pr-3 align-middle text-sm font-semibold">
         {item.highlight.toFixed(1)}
       </td>
       <td className="py-3 align-middle text-sm text-(--text-secondary)">{item.detail}</td>

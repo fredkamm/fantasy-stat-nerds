@@ -33,7 +33,10 @@ export function formatRecordSplit(
 ): Array<{ label: string; value: string }> {
   if (!median) return [{ label: "H2H", value: formatRecord(h2h) }];
   return [
-    { label: "Overall", value: formatRecord(combineRecords(toLine(h2h), toLine(median))) },
+    {
+      label: "Overall",
+      value: formatRecord(combineRecords(toLine(h2h), toLine(median))),
+    },
     { label: "H2H", value: formatRecord(h2h) },
     { label: "Median", value: formatRecord(median) },
   ];

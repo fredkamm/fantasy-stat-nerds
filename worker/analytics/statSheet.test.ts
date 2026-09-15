@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 import { available } from "../../shared/domain/availability";
 import type { PlayoffBracketMatch } from "../../shared/domain/matchup";
 import { emptyBracketFrom } from "../normalize/bracketFixtures";
-import {
-  normalizeMatchupEntries,
-  pairNormalizedMatchups,
-} from "../normalize/matchup";
+import { normalizeMatchupEntries, pairNormalizedMatchups } from "../normalize/matchup";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
 import { computeLeagueManagerSheets } from "./statSheet";
 
@@ -81,7 +78,12 @@ describe("scoring titles", () => {
   });
 
   it("gives both managers the scoring title when points for are tied", () => {
-    const matchups = weekGames(1, [dto(1, 1, 110.25), dto(2, 1, 110.25)], "lg-2024", "2024");
+    const matchups = weekGames(
+      1,
+      [dto(1, 1, 110.25), dto(2, 1, 110.25)],
+      "lg-2024",
+      "2024",
+    );
     const sheets = computeLeagueManagerSheets({
       matchups,
       leagueSeasons: [{ leagueSeasonId: "lg-2024", season: "2024" }],
@@ -129,9 +131,7 @@ describe("scoring titles", () => {
     const sheets = computeLeagueManagerSheets({
       matchups,
       leagueSeasons: [{ leagueSeasonId: "lg-2024", season: "2024" }],
-      winnersBracketBySeason: new Map([
-        ["lg-2024", [championship("lg-2024", 1, 2)]],
-      ]),
+      winnersBracketBySeason: new Map([["lg-2024", [championship("lg-2024", 1, 2)]]]),
       leagueAverageMatchBySeason: new Map(),
       managers: [
         { managerId: mike, snapshots: [] },

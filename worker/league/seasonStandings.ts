@@ -1,6 +1,10 @@
 import type { SeasonStandingRow } from "../../shared/api/seasons";
 import type { NormalizedMatchup, PlayoffBracketMatch } from "../../shared/domain/matchup";
-import { computeManagerSeasonStats, computeSeasonMedianWins, recordFromMedian } from "../analytics";
+import {
+  computeManagerSeasonStats,
+  computeSeasonMedianWins,
+  recordFromMedian,
+} from "../analytics";
 import { combineRecords } from "../../shared/domain/stats";
 import type { LeagueAnalyticsContext } from "./assembleContext";
 import { type LabelFn, seasonManagerRef, teamNameFor } from "./managerLabels";

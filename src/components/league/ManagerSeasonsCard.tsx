@@ -49,8 +49,7 @@ function SeasonRow({ leagueId, row }: { leagueId: string; row: ManagerSeasonRow 
   const regular =
     row.medianRecord != null ? formatRecord(row.overallRecord) : formatRecord(row.record);
   const playoffGames = recordGames(row.playoffRecord);
-  const playoffs =
-    playoffGames > 0 ? `Playoffs ${formatRecord(row.playoffRecord)}` : "—";
+  const playoffs = playoffGames > 0 ? `Playoffs ${formatRecord(row.playoffRecord)}` : "—";
 
   return (
     <Link
@@ -58,13 +57,15 @@ function SeasonRow({ leagueId, row }: { leagueId: string; row: ManagerSeasonRow 
       className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-(--surface-elevated) sm:px-5"
     >
       <div className="min-w-0">
-        <p className="font-display text-base font-semibold tabular-nums text-(--text-primary)">
+        <p className="font-display text-base font-semibold text-(--text-primary) tabular-nums">
           {seasonSegment}
         </p>
         <p className="mt-0.5 text-xs text-(--text-secondary)">Regular · {regular}</p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="text-sm font-medium text-(--text-primary)">{seasonFinishLabel(row)}</p>
+        <p className="text-sm font-medium text-(--text-primary)">
+          {seasonFinishLabel(row)}
+        </p>
         <p
           className={
             playoffGames > 0

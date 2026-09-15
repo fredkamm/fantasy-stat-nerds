@@ -27,9 +27,11 @@ function row(overrides: Partial<ManagerSeasonRow>): ManagerSeasonRow {
 
 describe("seasonFinishLabel", () => {
   it("does not treat a past year as in season even if Sleeper status is in_season", () => {
-    expect(seasonFinishLabel(row({ season: "2022", isCurrentSeason: false, status: "in_season" }))).toBe(
-      "Missed playoffs",
-    );
+    expect(
+      seasonFinishLabel(
+        row({ season: "2022", isCurrentSeason: false, status: "in_season" }),
+      ),
+    ).toBe("Missed playoffs");
   });
 
   it("labels the current year Upcoming before any games", () => {
@@ -63,8 +65,8 @@ describe("seasonFinishLabel", () => {
     expect(seasonFinishLabel(row({ championship: true, playoffAppearance: true }))).toBe(
       "Champion",
     );
-    expect(seasonFinishLabel(row({ playoffAppearance: true, isCurrentSeason: true }))).toBe(
-      "Playoffs",
-    );
+    expect(
+      seasonFinishLabel(row({ playoffAppearance: true, isCurrentSeason: true })),
+    ).toBe("Playoffs");
   });
 });

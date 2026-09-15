@@ -8,11 +8,7 @@
  */
 
 export type QualificationStatus =
-  | "clinched"
-  | "eliminated"
-  | "controls_own_path"
-  | "requires_help"
-  | "still_alive";
+  "clinched" | "eliminated" | "controls_own_path" | "requires_help" | "still_alive";
 
 export type TiebreakMode = "points_for_then_against" | "unknown";
 
@@ -120,10 +116,7 @@ export function compareFavorableFor(
   return a.rosterSlotId - b.rosterSlotId;
 }
 
-function seedOf(
-  sorted: MutableRecord[],
-  rosterSlotId: number,
-): number {
+function seedOf(sorted: MutableRecord[], rosterSlotId: number): number {
   const index = sorted.findIndex((t) => t.rosterSlotId === rosterSlotId);
   return index < 0 ? sorted.length + 1 : index + 1;
 }
@@ -136,7 +129,11 @@ function makesPlayoffs(
   return seedOf(sorted, rosterSlotId) <= playoffSlots;
 }
 
-function applyHomeWin(records: Map<number, MutableRecord>, homeId: number, awayId: number) {
+function applyHomeWin(
+  records: Map<number, MutableRecord>,
+  homeId: number,
+  awayId: number,
+) {
   const home = records.get(homeId);
   const away = records.get(awayId);
   if (!home || !away) return;
@@ -144,7 +141,11 @@ function applyHomeWin(records: Map<number, MutableRecord>, homeId: number, awayI
   away.losses += 1;
 }
 
-function applyAwayWin(records: Map<number, MutableRecord>, homeId: number, awayId: number) {
+function applyAwayWin(
+  records: Map<number, MutableRecord>,
+  homeId: number,
+  awayId: number,
+) {
   const home = records.get(homeId);
   const away = records.get(awayId);
   if (!home || !away) return;
@@ -195,10 +196,7 @@ function emptyAgg(wins: number): ScenarioAgg {
   };
 }
 
-function cutoffHasRecordTie(
-  sorted: MutableRecord[],
-  playoffSlots: number,
-): boolean {
+function cutoffHasRecordTie(sorted: MutableRecord[], playoffSlots: number): boolean {
   if (playoffSlots <= 0 || playoffSlots >= sorted.length) return false;
   const inCutoff = sorted[playoffSlots - 1]!;
   const outCutoff = sorted[playoffSlots]!;
@@ -393,9 +391,17 @@ function ownPathAndHelp(
 
       for (const forced of forcedWins) {
         if (forced.homeWins) {
-          applyHomeWin(records, forced.game.homeRosterSlotId, forced.game.awayRosterSlotId);
+          applyHomeWin(
+            records,
+            forced.game.homeRosterSlotId,
+            forced.game.awayRosterSlotId,
+          );
         } else {
-          applyAwayWin(records, forced.game.homeRosterSlotId, forced.game.awayRosterSlotId);
+          applyAwayWin(
+            records,
+            forced.game.homeRosterSlotId,
+            forced.game.awayRosterSlotId,
+          );
         }
       }
 
@@ -648,7 +654,11 @@ export function computePlayoffImplications(input: {
       scenariosEvaluated: null,
       enumerationCapped: true,
       scheduleKnown: true,
-      whatMatters: buildWhatMatters(remaining, new Map([...independent].map(([id, v]) => [id, v.status])), focusWeek),
+      whatMatters: buildWhatMatters(
+        remaining,
+        new Map([...independent].map(([id, v]) => [id, v.status])),
+        focusWeek,
+      ),
       warnings,
     };
   }
@@ -782,7 +792,9 @@ function recomputeClinchElimAdverse(
 }
 
 /** Detect unsupported league formats from Sleeper settings bag. */
-export function detectPlayoffImplicationsSupport(settings: Record<string, unknown> | null): {
+export function detectPlayoffImplicationsSupport(
+  settings: Record<string, unknown> | null,
+): {
   supported: boolean;
   reason: string | null;
   tiebreakMode: TiebreakMode;

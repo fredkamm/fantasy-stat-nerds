@@ -10,10 +10,13 @@ describe("readResponseJson", () => {
   });
 
   it("maps Cloudflare HTML limit pages to a paid-plan message", async () => {
-    const response = new Response("<html>Error 1102: Worker exceeded resource limits</html>", {
-      status: 500,
-      headers: { "content-type": "text/html" },
-    });
+    const response = new Response(
+      "<html>Error 1102: Worker exceeded resource limits</html>",
+      {
+        status: 500,
+        headers: { "content-type": "text/html" },
+      },
+    );
     await expect(readResponseJson(response)).rejects.toThrow(/Workers Paid/);
   });
 });

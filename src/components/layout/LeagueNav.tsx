@@ -28,8 +28,7 @@ export function LeagueNav({ leagueId }: LeagueNavProps) {
   const current =
     links.find((link) =>
       isLeagueNavPathActive(location.pathname, leagueNavHref(base, link), link.end),
-    ) ??
-    links.find((link) => isLeagueNavPathRelated(location.pathname, base, link));
+    ) ?? links.find((link) => isLeagueNavPathRelated(location.pathname, base, link));
 
   return (
     <nav

@@ -8,7 +8,8 @@ const tony = "manager-tony";
 const sam = "manager-sam";
 
 function member(
-  overrides: Partial<SeasonMember> & Pick<SeasonMember, "managerId" | "leagueSeasonId" | "season">,
+  overrides: Partial<SeasonMember> &
+    Pick<SeasonMember, "managerId" | "leagueSeasonId" | "season">,
 ): SeasonMember {
   return {
     username: null,
@@ -127,21 +128,63 @@ describe("resolveLeagueMembership", () => {
         season({
           season: "2022",
           leagueSeasonId: "lg-2022",
-          members: [member({ managerId: mike, leagueSeasonId: "lg-2022", season: "2022", displayName: "Mike" })],
-          rosters: [roster({ rosterSlotId: 4, leagueSeasonId: "lg-2022", season: "2022", managerId: mike })],
+          members: [
+            member({
+              managerId: mike,
+              leagueSeasonId: "lg-2022",
+              season: "2022",
+              displayName: "Mike",
+            }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 4,
+              leagueSeasonId: "lg-2022",
+              season: "2022",
+              managerId: mike,
+            }),
+          ],
         }),
         season({
           season: "2023",
           leagueSeasonId: "lg-2023",
-          members: [member({ managerId: mike, leagueSeasonId: "lg-2023", season: "2023", displayName: "Mike" })],
-          rosters: [roster({ rosterSlotId: 4, leagueSeasonId: "lg-2023", season: "2023", managerId: mike })],
+          members: [
+            member({
+              managerId: mike,
+              leagueSeasonId: "lg-2023",
+              season: "2023",
+              displayName: "Mike",
+            }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 4,
+              leagueSeasonId: "lg-2023",
+              season: "2023",
+              managerId: mike,
+            }),
+          ],
         }),
         season({
           season: "2024",
           leagueSeasonId: "lg-2024",
           isTip: true,
-          members: [member({ managerId: tony, leagueSeasonId: "lg-2024", season: "2024", displayName: "Tony" })],
-          rosters: [roster({ rosterSlotId: 4, leagueSeasonId: "lg-2024", season: "2024", managerId: tony })],
+          members: [
+            member({
+              managerId: tony,
+              leagueSeasonId: "lg-2024",
+              season: "2024",
+              displayName: "Tony",
+            }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 4,
+              leagueSeasonId: "lg-2024",
+              season: "2024",
+              managerId: tony,
+            }),
+          ],
         }),
       ],
     });
@@ -177,29 +220,55 @@ describe("resolveLeagueMembership", () => {
         season({
           season: "2023",
           leagueSeasonId: "lg-2023",
-          members: [member({ managerId: mike, leagueSeasonId: "lg-2023", season: "2023" })],
-          rosters: [roster({ rosterSlotId: 1, leagueSeasonId: "lg-2023", season: "2023", managerId: mike })],
+          members: [
+            member({ managerId: mike, leagueSeasonId: "lg-2023", season: "2023" }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 1,
+              leagueSeasonId: "lg-2023",
+              season: "2023",
+              managerId: mike,
+            }),
+          ],
         }),
         season({
           season: "2024",
           leagueSeasonId: "lg-2024",
-          members: [member({ managerId: tony, leagueSeasonId: "lg-2024", season: "2024" })],
-          rosters: [roster({ rosterSlotId: 1, leagueSeasonId: "lg-2024", season: "2024", managerId: tony })],
+          members: [
+            member({ managerId: tony, leagueSeasonId: "lg-2024", season: "2024" }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 1,
+              leagueSeasonId: "lg-2024",
+              season: "2024",
+              managerId: tony,
+            }),
+          ],
         }),
         season({
           season: "2025",
           leagueSeasonId: "lg-2025",
           isTip: true,
-          members: [member({ managerId: mike, leagueSeasonId: "lg-2025", season: "2025" })],
-          rosters: [roster({ rosterSlotId: 1, leagueSeasonId: "lg-2025", season: "2025", managerId: mike })],
+          members: [
+            member({ managerId: mike, leagueSeasonId: "lg-2025", season: "2025" }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 1,
+              leagueSeasonId: "lg-2025",
+              season: "2025",
+              managerId: mike,
+            }),
+          ],
         }),
       ],
     });
 
-    expect(resolution.managers.find((m) => m.managerId === mike)?.primarySeasons).toEqual([
-      "2023",
-      "2025",
-    ]);
+    expect(resolution.managers.find((m) => m.managerId === mike)?.primarySeasons).toEqual(
+      ["2023", "2025"],
+    );
     expect(resolution.managers.find((m) => m.managerId === mike)?.membershipStatus).toBe(
       "current",
     );
@@ -216,15 +285,33 @@ describe("resolveLeagueMembership", () => {
         season({
           season: "2023",
           leagueSeasonId: "lg-2023",
-          members: [member({ managerId: mike, leagueSeasonId: "lg-2023", season: "2023" })],
-          rosters: [roster({ rosterSlotId: 1, leagueSeasonId: "lg-2023", season: "2023", managerId: mike })],
+          members: [
+            member({ managerId: mike, leagueSeasonId: "lg-2023", season: "2023" }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 1,
+              leagueSeasonId: "lg-2023",
+              season: "2023",
+              managerId: mike,
+            }),
+          ],
         }),
         season({
           season: "2024",
           leagueSeasonId: "lg-2024",
           isTip: true,
-          members: [member({ managerId: sam, leagueSeasonId: "lg-2024", season: "2024" })],
-          rosters: [roster({ rosterSlotId: 1, leagueSeasonId: "lg-2024", season: "2024", managerId: sam })],
+          members: [
+            member({ managerId: sam, leagueSeasonId: "lg-2024", season: "2024" }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 1,
+              leagueSeasonId: "lg-2024",
+              season: "2024",
+              managerId: sam,
+            }),
+          ],
         }),
       ],
     });
@@ -243,8 +330,18 @@ describe("resolveLeagueMembership", () => {
           leagueSeasonId: "lg-2024",
           isTip: true,
           members: [
-            member({ managerId: mike, leagueSeasonId: "lg-2024", season: "2024", displayName: "Mike" }),
-            member({ managerId: tony, leagueSeasonId: "lg-2024", season: "2024", displayName: "Tony" }),
+            member({
+              managerId: mike,
+              leagueSeasonId: "lg-2024",
+              season: "2024",
+              displayName: "Mike",
+            }),
+            member({
+              managerId: tony,
+              leagueSeasonId: "lg-2024",
+              season: "2024",
+              displayName: "Tony",
+            }),
           ],
           rosters: [
             roster({
@@ -259,13 +356,15 @@ describe("resolveLeagueMembership", () => {
       ],
     });
 
-    expect(resolution.managers.find((m) => m.managerId === mike)?.primarySeasons).toEqual([
-      "2024",
-    ]);
-    expect(resolution.managers.find((m) => m.managerId === tony)?.primarySeasons).toEqual([]);
-    expect(resolution.managers.find((m) => m.managerId === tony)?.coOwnerSeasons).toEqual([
-      "2024",
-    ]);
+    expect(resolution.managers.find((m) => m.managerId === mike)?.primarySeasons).toEqual(
+      ["2024"],
+    );
+    expect(resolution.managers.find((m) => m.managerId === tony)?.primarySeasons).toEqual(
+      [],
+    );
+    expect(resolution.managers.find((m) => m.managerId === tony)?.coOwnerSeasons).toEqual(
+      ["2024"],
+    );
     expect(resolution.managers.find((m) => m.managerId === tony)?.membershipStatus).toBe(
       "current",
     );
@@ -335,8 +434,17 @@ describe("resolveLeagueMembership", () => {
         season({
           season: "2023",
           leagueSeasonId: "lg-2023",
-          members: [member({ managerId: mike, leagueSeasonId: "lg-2023", season: "2023" })],
-          rosters: [roster({ rosterSlotId: 1, leagueSeasonId: "lg-2023", season: "2023", managerId: mike })],
+          members: [
+            member({ managerId: mike, leagueSeasonId: "lg-2023", season: "2023" }),
+          ],
+          rosters: [
+            roster({
+              rosterSlotId: 1,
+              leagueSeasonId: "lg-2023",
+              season: "2023",
+              managerId: mike,
+            }),
+          ],
         }),
         season({
           season: "2024",
@@ -347,14 +455,26 @@ describe("resolveLeagueMembership", () => {
             member({ managerId: sam, leagueSeasonId: "lg-2024", season: "2024" }),
           ],
           rosters: [
-            roster({ rosterSlotId: 1, leagueSeasonId: "lg-2024", season: "2024", managerId: mike }),
-            roster({ rosterSlotId: 2, leagueSeasonId: "lg-2024", season: "2024", managerId: sam }),
+            roster({
+              rosterSlotId: 1,
+              leagueSeasonId: "lg-2024",
+              season: "2024",
+              managerId: mike,
+            }),
+            roster({
+              rosterSlotId: 2,
+              leagueSeasonId: "lg-2024",
+              season: "2024",
+              managerId: sam,
+            }),
           ],
         }),
       ],
     });
 
-    expect(resolution.warnings.some((w) => w.includes("roster count changed"))).toBe(true);
+    expect(resolution.warnings.some((w) => w.includes("roster count changed"))).toBe(
+      true,
+    );
     expect(resolution.franchises.length).toBeGreaterThanOrEqual(1);
   });
 });

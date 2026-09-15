@@ -119,7 +119,7 @@ function TeamRow({
       </span>
       <span
         className={cn(
-          "shrink-0 font-stat text-sm",
+          "font-stat shrink-0 text-sm",
           won && "font-semibold text-(--accent)",
           lost && "text-(--text-secondary)",
           score == null && "text-(--text-secondary)",
@@ -134,7 +134,8 @@ function TeamRow({
 function sameManager(a: SeasonManagerRef | null, b: SeasonManagerRef | null): boolean {
   if (!a || !b) return false;
   if (a.managerId && b.managerId) return a.managerId === b.managerId;
-  if (a.rosterSlotId != null && b.rosterSlotId != null) return a.rosterSlotId === b.rosterSlotId;
+  if (a.rosterSlotId != null && b.rosterSlotId != null)
+    return a.rosterSlotId === b.rosterSlotId;
   return false;
 }
 
@@ -156,8 +157,15 @@ function chunkPairs(games: SeasonBracketGameDto[]): SeasonBracketGameDto[][] {
   return pairs;
 }
 
-function roundHeading(round: SeasonBracketRoundDto, index: number, total: number): string {
-  if (round.games.some((game) => game.isChampionship) || (index === total - 1 && round.games.length === 1)) {
+function roundHeading(
+  round: SeasonBracketRoundDto,
+  index: number,
+  total: number,
+): string {
+  if (
+    round.games.some((game) => game.isChampionship) ||
+    (index === total - 1 && round.games.length === 1)
+  ) {
     return "Championship";
   }
   if (index === total - 2 && round.games.length <= 2) return "Semifinals";

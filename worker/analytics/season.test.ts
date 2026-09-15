@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { available } from "../../shared/domain/availability";
 import type { PlayoffBracketMatch } from "../../shared/domain/matchup";
-import {
-  normalizeMatchupEntries,
-  pairNormalizedMatchups,
-} from "../normalize/matchup";
+import { normalizeMatchupEntries, pairNormalizedMatchups } from "../normalize/matchup";
 import { emptyBracketFrom } from "../normalize/bracketFixtures";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
 import { computeManagerSeasonStats, countMissedPlayoffs } from "./season";
@@ -47,7 +44,11 @@ function week(
   });
 }
 
-function champ(leagueSeasonId: string, team1: number, team2: number): PlayoffBracketMatch {
+function champ(
+  leagueSeasonId: string,
+  team1: number,
+  team2: number,
+): PlayoffBracketMatch {
   return {
     leagueSeasonId,
     bracket: "winners",

@@ -300,7 +300,9 @@ describe("championship placement", () => {
     for (const matchup of seasonMatchups) {
       matchup.leagueSeasonId = "lg-1";
     }
-    const league = computeLeagueAggregateStats(seasonMatchups, { winnersBracketBySeason });
+    const league = computeLeagueAggregateStats(seasonMatchups, {
+      winnersBracketBySeason,
+    });
     expect(league.championshipsByManager[mike]).toBe(1);
     expect(league.championshipsByManager[tony] ?? 0).toBe(0);
     expect(league.runnerUpsByManager[tony]).toBe(1);

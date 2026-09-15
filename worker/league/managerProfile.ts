@@ -12,7 +12,11 @@ import type { SeasonRoster } from "../../shared/domain/league";
 import type { ResolvedManager } from "../../shared/domain/membership";
 import type { Player } from "../../shared/domain/player";
 import { combineRecords, winningPercentage } from "../../shared/domain/stats";
-import { sleeperAvatarUrl, depthChartColumns, orderChartPositions } from "../../shared/sleeper/display";
+import {
+  sleeperAvatarUrl,
+  depthChartColumns,
+  orderChartPositions,
+} from "../../shared/sleeper/display";
 import {
   awardsFromSheet,
   buildManagerFirstRoundHistory,
@@ -35,7 +39,10 @@ import {
 import { enrichRivalrySeries } from "../analytics/rivalry";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
-import { assembleLeagueAnalyticsContext, type LeagueAnalyticsContext } from "./assembleContext";
+import {
+  assembleLeagueAnalyticsContext,
+  type LeagueAnalyticsContext,
+} from "./assembleContext";
 import { leagueSheetInputFrom } from "./sheetInput";
 
 export class ManagerNotInLeagueError extends Error {
@@ -184,7 +191,10 @@ function buildSeasonHistory(
     const snapshot = manager.seasons.find(
       (s) => s.leagueSeasonId === seasonSummary.leagueSeasonId,
     );
-    if (!managerHasCountableGames(seasonMatchups, manager.managerId) && snapshot?.role !== "primary") {
+    if (
+      !managerHasCountableGames(seasonMatchups, manager.managerId) &&
+      snapshot?.role !== "primary"
+    ) {
       continue;
     }
 
@@ -209,7 +219,9 @@ function buildSeasonHistory(
       record: stats.record,
       playoffRecord: stats.playoffRecord,
       medianRecord,
-      overallRecord: medianRecord ? combineRecords(stats.record, medianRecord) : stats.record,
+      overallRecord: medianRecord
+        ? combineRecords(stats.record, medianRecord)
+        : stats.record,
       finish: stats.finish,
       playoffAppearance: stats.playoffAppearance,
       championship: stats.championship,
@@ -243,8 +255,7 @@ export function buildMostRosteredPlayers(
 
   for (const [leagueSeasonId, rosters] of rostersBySeason) {
     const seasonLabel =
-      seasons.find((s) => s.leagueSeasonId === leagueSeasonId)?.season ??
-      leagueSeasonId;
+      seasons.find((s) => s.leagueSeasonId === leagueSeasonId)?.season ?? leagueSeasonId;
     for (const roster of rosters) {
       if (roster.managerId !== managerId) continue;
       for (const playerId of roster.playerIds) {
@@ -393,9 +404,7 @@ function buildH2hPreview(
   );
   const softSpot = bestRecord;
   const nemesis =
-    worstRecord && worstRecord.managerBId !== softSpot?.managerBId
-      ? worstRecord
-      : null;
+    worstRecord && worstRecord.managerBId !== softSpot?.managerBId ? worstRecord : null;
 
   return { series, softSpot, nemesis };
 }

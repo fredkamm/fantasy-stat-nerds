@@ -37,7 +37,8 @@ export function ManagerPicker({
   stackWhenTight?: boolean;
 }) {
   const title = manager ? managerTitle(manager) : "Choose manager";
-  const line = subtitle === undefined ? (manager ? managerSubtitle(manager) : null) : subtitle;
+  const line =
+    subtitle === undefined ? (manager ? managerSubtitle(manager) : null) : subtitle;
 
   return (
     <Select
@@ -71,7 +72,7 @@ export function ManagerPicker({
       >
         <span
           className={cn(
-            "font-display flex min-w-0 max-w-full items-center gap-1 text-base font-semibold text-(--text-primary) sm:text-lg",
+            "font-display flex max-w-full min-w-0 items-center gap-1 text-base font-semibold text-(--text-primary) sm:text-lg",
             align === "right" && "justify-end",
             stackWhenTight && "max-narrow:justify-center",
           )}

@@ -20,7 +20,9 @@ export function isStandaloneDisplay(): boolean {
     return false;
   }
 
-  const navigatorWithStandalone = window.navigator as Navigator & { standalone?: boolean };
+  const navigatorWithStandalone = window.navigator as Navigator & {
+    standalone?: boolean;
+  };
 
   if (hasMatchMedia() && window.matchMedia("(display-mode: standalone)").matches) {
     return true;

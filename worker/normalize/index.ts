@@ -1,9 +1,5 @@
 export { normalizeSleeperUser, toManager } from "./user";
-export {
-  normalizeLeague,
-  normalizeLeagueUsers,
-  buildLeagueHistory,
-} from "./league";
+export { normalizeLeague, normalizeLeagueUsers, buildLeagueHistory } from "./league";
 export { normalizeRoster, normalizeRosters } from "./roster";
 export {
   normalizeMatchupEntries,

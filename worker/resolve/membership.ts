@@ -8,7 +8,12 @@ import type {
   VacantRoster,
 } from "../../shared/domain/membership";
 import type { SeasonMember, SeasonRoster } from "../../shared/domain/league";
-import type { FranchiseId, LeagueHistoryId, LeagueSeasonId, ManagerId } from "../../shared/domain/ids";
+import type {
+  FranchiseId,
+  LeagueHistoryId,
+  LeagueSeasonId,
+  ManagerId,
+} from "../../shared/domain/ids";
 import {
   inferFranchisesFromRosterContinuity,
   type SeasonRosterSlice,
@@ -51,7 +56,8 @@ export function resolveLeagueMembership(input: {
   }
 
   const tip =
-    chronological.find((season) => season.isTip) ?? chronological[chronological.length - 1];
+    chronological.find((season) => season.isTip) ??
+    chronological[chronological.length - 1];
 
   const slices: SeasonRosterSlice[] = chronological.map((season) => ({
     season: season.season,
@@ -67,7 +73,10 @@ export function resolveLeagueMembership(input: {
   for (const franchise of baseFranchises) {
     const slot = franchise.seasons[0]?.rosterSlotId;
     if (slot == null) continue;
-    const confidence = scoreFranchiseConfidence(franchise.seasons.length, chronological.length);
+    const confidence = scoreFranchiseConfidence(
+      franchise.seasons.length,
+      chronological.length,
+    );
     const ownerChanges = detectOwnerChanges(franchise.seasons);
     franchiseBySlot.set(slot, {
       ...franchise,
@@ -106,8 +115,7 @@ export function resolveLeagueMembership(input: {
   }
 
   const franchises = [...franchiseBySlot.values()].sort(
-    (a, b) =>
-      (a.seasons[0]?.rosterSlotId ?? 0) - (b.seasons[0]?.rosterSlotId ?? 0),
+    (a, b) => (a.seasons[0]?.rosterSlotId ?? 0) - (b.seasons[0]?.rosterSlotId ?? 0),
   );
 
   const memberBySeasonManager = new Map<string, SeasonMember>();
@@ -132,8 +140,7 @@ export function resolveLeagueMembership(input: {
 
   for (const season of chronological) {
     for (const roster of season.rosters) {
-      const franchiseId =
-        franchiseBySlot.get(roster.rosterSlotId)?.franchiseId ?? null;
+      const franchiseId = franchiseBySlot.get(roster.rosterSlotId)?.franchiseId ?? null;
 
       if (!roster.managerId) {
         vacantRosters.push({
@@ -172,9 +179,7 @@ export function resolveLeagueMembership(input: {
         if (!coOwnerId) continue;
         if (coOwnerId === roster.managerId) continue;
         ensureManager(byManager, coOwnerId);
-        const member = memberBySeasonManager.get(
-          `${season.leagueSeasonId}:${coOwnerId}`,
-        );
+        const member = memberBySeasonManager.get(`${season.leagueSeasonId}:${coOwnerId}`);
         byManager.get(coOwnerId)!.coOwner.add(season.season);
         byManager.get(coOwnerId)!.snapshots.push({
           season: season.season,
@@ -215,7 +220,9 @@ export function resolveLeagueMembership(input: {
   }
 
   const tipPrimaryIds = new Set(
-    tip.rosters.map((roster) => roster.managerId).filter((id): id is string => Boolean(id)),
+    tip.rosters
+      .map((roster) => roster.managerId)
+      .filter((id): id is string => Boolean(id)),
   );
   const tipCoOwnerIds = new Set(
     tip.rosters.flatMap((roster) => roster.coOwnerIds).filter(Boolean),
@@ -224,7 +231,8 @@ export function resolveLeagueMembership(input: {
   const managers: ResolvedManager[] = [...byManager.entries()].map(([managerId, acc]) => {
     const seasons = [...acc.snapshots].sort((a, b) => a.season.localeCompare(b.season));
     const latest = [...seasons].reverse()[0] ?? null;
-    const tipSnapshot = [...seasons].reverse().find((snap) => snap.season === tip.season) ?? null;
+    const tipSnapshot =
+      [...seasons].reverse().find((snap) => snap.season === tip.season) ?? null;
 
     let membershipStatus: ResolvedManager["membershipStatus"] = "former";
     if (tipPrimaryIds.has(managerId) || tipCoOwnerIds.has(managerId)) {
@@ -283,7 +291,13 @@ export function resolveLeagueMembership(input: {
   };
 }
 
-function ensureManager(map: Map<ManagerId, { snapshots: ManagerSeasonSnapshot[]; primary: Set<string>; coOwner: Set<string> }>, managerId: ManagerId) {
+function ensureManager(
+  map: Map<
+    ManagerId,
+    { snapshots: ManagerSeasonSnapshot[]; primary: Set<string>; coOwner: Set<string> }
+  >,
+  managerId: ManagerId,
+) {
   if (!map.has(managerId)) {
     map.set(managerId, { snapshots: [], primary: new Set(), coOwner: new Set() });
   }

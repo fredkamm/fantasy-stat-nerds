@@ -242,8 +242,7 @@ export class SleeperHttpClient {
               attempt,
               reason: aborted ? "timeout_or_abort" : "transient",
               durationMs,
-              causeMessage:
-                error instanceof Error ? error.message : String(error),
+              causeMessage: error instanceof Error ? error.message : String(error),
             });
             await sleep(this.retryBaseMs * 2 ** (attempt - 1));
             continue;
@@ -253,8 +252,7 @@ export class SleeperHttpClient {
         this.logger("request failed", {
           endpoint,
           durationMs,
-          causeMessage:
-            error instanceof Error ? error.message : String(error),
+          causeMessage: error instanceof Error ? error.message : String(error),
         });
 
         throw new SleeperRequestError({

@@ -41,5 +41,7 @@ export function seasonTeamLabel(input: {
   username?: string | null;
   displayName?: string | null;
 }): string | null {
-  return normalize(input.teamName) ?? normalize(input.username) ?? normalize(input.displayName);
+  return (
+    normalize(input.teamName) ?? normalize(input.username) ?? normalize(input.displayName)
+  );
 }

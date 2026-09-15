@@ -1,8 +1,7 @@
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{1,40}$/;
 
 export type UsernameValidation =
-  | { ok: true; username: string }
-  | { ok: false; message: string };
+  { ok: true; username: string } | { ok: false; message: string };
 
 /** Client + Worker shared validation for Sleeper username entry. */
 export function validateSleeperUsername(raw: string): UsernameValidation {

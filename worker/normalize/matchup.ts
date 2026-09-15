@@ -1,4 +1,10 @@
-import { available, missingValue, partial, unavailable, valueOf } from "../../shared/domain/availability";
+import {
+  available,
+  missingValue,
+  partial,
+  unavailable,
+  valueOf,
+} from "../../shared/domain/availability";
 import type {
   MatchupEntry,
   MatchupPairKind,
@@ -6,7 +12,12 @@ import type {
   NormalizedMatchup,
   PlayoffBracketMatch,
 } from "../../shared/domain/matchup";
-import type { FranchiseId, LeagueSeasonId, ManagerId, RosterSlotId } from "../../shared/domain/ids";
+import type {
+  FranchiseId,
+  LeagueSeasonId,
+  ManagerId,
+  RosterSlotId,
+} from "../../shared/domain/ids";
 import type {
   SleeperBracketGame as SleeperBracketGameDto,
   SleeperMatchup as SleeperMatchupDto,
@@ -27,7 +38,11 @@ export function effectiveMatchupScore(
   points: number | null | undefined,
   customPoints: number | null | undefined,
 ) {
-  if (customPoints !== null && customPoints !== undefined && !Number.isNaN(customPoints)) {
+  if (
+    customPoints !== null &&
+    customPoints !== undefined &&
+    !Number.isNaN(customPoints)
+  ) {
     return valueOf(customPoints);
   }
   if (points !== null && points !== undefined && !Number.isNaN(points)) {
@@ -97,7 +112,9 @@ export function normalizeMatchupEntries(
           ? Object.fromEntries(
               Object.entries(dto.players_points).map(([playerId, point]) => [
                 playerId,
-                point === null || point === undefined || Number.isNaN(point) ? null : point,
+                point === null || point === undefined || Number.isNaN(point)
+                  ? null
+                  : point,
               ]),
             )
           : null,
@@ -222,7 +239,10 @@ export function pairNormalizedMatchups(
       home: entry,
       away: null,
       outcomeForHome: "unavailable",
-      availability: partial(["missing_field"], "matchup_id missing; cannot pair opponent"),
+      availability: partial(
+        ["missing_field"],
+        "matchup_id missing; cannot pair opponent",
+      ),
     });
   }
 
@@ -244,7 +264,10 @@ function isNonZeroScore(value: number | null | undefined): boolean {
   return value != null && sleeperPoints(value) !== 0;
 }
 
-function outcomeFor(home: MatchupEntry, away: MatchupEntry): NormalizedMatchup["outcomeForHome"] {
+function outcomeFor(
+  home: MatchupEntry,
+  away: MatchupEntry,
+): NormalizedMatchup["outcomeForHome"] {
   if (home.points.kind !== "value" || away.points.kind !== "value") {
     return "unavailable";
   }
@@ -265,7 +288,9 @@ export function classifyStage(
   if (week < playoffStart) return "regular";
 
   const rosterIds = new Set(
-    sides.map((side) => side.rosterSlotId).filter((id) => typeof id === "number" && id >= 0),
+    sides
+      .map((side) => side.rosterSlotId)
+      .filter((id) => typeof id === "number" && id >= 0),
   );
 
   if (findBracketGameForRosters(context.losersBracket ?? [], rosterIds)) {
@@ -311,15 +336,18 @@ function findBracketGameForRosters(
   return null;
 }
 
-function readBracketFrom(
-  raw: unknown,
-): { winnerMatch: number | null; loserMatch: number | null } {
+function readBracketFrom(raw: unknown): {
+  winnerMatch: number | null;
+  loserMatch: number | null;
+} {
   if (!raw || typeof raw !== "object") {
     return { winnerMatch: null, loserMatch: null };
   }
   const record = raw as Record<string, unknown>;
-  const winnerMatch = typeof record.w === "number" && Number.isFinite(record.w) ? record.w : null;
-  const loserMatch = typeof record.l === "number" && Number.isFinite(record.l) ? record.l : null;
+  const winnerMatch =
+    typeof record.w === "number" && Number.isFinite(record.w) ? record.w : null;
+  const loserMatch =
+    typeof record.l === "number" && Number.isFinite(record.l) ? record.l : null;
   return { winnerMatch, loserMatch };
 }
 
@@ -344,7 +372,10 @@ export function normalizeBracketGames(
         team1FromLoserMatch: null,
         team2FromWinnerMatch: null,
         team2FromLoserMatch: null,
-        availability: unavailable("malformed_source_group", "Bracket payload is not an array"),
+        availability: unavailable(
+          "malformed_source_group",
+          "Bracket payload is not an array",
+        ),
       },
     ];
   }

@@ -4,7 +4,13 @@ import type {
   DiscoveryUser,
   LeagueSummaryResponse,
 } from "../../shared/api/discovery";
-import { mapReceptionScoring, mapSleeperLeagueType, mapSuperflex, mapTePremium, sleeperAvatarUrl } from "../../shared/sleeper/display";
+import {
+  mapReceptionScoring,
+  mapSleeperLeagueType,
+  mapSuperflex,
+  mapTePremium,
+  sleeperAvatarUrl,
+} from "../../shared/sleeper/display";
 import { normalizeLeague, normalizeSleeperUser } from "../normalize";
 import { enrichLeaguesWithParticipation } from "../portfolio/participation";
 import type { SleeperClient } from "../sleeper/client";
@@ -99,7 +105,10 @@ async function assembleDiscovery(
 
   let adjacentCards: DiscoveryLeagueCard[] = [];
   if (previousNflSeason && previousNflSeason !== nflSeason && primaryCards.length === 0) {
-    const previousLeagues = await client.getUserLeagues(user.managerId, previousNflSeason);
+    const previousLeagues = await client.getUserLeagues(
+      user.managerId,
+      previousNflSeason,
+    );
     adjacentCards = previousLeagues.map((dto) =>
       toLeagueCard(dto, { fromAdjacentSeason: true }),
     );

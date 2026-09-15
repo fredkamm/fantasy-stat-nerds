@@ -17,8 +17,10 @@ function series(
     if (index < winsForA) outcomeForA = "win";
     else if (index < winsForA + winsForB) outcomeForA = "loss";
     const margin = margins[index] ?? 10;
-    const aScore = outcomeForA === "win" ? 100 + margin : outcomeForA === "loss" ? 100 : 100;
-    const bScore = outcomeForA === "win" ? 100 : outcomeForA === "loss" ? 100 + margin : 100;
+    const aScore =
+      outcomeForA === "win" ? 100 + margin : outcomeForA === "loss" ? 100 : 100;
+    const bScore =
+      outcomeForA === "win" ? 100 : outcomeForA === "loss" ? 100 + margin : 100;
     const stage =
       index >= games - (playoff.wins + playoff.losses + playoff.ties)
         ? ("playoffs" as const)
@@ -73,7 +75,9 @@ describe("scoreRivalry hand-calculated fixtures", () => {
     const result = scoreRivalry(series(3, 3, 0, { wins: 0, losses: 0, ties: 0 }));
     expect(result.qualifies).toBe(true);
     expect(result.competitiveness).toBe(1);
-    expect(result.label === "Competitive Series" || result.label === "Rivalry").toBe(true);
+    expect(result.label === "Competitive Series" || result.label === "Rivalry").toBe(
+      true,
+    );
   });
 
   it("elevates 2-2 when championship meetings exist", () => {

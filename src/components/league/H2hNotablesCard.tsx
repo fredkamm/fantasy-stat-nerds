@@ -89,7 +89,7 @@ function NotableScoreboardTile({
   const bWon = meeting.outcomeForA === "loss";
 
   return (
-    <article className="space-y-2 rounded-lg border border-(--border) bg-(--surface) px-3 py-2.5 shadow-soft sm:px-4">
+    <article className="shadow-soft space-y-2 rounded-lg border border-(--border) bg-(--surface) px-3 py-2.5 sm:px-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
           {label}
@@ -98,10 +98,10 @@ function NotableScoreboardTile({
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <p className="min-w-0 wrap-break-word text-sm font-semibold text-(--text-primary)">
+        <p className="min-w-0 text-sm font-semibold wrap-break-word text-(--text-primary)">
           {nameA}
         </p>
-        <p className="font-display flex items-baseline gap-1.5 text-lg font-semibold tabular-nums leading-none">
+        <p className="font-display flex items-baseline gap-1.5 text-lg leading-none font-semibold tabular-nums">
           <span className={aWon ? "text-(--success)" : "text-(--text-primary)"}>
             {meeting.managerAScore.toFixed(1)}
           </span>
@@ -112,7 +112,7 @@ function NotableScoreboardTile({
             {meeting.managerBScore.toFixed(1)}
           </span>
         </p>
-        <p className="min-w-0 wrap-break-word text-right text-sm font-semibold text-(--text-primary)">
+        <p className="min-w-0 text-right text-sm font-semibold wrap-break-word text-(--text-primary)">
           {nameB}
         </p>
       </div>
@@ -123,7 +123,7 @@ function NotableScoreboardTile({
         </p>
         <p
           className={cn(
-            "shrink-0 font-stat text-sm font-semibold",
+            "font-stat shrink-0 text-sm font-semibold",
             tone === "success" && "text-(--success)",
             tone === "danger" && "text-(--danger)",
             tone === "warning" && "text-(--warning)",

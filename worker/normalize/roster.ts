@@ -25,7 +25,10 @@ export function normalizeRoster(
   if (typeof rosterSlotId !== "number" || Number.isNaN(rosterSlotId)) {
     availability = unavailable("malformed_source_group", "roster_id must be a number");
   } else if (!managerId && coOwnerIds.length === 0) {
-    availability = partial(["missing_field"], "Roster has no owner_id (vacant or orphaned)");
+    availability = partial(
+      ["missing_field"],
+      "Roster has no owner_id (vacant or orphaned)",
+    );
   }
 
   return {

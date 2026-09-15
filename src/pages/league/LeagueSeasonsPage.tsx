@@ -16,7 +16,9 @@ export function LeagueSeasonsPage() {
   if (!overview) return null;
 
   const names = new Set(
-    overview.seasonTimeline.map((season) => season.name).filter((name): name is string => Boolean(name)),
+    overview.seasonTimeline
+      .map((season) => season.name)
+      .filter((name): name is string => Boolean(name)),
   );
   const showLeagueName = names.size > 1;
 

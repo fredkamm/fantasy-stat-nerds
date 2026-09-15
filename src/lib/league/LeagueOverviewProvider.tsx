@@ -93,6 +93,8 @@ export function LeagueOverviewProvider({
   };
 
   return (
-    <LeagueOverviewContext.Provider value={value}>{children}</LeagueOverviewContext.Provider>
+    <LeagueOverviewContext.Provider value={value}>
+      {children}
+    </LeagueOverviewContext.Provider>
   );
 }

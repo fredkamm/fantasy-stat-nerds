@@ -17,7 +17,11 @@ export function MembershipSection({
       <h3 className="text-sm font-semibold text-(--text-primary)">
         {title} ({count})
       </h3>
-      {count === 0 ? <p className="text-sm text-(--text-secondary)">{empty}</p> : children}
+      {count === 0 ? (
+        <p className="text-sm text-(--text-secondary)">{empty}</p>
+      ) : (
+        children
+      )}
     </section>
   );
 }

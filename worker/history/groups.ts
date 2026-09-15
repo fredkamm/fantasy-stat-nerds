@@ -1,6 +1,11 @@
 import type { HistoryEndpointGroup } from "../../shared/api/history";
 import type { LeagueSeason } from "../../shared/domain/league";
-import type { Draft, DraftPick, TradedPick, Transaction } from "../../shared/domain/player";
+import type {
+  Draft,
+  DraftPick,
+  TradedPick,
+  Transaction,
+} from "../../shared/domain/player";
 import type { MatchupEntry, PlayoffBracketMatch } from "../../shared/domain/matchup";
 import type { SeasonMember, SeasonRoster } from "../../shared/domain/league";
 import {
@@ -203,12 +208,17 @@ export async function loadSeasonGroups(input: {
         drafts,
         concurrency,
         async (draft) => {
-          if (!draft.draftId) return { picks: [] as DraftPick[], traded: [] as TradedPick[] };
+          if (!draft.draftId)
+            return { picks: [] as DraftPick[], traded: [] as TradedPick[] };
           let picks: DraftPick[] = [];
           try {
-            picks = normalizeDraftPicks(await sleeper.getDraftPicks(draft.draftId, cache));
+            picks = normalizeDraftPicks(
+              await sleeper.getDraftPicks(draft.draftId, cache),
+            );
           } catch (error) {
-            warnings.push(`draft picks failed for ${draft.draftId}: ${errorMessage(error)}`);
+            warnings.push(
+              `draft picks failed for ${draft.draftId}: ${errorMessage(error)}`,
+            );
           }
           let traded: TradedPick[] = [];
           if (includeTradedPicks) {
@@ -243,21 +253,27 @@ export async function loadSeasonGroups(input: {
       payload.leagueTradedPicks = leagueTraded;
       groupsLoaded.push("draftData");
     } catch (error) {
-      warnings.push(`draftData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`);
+      warnings.push(
+        `draftData failed for ${league.leagueSeasonId}: ${errorMessage(error)}`,
+      );
     }
   }
 
   if (groups.includes("transactionHistoryData")) {
     const rounds = resolveTransactionRounds({ league, nflState, isCurrentSeason });
     try {
-      const entries = await sleeper.mapWithConcurrency(rounds, concurrency, async (round) => {
-        const dtos = await sleeper.getLeagueTransactions(
-          league.leagueSeasonId,
-          round,
-          cache,
-        );
-        return [round, normalizeTransactions(dtos)] as const;
-      });
+      const entries = await sleeper.mapWithConcurrency(
+        rounds,
+        concurrency,
+        async (round) => {
+          const dtos = await sleeper.getLeagueTransactions(
+            league.leagueSeasonId,
+            round,
+            cache,
+          );
+          return [round, normalizeTransactions(dtos)] as const;
+        },
+      );
       payload.transactionsByRound = Object.fromEntries(entries);
       groupsLoaded.push("transactionHistoryData");
     } catch (error) {

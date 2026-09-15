@@ -33,7 +33,10 @@ export function buildUserPortfolio(input: BuildUserPortfolioInput): UserPortfoli
     return {
       managerId: input.managerId,
       shares: [],
-      availability: partial(["unavailable_source"], "No rosters for manager in provided set"),
+      availability: partial(
+        ["unavailable_source"],
+        "No rosters for manager in provided set",
+      ),
     };
   }
 

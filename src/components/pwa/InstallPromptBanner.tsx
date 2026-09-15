@@ -45,7 +45,7 @@ export function InstallPromptBanner() {
 
   return (
     <aside
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-(--border) bg-(--surface-elevated)/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-soft backdrop-blur"
+      className="shadow-soft fixed inset-x-0 bottom-0 z-50 border-t border-(--border) bg-(--surface-elevated)/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur"
       aria-label="Install FSN"
     >
       <div className="max-w-content mx-auto">
@@ -85,7 +85,9 @@ export function InstallPromptBanner() {
               >
                 {index + 1}
               </span>
-              <span className="text-sm leading-snug text-(--text-secondary)">{step.text}</span>
+              <span className="text-sm leading-snug text-(--text-secondary)">
+                {step.text}
+              </span>
             </li>
           ))}
         </ol>

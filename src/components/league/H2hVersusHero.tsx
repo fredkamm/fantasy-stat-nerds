@@ -60,7 +60,7 @@ export function H2hVersusHero({
         <div className="flex shrink-0 flex-col items-center gap-1.5">
           <p
             className={cn(
-              "font-display text-2xl leading-none font-semibold tabular-nums narrow:text-3xl sm:text-4xl",
+              "font-display narrow:text-3xl text-2xl leading-none font-semibold tabular-nums sm:text-4xl",
               recordClass,
             )}
           >
@@ -99,7 +99,7 @@ export function H2hVersusHero({
         />
       </div>
       {rivalry ? (
-        <div className="flex justify-center narrow:hidden">
+        <div className="narrow:hidden flex justify-center">
           <RivalryChip rivalry={rivalry} />
         </div>
       ) : null}

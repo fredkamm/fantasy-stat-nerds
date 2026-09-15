@@ -5,14 +5,8 @@
 
 import type { DiscoveryLeagueCard } from "./discovery";
 import type { ManagerAward } from "./managerAwards";
-import type {
-  AssembledSeasonSummary,
-  HistoryRequestSummary,
-} from "./history";
-import type {
-  ResolvedFranchiseDto,
-  VacantRosterDto,
-} from "./membership";
+import type { AssembledSeasonSummary, HistoryRequestSummary } from "./history";
+import type { ResolvedFranchiseDto, VacantRosterDto } from "./membership";
 
 export type RecordPreview = {
   wins: number;

@@ -1,5 +1,10 @@
 import { available, unavailable } from "../../shared/domain/availability";
-import type { Draft, DraftPick, TradedPick, Transaction } from "../../shared/domain/player";
+import type {
+  Draft,
+  DraftPick,
+  TradedPick,
+  Transaction,
+} from "../../shared/domain/player";
 import type { DraftId, LeagueSeasonId, ManagerId } from "../../shared/domain/ids";
 import type {
   SleeperDraft as SleeperDraftDto,
@@ -60,7 +65,9 @@ export function normalizeDraft(
     settings: dto.settings ?? null,
     draftOrder: numberRecord(dto.draft_order ?? null),
     slotToRosterId: numberRecord(dto.slot_to_roster_id ?? null),
-    availability: draftId ? available() : unavailable("missing_field", "draft_id is required"),
+    availability: draftId
+      ? available()
+      : unavailable("missing_field", "draft_id is required"),
     ...(options?.includeRaw ? { raw: dto } : {}),
   };
 }

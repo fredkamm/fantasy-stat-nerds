@@ -39,13 +39,13 @@ export function LeagueMembersPage() {
   }
 
   if (error) {
-    return (
-      <ErrorState title="Couldn’t load members" message={error} onRetry={reload} />
-    );
+    return <ErrorState title="Couldn’t load members" message={error} onRetry={reload} />;
   }
 
   if (!overview) {
-    return <EmptyState title="No members" description="This league has no managers to list." />;
+    return (
+      <EmptyState title="No members" description="This league has no managers to list." />
+    );
   }
 
   const managers = overview.managers;
@@ -69,8 +69,18 @@ export function LeagueMembersPage() {
     <div className="space-y-6">
       <WarningList warnings={warnings} />
 
-      <MemberSection title="Current" managers={current} leagueId={leagueId} empty="No current members." />
-      <MemberSection title="Alumni" managers={former} leagueId={leagueId} empty="No alumni." />
+      <MemberSection
+        title="Current"
+        managers={current}
+        leagueId={leagueId}
+        empty="No current members."
+      />
+      <MemberSection
+        title="Alumni"
+        managers={former}
+        leagueId={leagueId}
+        empty="No alumni."
+      />
     </div>
   );
 }
@@ -88,7 +98,7 @@ function MemberSection({
 }) {
   return (
     <MembershipSection title={title} count={managers.length} empty={empty}>
-      <ul className="divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface) shadow-soft">
+      <ul className="shadow-soft divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
         {managers.map((manager) => (
           <li key={manager.managerId}>
             <ManagerDirectoryCard manager={manager} leagueId={leagueId} />
