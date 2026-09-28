@@ -36,7 +36,23 @@ function AppShellFrame() {
     drawerRef.current?.querySelector<HTMLElement>("a, button")?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setDrawerPath(null);
+      if (event.key === "Escape") {
+        setDrawerPath(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const drawer = drawerRef.current;
+      if (!drawer) return;
+      const items = drawerFocusable(drawer);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      const inside = active instanceof Node && drawer.contains(active);
+      if (event.shiftKey ? !inside || active === first : !inside || active === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
     }
 
     document.addEventListener("keydown", onKeyDown);
@@ -80,6 +96,9 @@ function AppShellFrame() {
           <aside
             ref={drawerRef}
             id={drawerTitleId}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
             className="shadow-soft relative z-10 h-full w-[min(18rem,88vw)] border-r border-(--border)"
           >
             <SidebarNav onNavigate={() => setDrawerPath(null)} />
@@ -90,13 +109,13 @@ function AppShellFrame() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header
           className={cn(
-            "flex min-h-[52px] items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] md:px-4",
+            "flex min-h-13 items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] md:px-4",
             leagueChrome ? "" : "border-b border-(--border)",
           )}
         >
           <button
             type="button"
-            className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[8px] border border-(--border) bg-(--surface) px-2.5 text-[13px] font-bold text-(--text-primary) md:hidden"
+            className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[8px] border border-(--border) bg-(--surface) px-2.5 text-[13px] font-bold text-(--text-primary) md:hidden"
             aria-expanded={drawerOpen}
             aria-controls={drawerTitleId}
             onClick={() => setDrawerPath(pathname)}
@@ -118,4 +137,11 @@ function AppShellFrame() {
       </div>
     </div>
   );
+}
+
+const DRAWER_FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function drawerFocusable(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(DRAWER_FOCUSABLE)];
 }
