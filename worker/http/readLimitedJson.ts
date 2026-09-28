@@ -1,16 +1,51 @@
+import { z } from "zod";
+import type {
+  SendLinkRequest,
+  SleeperLinkRequest,
+  VerifyRequest,
+} from "../../shared/api/account";
 import { invalidInput } from "../routes/jsonResponse";
 
-export async function readLimitedJson(
+const MAX_BODY_BYTES = 4096;
+
+export const sendLinkRequestSchema: z.ZodType<SendLinkRequest> = z.object({
+  email: z.string(),
+});
+
+export const verifyRequestSchema: z.ZodType<VerifyRequest> = z.object({
+  token: z.string(),
+});
+
+export const sleeperLinkRequestSchema: z.ZodType<SleeperLinkRequest> = z.object({
+  username: z.string(),
+});
+
+export async function readJsonBody<T>(
   request: Request,
-): Promise<{ ok: true; value: unknown } | { ok: false; response: Response }> {
-  const text = await request.text();
-  if (text.length > 4096) {
+  schema: z.ZodType<T>,
+): Promise<{ ok: true; value: T } | { ok: false; response: Response }> {
+  const declared = Number(request.headers.get("Content-Length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     return { ok: false, response: invalidInput("Request body is too large.") };
   }
-  if (!text) return { ok: true, value: {} };
-  try {
-    return { ok: true, value: JSON.parse(text) as unknown };
-  } catch {
+
+  const text = await request.text();
+  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
+    return { ok: false, response: invalidInput("Request body is too large.") };
+  }
+
+  let json: unknown = {};
+  if (text) {
+    try {
+      json = JSON.parse(text) as unknown;
+    } catch {
+      return { ok: false, response: invalidInput("Request body must be JSON.") };
+    }
+  }
+
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
     return { ok: false, response: invalidInput("Request body must be JSON.") };
   }
+  return { ok: true, value: parsed.data };
 }

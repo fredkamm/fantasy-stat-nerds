@@ -13,7 +13,11 @@ import {
 } from "../auth/sessions";
 import { createToken, hashToken, isTokenShape } from "../auth/tokens";
 import { clientIp } from "../http/rateLimit";
-import { readLimitedJson } from "../http/readLimitedJson";
+import {
+  readJsonBody,
+  sendLinkRequestSchema,
+  verifyRequestSchema,
+} from "../http/readLimitedJson";
 import { rejectCrossOrigin } from "../http/sameOrigin";
 import { json, withSetCookie } from "./jsonResponse";
 
@@ -48,13 +52,9 @@ export async function handleMagicLink(
   const blocked = rejectCrossOrigin(request);
   if (blocked) return blocked;
 
-  const body = await readLimitedJson(request);
+  const body = await readJsonBody(request, sendLinkRequestSchema);
   if (!body.ok) return body.response;
-  const emailRaw =
-    typeof body.value === "object" && body.value && "email" in body.value
-      ? String((body.value as { email: unknown }).email ?? "")
-      : "";
-  const email = validateEmail(emailRaw);
+  const email = validateEmail(body.value.email);
   if (!email.ok) return json({ error: "invalid_input", message: email.message }, 400);
 
   const allowance = await consumeSendAllowance(
@@ -104,12 +104,9 @@ export async function handleVerify(
   const blocked = rejectCrossOrigin(request);
   if (blocked) return blocked;
 
-  const body = await readLimitedJson(request);
+  const body = await readJsonBody(request, verifyRequestSchema);
   if (!body.ok) return json(LINK_INVALID, 410);
-  const token =
-    typeof body.value === "object" && body.value && "token" in body.value
-      ? String((body.value as { token: unknown }).token ?? "")
-      : "";
+  const token = body.value.token;
   if (!isTokenShape(token)) return json(LINK_INVALID, 410);
 
   const tokenHash = await hashToken(token);

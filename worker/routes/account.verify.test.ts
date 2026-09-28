@@ -154,6 +154,21 @@ describe("magic link verify", () => {
     expect([left.status, right.status].sort()).toEqual([200, 410]);
   });
 
+  it("uses the same 410 when the verify body does not match", async () => {
+    const malformed = await handleVerify(
+      auth.post("/api/auth/verify", { token: 1 }, "198.51.100.9"),
+      auth.env,
+      1,
+    );
+    const unknown = await handleVerify(
+      auth.post("/api/auth/verify", { token: "a".repeat(43) }, "198.51.100.9"),
+      auth.env,
+      1,
+    );
+    expect(malformed.status).toBe(410);
+    expect(await malformed.text()).toBe(await unknown.text());
+  });
+
   it("rejects a verify request with no origin", async () => {
     const verify = await handleVerify(
       new Request("https://fsn.test/api/auth/verify", {

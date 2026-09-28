@@ -2,7 +2,7 @@ import { validateSleeperUsername } from "../../shared/validation/username";
 import { discoverByUserId } from "../discovery/service";
 import { SleeperClient } from "../sleeper/client";
 import { clearingCookieIfPresent, resolveSession, toMeResponse } from "../auth/sessions";
-import { readLimitedJson } from "../http/readLimitedJson";
+import { readJsonBody, sleeperLinkRequestSchema } from "../http/readLimitedJson";
 import { rejectCrossOrigin } from "../http/sameOrigin";
 import { json, sleeperErrorResponse, withSetCookie } from "./jsonResponse";
 
@@ -24,13 +24,9 @@ export async function handleSleeperLink(
   const session = await resolveSession(env.DB, request, now);
   if (!session) return authRequired(request);
 
-  const body = await readLimitedJson(request);
+  const body = await readJsonBody(request, sleeperLinkRequestSchema);
   if (!body.ok) return body.response;
-  const usernameRaw =
-    typeof body.value === "object" && body.value && "username" in body.value
-      ? String((body.value as { username: unknown }).username ?? "")
-      : "";
-  const username = validateSleeperUsername(usernameRaw);
+  const username = validateSleeperUsername(body.value.username);
   if (!username.ok)
     return json({ error: "invalid_input", message: username.message }, 400);
 
