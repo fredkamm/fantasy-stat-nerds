@@ -302,18 +302,46 @@ describe("magic link auth", () => {
     vi.unstubAllGlobals();
   });
 
-  it("prints the link only in development", async () => {
+  it("prints the link only for the exact development environment", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => {
+      return new Response("{}", { status: 200 });
+    });
     vi.stubGlobal("fetch", fetchMock);
     const now = 2_200_000_000_000;
-    const prod = await sendLink("prod@example.com", now, "198.51.100.20", "production");
-    expect(await prod.json()).toEqual({ ok: true });
-    expect(log.mock.calls.join(" ")).not.toContain("/sign-in/verify");
-    expect(fetchMock).toHaveBeenCalled();
+    const closed = [
+      "production",
+      undefined,
+      "",
+      "staging",
+      "Development",
+      "dev",
+      " development ",
+    ] as const;
+    for (const [index, environment] of closed.entries()) {
+      fetchMock.mockClear();
+      log.mockClear();
+      const response = await sendLink(
+        `gate${index}@example.com`,
+        now,
+        `198.51.100.${110 + index}`,
+        environment,
+      );
+      expect(await response.json()).toEqual({ ok: true });
+      expect(log.mock.calls.join(" ")).not.toContain("/sign-in/verify");
+      expect(fetchMock).toHaveBeenCalled();
+      const init = fetchMock.mock.calls.at(-1)?.[1];
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-key");
+    }
 
     fetchMock.mockClear();
-    const dev = await sendLink("dev@example.com", now, "198.51.100.21", "development");
+    log.mockClear();
+    const dev = await sendLink(
+      "dev-only@example.com",
+      now,
+      "198.51.100.120",
+      "development",
+    );
     const body = (await dev.json()) as { devLink?: string };
     expect(body.devLink).toContain("/sign-in/verify#token=");
     expect(log).toHaveBeenCalledWith(body.devLink);
@@ -602,30 +630,6 @@ describe("magic link auth", () => {
       2_800_000_000_000,
     );
     expect(badName.status).toBe(400);
-    vi.unstubAllGlobals();
-  });
-
-  it("treats unset and staging environments like production", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
-    const now = 2_900_000_000_000;
-    const unset = await handleMagicLink(
-      post("/api/auth/magic-link", { email: "unset@example.com" }, "198.51.100.90"),
-      withAuth(undefined),
-      now,
-    );
-    const staging = await handleMagicLink(
-      post("/api/auth/magic-link", { email: "stage@example.com" }, "198.51.100.91"),
-      withAuth("staging"),
-      now,
-    );
-    expect(await unset.json()).toEqual({ ok: true });
-    expect(await staging.json()).toEqual({ ok: true });
-    expect(log.mock.calls.join(" ")).not.toContain("/sign-in/verify");
-    log.mockRestore();
     vi.unstubAllGlobals();
   });
 });

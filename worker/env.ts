@@ -14,7 +14,7 @@ export type AuthRuntimeEnv = {
 };
 
 export function readAuthEnv(env: Env): AuthRuntimeEnv {
-  const environment = env.ENVIRONMENT?.trim() || "production";
+  const environment: string | undefined = env.ENVIRONMENT;
   return {
     isDevelopment: environment === "development",
     resendApiKey: env.RESEND_API_KEY?.trim() || null,
