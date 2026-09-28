@@ -1,6 +1,12 @@
 import { NavLink, useLocation } from "react-router";
 import { cn } from "../../../lib/cn";
+import { useAuth } from "../../../lib/auth/useAuth";
+import { useMyLeagues } from "../../../lib/auth/useMyLeagues";
+import { useLeagueChrome } from "./leagueChrome";
 import { isHomeNavActive, isToolsNavActive } from "./shellPageTitle";
+import { AccountCard } from "./AccountCard";
+import { MyLeaguesNav } from "./MyLeaguesNav";
+import { SignedOutCard } from "./SignedOutCard";
 
 const SOON_TOOLS = [
   { id: "injuries", label: "Injuries" },
@@ -15,9 +21,13 @@ type SidebarNavProps = {
 
 export function SidebarNav({ onNavigate }: SidebarNavProps) {
   const { pathname } = useLocation();
+  const { status, me } = useAuth();
+  const myLeagues = useMyLeagues();
+  const league = useLeagueChrome();
   const onTools = isToolsNavActive(pathname);
   const lineupActive =
     pathname === "/tools/lineup" || pathname.startsWith("/tools/lineup/");
+  const signedIn = status === "signedIn" && me;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-(--surface)">
@@ -39,6 +49,24 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
         <SidebarLink to="/" end active={isHomeNavActive(pathname)} onClick={onNavigate}>
           Home
         </SidebarLink>
+        {signedIn ? (
+          <>
+            <SidebarLink
+              to="/my-leagues"
+              active={pathname === "/my-leagues"}
+              onClick={onNavigate}
+            >
+              My leagues
+            </SidebarLink>
+            {me.sleeper && myLeagues.status === "ready" ? (
+              <MyLeaguesNav
+                leagues={myLeagues.leagues}
+                currentLeagueId={league?.leagueId ?? null}
+                onNavigate={onNavigate}
+              />
+            ) : null}
+          </>
+        ) : null}
         <SidebarLink to="/tools" active={onTools} onClick={onNavigate}>
           Tools
         </SidebarLink>
@@ -78,19 +106,11 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
       </nav>
 
       <div className="mt-auto p-3">
-        <div className="rounded-lg border border-(--border) bg-(--background) p-3">
-          <p className="text-sm font-semibold text-(--text-primary)">Not signed in</p>
-          <p className="mt-1 text-sm leading-snug text-(--text-secondary)">
-            Sign in to save leagues and unlock Pro tools.
-          </p>
-          <NavLink
-            to="/sign-in"
-            onClick={onNavigate}
-            className="min-h-touch mt-3 inline-flex w-full items-center justify-center rounded-md bg-(--accent) text-sm font-semibold text-(--accent-contrast)"
-          >
-            Sign in
-          </NavLink>
-        </div>
+        {status === "loading" ? null : signedIn ? (
+          <AccountCard me={me} onNavigate={onNavigate} />
+        ) : (
+          <SignedOutCard onNavigate={onNavigate} />
+        )}
       </div>
     </div>
   );

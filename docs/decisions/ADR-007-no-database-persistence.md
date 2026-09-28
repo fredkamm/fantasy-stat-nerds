@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Narrowed by [ADR-011](./ADR-011-accounts-in-d1.md). D1 may store accounts, sessions, and entitlements. Sleeper league history is still not stored in an application database.
 
 ## Context
 

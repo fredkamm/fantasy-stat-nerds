@@ -29,6 +29,8 @@
   "upload_source_maps": true,
   "vars": {
     "APP_NAME": "Fantasy Stat Nerds",
+    "ENVIRONMENT": "production",
+    "AUTH_EMAIL_FROM": "Fantasy Stat Nerds <signin@fantasystatnerds.com>",
   },
   "ratelimits": [
     {
@@ -46,6 +48,14 @@
         "limit": 20,
         "period": 60,
       },
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fsn-accounts",
+      "database_id": "3046d967-a07d-4bc9-9cf1-eb745c775bc5",
+      "migrations_dir": "worker/db/migrations",
     },
   ],
 }

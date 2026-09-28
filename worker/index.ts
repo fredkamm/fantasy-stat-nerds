@@ -12,6 +12,8 @@ import { handleSeasonDetail, handleSeasonsHub } from "./routes/seasons";
 import { handlePlayoffImplications } from "./routes/playoffImplications";
 import { handleDraftsHub } from "./routes/draft";
 import { handleUserPortfolio } from "./routes/portfolio";
+import { routeAccountApi } from "./routes/accountRouter";
+import { methodNotAllowed } from "./routes/jsonResponse";
 import { enforceApiRateLimits } from "./http/rateLimit";
 import { safeInternalErrorResponse, withSecurityHeaders } from "./http/securityHeaders";
 
@@ -28,10 +30,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 function methodNotAllowedUnlessGet(request: Request): Response | null {
-  if (request.method !== "GET") {
-    return new Response("Method Not Allowed", { status: 405 });
-  }
-  return null;
+  return methodNotAllowed(request, "GET");
 }
 
 async function handleRequest(request: Request, env: Env): Promise<Response> {
@@ -39,6 +38,9 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 
   const limited = await enforceApiRateLimits(request, env, url);
   if (limited) return limited;
+
+  const account = await routeAccountApi(request, env, url);
+  if (account) return account;
 
   if (url.pathname === "/api/health") {
     if (request.method !== "GET" && request.method !== "HEAD") {

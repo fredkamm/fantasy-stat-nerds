@@ -5,7 +5,7 @@ Be explicit with users and operators. None of these are silent zeros pretending 
 ## Product surface
 
 - **No user accounts.** Anyone with a Sleeper username can look up public league stats.
-- **No application database.** History is fetched from Sleeper at request time (plus short-lived caches).
+- **No Sleeper history database.** History is fetched from Sleeper at request time (plus short-lived caches). D1 stores accounts only.
 - **No full player directory or per-player ownership pages.** Those routes show an empty state. Use manager “most rostered” (top 3).
 - **No per-draft pick boards** as a standalone product (removed on purpose). Drafts hub + pick lineage remain.
 - **League settings history** as a dedicated feature was removed.

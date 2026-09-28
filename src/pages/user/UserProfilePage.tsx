@@ -9,7 +9,8 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { Tabs } from "../../components/ui/Tabs";
-import { DiscoveryApiError, fetchDiscoveryByUserId } from "../../lib/api/discovery";
+import { fetchDiscoveryByUserId } from "../../lib/api/discovery";
+import { ApiError } from "../../lib/api/parseApiJson";
 import { PortfolioApiError, fetchUserPortfolio } from "../../lib/api/portfolio";
 import { initials } from "../../lib/format/managerLabel";
 import { rememberFocusUserId } from "../../lib/discovery/focusUser";
@@ -70,7 +71,7 @@ function ProfileStat({ label, value }: { label: string; value: string }) {
 }
 
 function mapLoadError(err: unknown): { title: string; message: string } {
-  if (err instanceof DiscoveryApiError || err instanceof PortfolioApiError) {
+  if (err instanceof ApiError || err instanceof PortfolioApiError) {
     if (err.code === "not_found") {
       return {
         title: "User not found",

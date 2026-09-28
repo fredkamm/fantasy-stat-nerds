@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { MainContainer } from "../../components/layout/MainContainer";
+import { useAuth } from "../../lib/auth/useAuth";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
 
@@ -10,6 +11,7 @@ const COMING_SOON = [
 
 export function ToolsPage() {
   useDocumentTitle(formatPageTitle("Tools"));
+  const { status } = useAuth();
   return (
     <MainContainer className="max-w-3xl space-y-4">
       <section className="rounded-lg border border-(--border) bg-(--surface) p-5 sm:p-6">
@@ -20,12 +22,14 @@ export function ToolsPage() {
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-(--text-secondary)">
           Lineup and the rest run on your Sleeper account. Free history stays on Home.
         </p>
-        <Link
-          to="/sign-in"
-          className="min-h-touch mt-5 inline-flex w-full items-center justify-center rounded-md bg-(--accent) text-sm font-semibold text-(--accent-contrast)"
-        >
-          Sign in
-        </Link>
+        {status === "signedIn" ? null : (
+          <Link
+            to="/sign-in"
+            className="min-h-touch mt-5 inline-flex w-full items-center justify-center rounded-md bg-(--accent) text-sm font-semibold text-(--accent-contrast)"
+          >
+            Sign in
+          </Link>
+        )}
         <p className="mt-3 text-center">
           <Link to="/" className="text-sm text-(--text-secondary)">
             Back to Home

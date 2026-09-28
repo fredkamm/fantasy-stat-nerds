@@ -1,4 +1,6 @@
 # Worker-only values for local development (never bundled into the client).
 # Copy to `.dev.vars` for local secrets. Production secrets use `wrangler secret`.
 #
-# EXAMPLE_SECRET=replace-me
+# Development prints the magic link to the Worker console instead of sending email.
+ENVIRONMENT=development
+# RESEND_API_KEY=

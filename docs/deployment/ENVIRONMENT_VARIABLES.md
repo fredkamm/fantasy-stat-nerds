@@ -15,12 +15,22 @@ Never put secrets in `VITE_*`.
 | Variable | Purpose |
 |---|---|
 | `APP_NAME` | Health payload / Worker display name |
+| `ENVIRONMENT` | `development` prints magic links. Anything else, including unset, sends mail |
+| `AUTH_EMAIL_FROM` | From address for sign-in email |
 
 ## Worker secrets
 
-None required. Sleeper is a public API.
+| Secret | Purpose |
+|---|---|
+| `RESEND_API_KEY` | Resend API key for sign-in email outside development |
 
-Local Worker-only files: copy `.dev.vars.example` → `.dev.vars` (gitignored). Production secrets, if added later: `npx wrangler secret put NAME`.
+Never put `RESEND_API_KEY` in `wrangler.jsonc`, source, or `.dev.vars.example`.
+
+Local Worker-only files: copy `.dev.vars.example` → `.dev.vars` (gitignored) and set `ENVIRONMENT=development`. Production: `npx wrangler secret put RESEND_API_KEY`.
+
+## D1
+
+Binding `DB`, database `fsn-accounts`. Migrations live in `worker/db/migrations`. Apply them locally with `npx wrangler d1 migrations apply fsn-accounts --local`. Do not apply `--remote` until the accounts release.
 
 ## Rate limit bindings
 

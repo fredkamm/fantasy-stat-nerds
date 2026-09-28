@@ -3,6 +3,9 @@ export function shellPageTitle(pathname: string): string | null {
   if (pathname.startsWith("/leagues/")) return null;
   if (pathname === "/") return "Home";
   if (pathname === "/sign-in" || pathname.startsWith("/sign-in/")) return "Sign in";
+  if (pathname === "/link-sleeper") return "Link Sleeper";
+  if (pathname === "/my-leagues") return "My leagues";
+  if (pathname === "/account") return "Account";
   if (pathname === "/tools/lineup" || pathname.startsWith("/tools/lineup/"))
     return "Lineup";
   if (pathname === "/tools" || pathname.startsWith("/tools/")) return "Tools";

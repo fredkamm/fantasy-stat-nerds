@@ -11,7 +11,7 @@
 
 ## Repository state
 
-Browser MVP on Cloudflare Workers + SPA. No application database. See [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) and [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md).
+Browser MVP on Cloudflare Workers + SPA. League history is still fetched from Sleeper. Accounts on `accounts-pro` use D1. See [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) and [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md).
 
 ## Current working features
 
@@ -37,7 +37,7 @@ Workers Paid; Sleeper origin cache; Workers Caching; rate limits. Runbook: [OPER
 
 ## Locked owner rules
 
-- Manager identity = `user_id`; manager ≠ franchise; no app DB
+- Manager identity = `user_id`; manager ≠ franchise; no Sleeper history database
 
 ## Unresolved decisions
 
@@ -49,4 +49,4 @@ Workers Paid; Sleeper origin cache; Workers Caching; rate limits. Runbook: [OPER
 
 ## Accounts + Pro (`accounts-pro` branch)
 
-Phase A sidebar shell is on `accounts-pro` only. It is not merged to `main` and not deployed. Sign-in, My leagues, and Lineup are visual placeholders until later phases.
+Phase B on `accounts-pro` adds magic-link sign-in, D1 accounts, Sleeper linking, My leagues, and an Account page. It is not merged to `main` and not deployed. History routes stay public. Stripe and Lineup come in later phases.

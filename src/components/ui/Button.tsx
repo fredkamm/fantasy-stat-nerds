@@ -36,7 +36,7 @@ export function Button({
       type={type}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-md font-medium transition",
-        "disabled:cursor-not-allowed disabled:opacity-50",
+        "disabled:cursor-not-allowed disabled:opacity-45",
         variantClass[variant],
         sizeClass[size],
         className,

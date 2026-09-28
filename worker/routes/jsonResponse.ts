@@ -35,3 +35,25 @@ export function sleeperErrorResponse(error: unknown): Response {
   const publicError = toPublicSleeperError(error);
   return json(publicError, statusForPublicError(publicError.error));
 }
+
+export function methodNotAllowed(
+  request: Request,
+  ...allowed: string[]
+): Response | null {
+  if (allowed.includes(request.method)) return null;
+  return new Response("Method Not Allowed", {
+    status: 405,
+    headers: { Allow: allowed.join(", ") },
+  });
+}
+
+export function withSetCookie(response: Response, cookie: string | null): Response {
+  if (!cookie) return response;
+  const headers = new Headers(response.headers);
+  headers.append("Set-Cookie", cookie);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}

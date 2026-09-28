@@ -8,7 +8,8 @@ import { MainContainer } from "./MainContainer";
 import { LeagueSectionTabs } from "./LeagueSectionTabs";
 import { PublishFirstSeason } from "./shell/PublishFirstSeason";
 import { useSetLeagueChrome } from "./shell/leagueChrome";
-import { DiscoveryApiError, fetchLeagueSummary } from "../../lib/api/discovery";
+import { fetchLeagueSummary } from "../../lib/api/discovery";
+import { ApiError } from "../../lib/api/parseApiJson";
 import { fetchLeagueOverview } from "../../lib/api/overview";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
 import { LeagueOverviewProvider } from "../../lib/league/LeagueOverviewProvider";
@@ -57,7 +58,7 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
         void fetchLeagueOverview(leagueId).catch(() => undefined);
       } catch (err) {
         if (cancelled) return;
-        if (err instanceof DiscoveryApiError) {
+        if (err instanceof ApiError) {
           setError({
             title: err.code === "not_found" ? "League not found" : "League lookup failed",
             message:

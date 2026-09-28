@@ -6,6 +6,8 @@ import { SiteFooter } from "./SiteFooter";
 import { LeagueChromeHeader } from "./LeagueChromeHeader";
 import { useLeagueChrome } from "./shell/leagueChrome";
 import { LeagueChromeProvider } from "./shell/LeagueChromeProvider";
+import { AuthProvider } from "../../lib/auth/AuthProvider";
+import { MyLeaguesProvider } from "../../lib/auth/MyLeaguesProvider";
 import { shellPageTitle } from "./shell/shellPageTitle";
 import { SidebarNav } from "./shell/SidebarNav";
 import { cn } from "../../lib/cn";
@@ -13,7 +15,11 @@ import { cn } from "../../lib/cn";
 export function AppShell() {
   return (
     <LeagueChromeProvider>
-      <AppShellFrame />
+      <AuthProvider>
+        <MyLeaguesProvider>
+          <AppShellFrame />
+        </MyLeaguesProvider>
+      </AuthProvider>
     </LeagueChromeProvider>
   );
 }

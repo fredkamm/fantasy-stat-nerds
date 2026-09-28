@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { TextInput } from "../../components/ui/TextInput";
-import { DiscoveryApiError, fetchDiscoveryByUsername } from "../../lib/api/discovery";
+import { fetchDiscoveryByUsername } from "../../lib/api/discovery";
+import { ApiError } from "../../lib/api/parseApiJson";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { DEFAULT_TITLE } from "../../lib/seo/site";
 import { validateSleeperUsername } from "../../../shared/validation/username";
@@ -31,7 +32,7 @@ export function HomePage() {
       const discovery = await fetchDiscoveryByUsername(validation.username);
       void navigate(`/users/${encodeURIComponent(discovery.user.managerId)}`);
     } catch (error) {
-      if (error instanceof DiscoveryApiError) {
+      if (error instanceof ApiError) {
         if (error.code === "not_found") {
           setFormError("No Sleeper user found with that username.");
         } else if (error.code === "invalid_input") {

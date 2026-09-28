@@ -16,7 +16,14 @@ import { DraftPage } from "../pages/league/DraftPage";
 import { TechnicalStatusPage } from "../pages/technical/TechnicalStatusPage";
 import { ToolsPage } from "../pages/tools/ToolsPage";
 import { LineupPlaceholderPage } from "../pages/tools/LineupPlaceholderPage";
-import { SignInPlaceholderPage } from "../pages/account/SignInPlaceholderPage";
+import { SignInPage } from "../pages/account/SignInPage";
+import { CheckEmailPage } from "../pages/account/CheckEmailPage";
+import { VerifySignInPage } from "../pages/account/VerifySignInPage";
+import { LinkExpiredPage } from "../pages/account/LinkExpiredPage";
+import { LinkSleeperPage } from "../pages/account/LinkSleeperPage";
+import { MyLeaguesPage } from "../pages/account/MyLeaguesPage";
+import { AccountPage } from "../pages/account/AccountPage";
+import { RequireSignedIn } from "../components/account/RequireSignedIn";
 
 export function AppRouter() {
   return (
@@ -24,7 +31,15 @@ export function AppRouter() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
-          <Route path="sign-in" element={<SignInPlaceholderPage />} />
+          <Route path="sign-in" element={<SignInPage />} />
+          <Route path="sign-in/check-email" element={<CheckEmailPage />} />
+          <Route path="sign-in/verify" element={<VerifySignInPage />} />
+          <Route path="sign-in/expired" element={<LinkExpiredPage />} />
+          <Route element={<RequireSignedIn />}>
+            <Route path="link-sleeper" element={<LinkSleeperPage />} />
+            <Route path="my-leagues" element={<MyLeaguesPage />} />
+            <Route path="account" element={<AccountPage />} />
+          </Route>
           <Route path="tools" element={<ToolsPage />} />
           <Route path="tools/lineup" element={<LineupPlaceholderPage />} />
           <Route path="users/:userId" element={<UserProfilePage />} />

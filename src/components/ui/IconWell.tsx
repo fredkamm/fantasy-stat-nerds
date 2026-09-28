@@ -3,7 +3,15 @@ import { cn } from "../../lib/cn";
 
 export type IconTone = "accent" | "warning" | "neutral" | "info" | "success" | "danger";
 
-export function IconWell({ icon: Icon, tone }: { icon: LucideIcon; tone: IconTone }) {
+export function IconWell({
+  icon: Icon,
+  tone,
+  size = "md",
+}: {
+  icon: LucideIcon;
+  tone: IconTone;
+  size?: "md" | "lg";
+}) {
   const toneClass: Record<IconTone, string> = {
     accent: "bg-(--accent-soft) text-(--accent)",
     warning: "bg-(--warning-soft) text-(--warning)",
@@ -16,7 +24,8 @@ export function IconWell({ icon: Icon, tone }: { icon: LucideIcon; tone: IconTon
   return (
     <div
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-md",
+        "flex shrink-0 items-center justify-center",
+        size === "lg" ? "size-13 rounded-lg" : "size-10 rounded-md",
         toneClass[tone],
       )}
     >

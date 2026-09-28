@@ -1,0 +1,73 @@
+import { hashToken } from "./tokens";
+
+export const SEND_LINK_LIMITS = { perEmail: 5, perIp: 20, windowMs: 3_600_000 } as const;
+
+const CLEANUP_LIMIT = 100;
+
+export async function cleanupAuthRows(db: D1Database, now: number): Promise<void> {
+  const cutoff = now - SEND_LINK_LIMITS.windowMs;
+  await db.batch([
+    db
+      .prepare(
+        `DELETE FROM magic_link_tokens WHERE token_hash IN (
+           SELECT token_hash FROM magic_link_tokens WHERE expires_at < ?1 LIMIT ${CLEANUP_LIMIT}
+         )`,
+      )
+      .bind(now),
+    db
+      .prepare(
+        `DELETE FROM auth_rate_limits WHERE bucket IN (
+           SELECT bucket FROM auth_rate_limits WHERE window_start < ?1 LIMIT ${CLEANUP_LIMIT}
+         )`,
+      )
+      .bind(cutoff),
+  ]);
+}
+
+type BucketRow = { count: number; window_start: number };
+
+export async function consumeSendAllowance(
+  db: D1Database,
+  email: string,
+  ip: string,
+  now: number,
+): Promise<{ ok: true } | { ok: false; retryAfterSeconds: number }> {
+  const emailBucket = `email:${await hashToken(email)}`;
+  const ipBucket = `ip:${ip}`;
+  const windowFloor = now - SEND_LINK_LIMITS.windowMs;
+  const statement = (bucket: string) =>
+    db
+      .prepare(
+        `INSERT INTO auth_rate_limits (bucket, window_start, count) VALUES (?1, ?2, 1)
+         ON CONFLICT(bucket) DO UPDATE SET
+           count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,
+           window_start = CASE WHEN window_start <= ?3 THEN excluded.window_start ELSE window_start END
+         RETURNING count, window_start`,
+      )
+      .bind(bucket, now, windowFloor);
+
+  const [emailResult, ipResult] = await db.batch([
+    statement(emailBucket),
+    statement(ipBucket),
+  ]);
+  const emailRow = (emailResult.results[0] as BucketRow | undefined) ?? {
+    count: 1,
+    window_start: now,
+  };
+  const ipRow = (ipResult.results[0] as BucketRow | undefined) ?? {
+    count: 1,
+    window_start: now,
+  };
+
+  const tripped: BucketRow[] = [];
+  if (emailRow.count > SEND_LINK_LIMITS.perEmail) tripped.push(emailRow);
+  if (ipRow.count > SEND_LINK_LIMITS.perIp) tripped.push(ipRow);
+  if (tripped.length === 0) return { ok: true };
+
+  const retryAfterSeconds = Math.max(
+    ...tripped.map((row) =>
+      Math.ceil((row.window_start + SEND_LINK_LIMITS.windowMs - now) / 1000),
+    ),
+  );
+  return { ok: false, retryAfterSeconds: Math.max(1, retryAfterSeconds) };
+}

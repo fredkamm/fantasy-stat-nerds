@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from "react";
+import { forwardRef, type InputHTMLAttributes } from "react";
 import { cn } from "../../lib/cn";
 
 type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -8,15 +8,10 @@ type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
 };
 
-export function TextInput({
-  label,
-  labelClassName,
-  hint,
-  error,
-  id,
-  className,
-  ...props
-}: TextInputProps) {
+export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInput(
+  { label, labelClassName, hint, error, id, className, ...props },
+  ref,
+) {
   const inputId = id ?? props.name ?? label.replace(/\s+/g, "-").toLowerCase();
 
   return (
@@ -40,6 +35,7 @@ export function TextInput({
           error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
         }
         {...props}
+        ref={ref}
       />
       {hint && !error ? (
         <p id={`${inputId}-hint`} className="text-sm text-(--text-secondary)">
@@ -53,4 +49,4 @@ export function TextInput({
       ) : null}
     </div>
   );
-}
+});

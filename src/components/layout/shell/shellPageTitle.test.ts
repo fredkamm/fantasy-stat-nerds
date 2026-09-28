@@ -7,6 +7,12 @@ describe("shellPageTitle", () => {
     expect(shellPageTitle("/tools")).toBe("Tools");
     expect(shellPageTitle("/tools/lineup")).toBe("Lineup");
     expect(shellPageTitle("/sign-in")).toBe("Sign in");
+    expect(shellPageTitle("/sign-in/check-email")).toBe("Sign in");
+    expect(shellPageTitle("/sign-in/verify")).toBe("Sign in");
+    expect(shellPageTitle("/sign-in/expired")).toBe("Sign in");
+    expect(shellPageTitle("/link-sleeper")).toBe("Link Sleeper");
+    expect(shellPageTitle("/my-leagues")).toBe("My leagues");
+    expect(shellPageTitle("/account")).toBe("Account");
     expect(shellPageTitle("/users/123")).toBe("Leagues");
   });
 

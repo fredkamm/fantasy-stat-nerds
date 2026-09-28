@@ -44,9 +44,14 @@ See [deployment/ROLLBACK.md](./deployment/ROLLBACK.md): `npx wrangler rollback`.
 
 - Public Vite: `VITE_*` in `.env` (rebuild/deploy).
 - Worker vars: `wrangler.jsonc` `vars` then deploy.
-- Secrets (none required today): `npx wrangler secret put NAME`
+- Sign-in email secret: `npx wrangler secret put RESEND_API_KEY`
+- Local accounts database: `npx wrangler d1 migrations apply fsn-accounts --local`
 
 See [deployment/ENVIRONMENT_VARIABLES.md](./deployment/ENVIRONMENT_VARIABLES.md).
+
+## Accounts database
+
+D1 binding `DB` (`fsn-accounts`) stores users, sessions, magic-link hashes, and Sleeper links. It does not store league history. Remote migrations stay unapplied until the accounts release.
 
 ## Health
 
