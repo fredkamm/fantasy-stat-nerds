@@ -1,66 +1,22 @@
-import type { PublicApiError } from "../../shared/api/discovery";
-import { SleeperClient, toPublicSleeperError } from "../sleeper";
-import { withJsonCache } from "../http/cachedJson";
 import { buildPlayoffImplications } from "../league/playoffImplications";
 import { SeasonNotFoundError } from "../league/seasons";
-
-function json(data: unknown, status = 200, cacheable = false): Response {
-  return Response.json(data, {
-    status,
-    headers: {
-      "Cache-Control": cacheable ? "public, max-age=90" : "no-store",
-    },
-  });
-}
-
-function statusForPublicError(error: PublicApiError["error"]): number {
-  switch (error) {
-    case "not_found":
-      return 404;
-    case "rate_limit":
-      return 429;
-    case "validation":
-      return 502;
-    case "unavailable":
-      return 503;
-    case "invalid_input":
-      return 400;
-    default:
-      return 502;
-  }
-}
-
-function sleeperErrorResponse(error: unknown): Response {
-  const publicError = toPublicSleeperError(error);
-  return json(publicError, statusForPublicError(publicError.error));
-}
+import { cachedSleeperJson, requireLeagueSeason } from "./leagueHandler";
+import { json } from "./jsonResponse";
 
 export async function handlePlayoffImplications(
   request: Request,
   leagueIdRaw: string,
   seasonRaw: string,
 ): Promise<Response> {
-  const leagueId = leagueIdRaw.trim();
-  const season = decodeURIComponent(seasonRaw).trim();
-  if (!leagueId || !/^\d{5,}$/.test(leagueId)) {
-    return json(
-      { error: "invalid_input", message: "A valid Sleeper league id is required." },
-      400,
-    );
-  }
-  if (!season) {
-    return json({ error: "invalid_input", message: "Season is required." }, 400);
-  }
+  const parsed = requireLeagueSeason(leagueIdRaw, seasonRaw);
+  if ("response" in parsed) return parsed.response;
 
-  return withJsonCache(request, async () => {
-    try {
-      const client = new SleeperClient();
-      return json(await buildPlayoffImplications(client, leagueId, season), 200, true);
-    } catch (error) {
-      if (error instanceof SeasonNotFoundError) {
-        return json({ error: "not_found", message: error.message }, 404);
-      }
-      return sleeperErrorResponse(error);
-    }
-  });
+  return cachedSleeperJson(
+    request,
+    (client) => buildPlayoffImplications(client, parsed.leagueId, parsed.season),
+    (error) => {
+      if (!(error instanceof SeasonNotFoundError)) return undefined;
+      return json({ error: "not_found", message: error.message }, 404);
+    },
+  );
 }

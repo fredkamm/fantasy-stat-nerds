@@ -1,43 +1,7 @@
-import type { PublicApiError } from "../../shared/api/discovery";
 import type { H2hBoardSort } from "../../shared/api/h2h";
-import { SleeperClient, toPublicSleeperError } from "../sleeper";
 import { buildH2hBoard, buildH2hSeries, H2hManagerMissingError } from "../league/h2h";
-import { withJsonCache } from "../http/cachedJson";
-
-function json(data: unknown, status = 200, cacheable = false): Response {
-  return Response.json(data, {
-    status,
-    headers: {
-      "Cache-Control": cacheable ? "public, max-age=90" : "no-store",
-    },
-  });
-}
-
-function statusForPublicError(error: PublicApiError["error"]): number {
-  switch (error) {
-    case "not_found":
-      return 404;
-    case "rate_limit":
-      return 429;
-    case "validation":
-      return 502;
-    case "unavailable":
-      return 503;
-    case "invalid_input":
-      return 400;
-    default:
-      return 502;
-  }
-}
-
-function sleeperErrorResponse(error: unknown): Response {
-  const publicError = toPublicSleeperError(error);
-  return json(publicError, statusForPublicError(publicError.error));
-}
-
-function isManagerId(value: string): boolean {
-  return /^\d{5,}$/.test(value);
-}
+import { cachedSleeperJson, parseSleeperId, uncachedSleeperJson } from "./leagueHandler";
+import { invalidInput, json } from "./jsonResponse";
 
 const BOARD_SORTS = new Set<H2hBoardSort>([
   "strongest_rivalry",
@@ -47,40 +11,30 @@ const BOARD_SORTS = new Set<H2hBoardSort>([
   "largest_advantage",
 ]);
 
+function missingManager(error: unknown): Response | undefined {
+  if (!(error instanceof H2hManagerMissingError)) return undefined;
+  return json({ error: "not_found", message: error.message }, 404);
+}
+
 export async function handleH2hSeries(
   leagueIdRaw: string,
   searchParams: URLSearchParams,
 ): Promise<Response> {
-  const leagueId = leagueIdRaw.trim();
-  const managerA = (searchParams.get("managerA") ?? "").trim();
-  const managerB = (searchParams.get("managerB") ?? "").trim();
+  const leagueId = parseSleeperId(leagueIdRaw);
+  const managerA = parseSleeperId(searchParams.get("managerA") ?? "");
+  const managerB = parseSleeperId(searchParams.get("managerB") ?? "");
 
-  if (!leagueId || !/^\d{5,}$/.test(leagueId)) {
-    return json(
-      { error: "invalid_input", message: "A valid Sleeper league id is required." },
-      400,
-    );
-  }
-  if (!isManagerId(managerA) || !isManagerId(managerB)) {
-    return json(
-      {
-        error: "invalid_input",
-        message: "Query params managerA and managerB must be valid Sleeper user ids.",
-      },
-      400,
+  if (!leagueId) return invalidInput("A valid Sleeper league id is required.");
+  if (!managerA || !managerB) {
+    return invalidInput(
+      "Query params managerA and managerB must be valid Sleeper user ids.",
     );
   }
 
-  try {
-    const client = new SleeperClient();
-    const result = await buildH2hSeries(client, leagueId, managerA, managerB);
-    return json(result);
-  } catch (error) {
-    if (error instanceof H2hManagerMissingError) {
-      return json({ error: "not_found", message: error.message }, 404);
-    }
-    return sleeperErrorResponse(error);
-  }
+  return uncachedSleeperJson(
+    (client) => buildH2hSeries(client, leagueId, managerA, managerB),
+    missingManager,
+  );
 }
 
 export async function handleH2hBoard(
@@ -88,39 +42,21 @@ export async function handleH2hBoard(
   leagueIdRaw: string,
   searchParams: URLSearchParams,
 ): Promise<Response> {
-  const leagueId = leagueIdRaw.trim();
-  const managerId = (searchParams.get("managerId") ?? "").trim();
+  const leagueId = parseSleeperId(leagueIdRaw);
+  const managerId = parseSleeperId(searchParams.get("managerId") ?? "");
   const sortRaw = (searchParams.get("sort") ?? "strongest_rivalry").trim();
   const sort = BOARD_SORTS.has(sortRaw as H2hBoardSort)
     ? (sortRaw as H2hBoardSort)
     : "strongest_rivalry";
 
-  if (!leagueId || !/^\d{5,}$/.test(leagueId)) {
-    return json(
-      { error: "invalid_input", message: "A valid Sleeper league id is required." },
-      400,
-    );
-  }
-  if (!isManagerId(managerId)) {
-    return json(
-      {
-        error: "invalid_input",
-        message: "Query param managerId must be a valid Sleeper user id.",
-      },
-      400,
-    );
+  if (!leagueId) return invalidInput("A valid Sleeper league id is required.");
+  if (!managerId) {
+    return invalidInput("Query param managerId must be a valid Sleeper user id.");
   }
 
-  return withJsonCache(request, async () => {
-    try {
-      const client = new SleeperClient();
-      const result = await buildH2hBoard(client, leagueId, managerId, sort);
-      return json(result, 200, true);
-    } catch (error) {
-      if (error instanceof H2hManagerMissingError) {
-        return json({ error: "not_found", message: error.message }, 404);
-      }
-      return sleeperErrorResponse(error);
-    }
-  });
+  return cachedSleeperJson(
+    request,
+    (client) => buildH2hBoard(client, leagueId, managerId, sort),
+    missingManager,
+  );
 }
