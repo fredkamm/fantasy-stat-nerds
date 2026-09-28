@@ -82,11 +82,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -101,8 +96,13 @@ body {
   }
 }
 
-/* Base layer so Tailwind text-* utilities on NavLinks / Links can override. */
+/* Base layer so Tailwind utilities on links and focus rings can override. */
 @layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   a {
     color: var(--accent);
     text-decoration: none;

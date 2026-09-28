@@ -137,7 +137,7 @@ function AppShellFrame() {
             <p className="font-display text-base font-semibold tracking-tight">League</p>
           ) : pathname.startsWith("/leagues/") ? (
             <div aria-hidden className="flex min-w-0 flex-1 items-center gap-2.5">
-              <Skeleton className="size-[30px] shrink-0 rounded-[8px]" />
+              <Skeleton className="size-7.5 shrink-0 rounded-[8px]" />
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <Skeleton className="h-3.5 w-32" />
                 <Skeleton className="h-2.5 w-20" />
