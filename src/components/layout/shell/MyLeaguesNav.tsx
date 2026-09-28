@@ -1,7 +1,7 @@
 import { NavLink } from "react-router";
 import type { DiscoveryLeagueCard } from "../../../../shared/api/discovery";
 import { cn } from "../../../lib/cn";
-import { leagueInitials } from "../leagueIdentity";
+import { LeagueAvatar } from "../LeagueAvatar";
 import { pickSidebarLeagues } from "./myLeaguesNavItems";
 
 export function MyLeaguesNav({
@@ -33,20 +33,7 @@ export function MyLeaguesNav({
               )
             }
           >
-            {league.avatarUrl ? (
-              <img
-                src={league.avatarUrl}
-                alt=""
-                className="size-5 shrink-0 rounded-sm object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-(--surface-elevated) text-[9px] font-bold text-(--text-secondary)"
-              >
-                {leagueInitials(name)}
-              </span>
-            )}
+            <LeagueAvatar name={name} url={league.avatarUrl} size={20} />
             <span className="truncate">{name}</span>
           </NavLink>
         );
