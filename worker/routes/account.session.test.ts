@@ -1,0 +1,84 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+import { SESSION_TTL_MS } from "../../shared/api/account";
+import { hashToken } from "../auth/tokens";
+import { getSessionUser } from "../auth/sessions";
+import { handleLogout, handleMe, handleVerify } from "./accountAuth";
+import { installAuthFixture } from "../testing/authFixture";
+
+const auth = installAuthFixture();
+
+describe("sessions", () => {
+  it("requires a session", async () => {
+    expect(
+      (await handleMe(new Request("https://fsn.test/api/me"), auth.env, 1)).status,
+    ).toBe(401);
+    expect(
+      await getSessionUser(auth.env.DB, new Request("https://fsn.test/api/me"), 1),
+    ).toBeNull();
+  });
+
+  it("expires the session, slides it after a day, and clears it on logout", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+    const now = 2_700_000_000_000;
+    await auth.sendLink("session@example.com", now, "198.51.100.70");
+    const token = await auth.issuedToken();
+    const verified = await handleVerify(
+      auth.post("/api/auth/verify", { token }, "198.51.100.70"),
+      auth.env,
+      now,
+    );
+    const cookie = verified.headers.get("Set-Cookie")?.split(";")[0] ?? "";
+    const authed = () =>
+      new Request("https://fsn.test/api/me", { headers: { Cookie: cookie } });
+
+    const quiet = await handleMe(authed(), auth.env, now + 60 * 60 * 1000);
+    expect(quiet.headers.get("Set-Cookie")).toBeNull();
+
+    const renewed = await handleMe(authed(), auth.env, now + 24 * 60 * 60 * 1000 + 1);
+    expect(renewed.headers.get("Set-Cookie")).toContain("Max-Age=2592000");
+
+    await auth.sendLink("expire@example.com", now, "198.51.100.72");
+    const expireToken = await auth.issuedToken();
+    const expireVerified = await handleVerify(
+      auth.post("/api/auth/verify", { token: expireToken }, "198.51.100.72"),
+      auth.env,
+      now,
+    );
+    const expireCookie = expireVerified.headers.get("Set-Cookie")?.split(";")[0] ?? "";
+    const expired = await handleMe(
+      new Request("https://fsn.test/api/me", { headers: { Cookie: expireCookie } }),
+      auth.env,
+      now + SESSION_TTL_MS + 1,
+    );
+    expect(expired.status).toBe(401);
+    expect(expired.headers.get("Set-Cookie")).toContain("Max-Age=0");
+
+    await auth.sendLink("logout@example.com", now, "198.51.100.71");
+    const logoutToken = await auth.issuedToken();
+    const loggedIn = await handleVerify(
+      auth.post("/api/auth/verify", { token: logoutToken }, "198.51.100.71"),
+      auth.env,
+      now,
+    );
+    const logoutCookie = loggedIn.headers.get("Set-Cookie")?.split(";")[0] ?? "";
+    const loggedOut = await handleLogout(
+      new Request("https://fsn.test/api/auth/logout", {
+        method: "POST",
+        headers: { Origin: "https://fsn.test", Cookie: logoutCookie },
+      }),
+      auth.env,
+    );
+    expect(loggedOut.status).toBe(204);
+    expect(loggedOut.headers.get("Set-Cookie")).toContain("Max-Age=0");
+    const row = await auth.env.DB.prepare(
+      `SELECT id_hash FROM sessions WHERE id_hash = ?1`,
+    )
+      .bind(await hashToken(logoutCookie.slice("fsn_session=".length)))
+      .first();
+    expect(row).toBeNull();
+  });
+});
