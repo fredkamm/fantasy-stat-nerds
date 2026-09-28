@@ -529,12 +529,13 @@ Shared mapping from the mocks:
 - No countdown text is shown.
 - The copy is identical for every email.
 
-**Verify landing** (`/sign-in/verify`, no frame)
-1. Read `#token=`, then immediately `history.replaceState(null, "", "/sign-in/verify")`.
-2. Show `LoadingState` "Signing you in…".
-3. POST once. Guard against React StrictMode's double effect with a module-level `Map<token, Promise>`, not a ref. Without the guard, the second POST would get 410 and bounce a valid sign-in to the expired page.
-4. 200 → `refresh()` then `navigate(next, { replace: true })`.
-5. 410 or a missing token → `navigate("/sign-in/expired", { replace: true })`.
+**Verify landing** (`/sign-in/verify`, screen 10)
+1. Read `#token=` in a `useState` initializer. A missing or malformed token navigates to `/sign-in/expired` with no request.
+2. An effect calls `history.replaceState(null, "", "/sign-in/verify")` so the token leaves the address bar. Keep it in `sessionStorage` (`fsn.verifyToken`) so a reload before tapping still has it. Loading the page does not POST.
+3. `AuthScreen`: `IconWell` Mail, accent, `lg`. h1 "You're almost in". Sub "Tap below to finish signing in on this device." Primary button "Sign in to Fantasy Stat Nerds" (`min-h-11.5 w-full font-extrabold`). Fine print "This link works once and expires {MAGIC_LINK_TTL_MINUTES} minutes after it was sent." (`text-xs text-(--text-secondary)`). No email on this screen.
+4. The tap POSTs `/api/auth/verify` once. While that is in flight the button is disabled, `aria-busy`, and shows a spinning `Loader2`. There is no module-level in-flight map.
+5. 200 → `await refresh()` then `navigate(next, { replace: true })`.
+6. 410 → `/sign-in/expired`. Any other error shows `role="alert"` and the button enables again.
 
 **9. Account** (`/account`, frame 9; **pending Fred's OK**)
 - Page padding `px-4 py-5`.

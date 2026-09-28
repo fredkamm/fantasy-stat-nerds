@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.describe.configure({ mode: "serial" });
 test.use({ viewport: { width: 375, height: 812 } });
@@ -14,6 +14,12 @@ function clearRateLimits() {
 test.beforeEach(() => {
   clearRateLimits();
 });
+
+async function finishSignIn(page: Page, devLink: string) {
+  await page.goto(devLink);
+  await expect(page.getByRole("heading", { name: "You're almost in" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign in to Fantasy Stat Nerds" }).click();
+}
 
 function league(id: string, name: string) {
   return {
@@ -58,7 +64,7 @@ test("signs in at phone width and signs out", async ({ page }) => {
   await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText(/15 minutes/)).toBeVisible();
 
-  await page.goto(body.devLink ?? "");
+  await finishSignIn(page, body.devLink ?? "");
   await expect(page).toHaveURL(/\/link-sleeper$/);
   await expect(page.getByText("Step 2 of 2")).toBeVisible();
 
@@ -76,11 +82,28 @@ test("signs in at phone width and signs out", async ({ page }) => {
     page.getByRole("dialog", { name: "Menu" }).getByText("Not signed in"),
   ).toBeVisible();
 
-  await page.goto(body.devLink ?? "");
+  await finishSignIn(page, body.devLink ?? "");
   await expect(
     page.getByRole("heading", { name: "This link no longer works" }),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(email);
+});
+
+test("keeps the link usable after a reload before tapping", async ({ page }) => {
+  const email = `e2e+reload+${Date.now()}@example.test`;
+  await page.goto("/sign-in");
+  const responsePromise = page.waitForResponse((response) =>
+    response.url().includes("/api/auth/magic-link"),
+  );
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("button", { name: "Email me a link" }).click();
+  const sent = (await (await responsePromise).json()) as { devLink?: string };
+  await page.goto(sent.devLink ?? "");
+  await expect(page.getByRole("heading", { name: "You're almost in" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "You're almost in" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign in to Fantasy Stat Nerds" }).click();
+  await expect(page).toHaveURL(/\/link-sleeper$/);
 });
 
 test("links Sleeper from the match card and lists leagues", async ({ page }) => {
@@ -101,7 +124,7 @@ test("links Sleeper from the match card and lists leagues", async ({ page }) => 
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("button", { name: "Email me a link" }).click();
   const sent = (await (await responsePromise).json()) as { devLink?: string };
-  await page.goto(sent.devLink ?? "");
+  await finishSignIn(page, sent.devLink ?? "");
   await expect(page.getByText("Step 2 of 2")).toBeVisible();
 
   await page.route("**/api/discovery/by-username/**", async (route) => {

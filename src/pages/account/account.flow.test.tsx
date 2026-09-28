@@ -20,6 +20,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   clearSignInEmail();
+  sessionStorage.removeItem("fsn.verifyToken");
   window.history.replaceState(null, "", "/");
 });
 
@@ -222,20 +223,46 @@ describe("account screens", () => {
     ).toBeInTheDocument();
   });
 
-  it("posts the verify token once and strips the hash", async () => {
+  function verifyCalls() {
+    return vi
+      .mocked(fetch)
+      .mock.calls.filter((call) => String(call[0]).endsWith("/api/auth/verify"));
+  }
+
+  it("strips the hash and does not verify until the button is tapped", async () => {
+    const user = userEvent.setup();
     window.history.replaceState(null, "", `/sign-in/verify#token=${"a".repeat(43)}`);
     renderAt("/sign-in/verify", null, true);
     expect(
+      await screen.findByRole("heading", { name: "You're almost in" }),
+    ).toBeInTheDocument();
+    expect(window.location.hash).toBe("");
+    expect(verifyCalls()).toHaveLength(0);
+    await user.click(
+      screen.getByRole("button", { name: "Sign in to Fantasy Stat Nerds" }),
+    );
+    expect(
       await screen.findByRole("heading", { name: "Link your Sleeper account" }),
     ).toBeInTheDocument();
-    const verifyCalls = vi
-      .mocked(fetch)
-      .mock.calls.filter((call) => String(call[0]).endsWith("/api/auth/verify"));
-    expect(verifyCalls).toHaveLength(1);
-    expect(window.location.hash).toBe("");
+    expect(verifyCalls()).toHaveLength(1);
   });
 
-  it("sends an expired link to the request-a-new-one screen", async () => {
+  it("posts the verify token once when the button is double-tapped", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", `/sign-in/verify#token=${"c".repeat(43)}`);
+    renderAt("/sign-in/verify", null, true);
+    const button = await screen.findByRole("button", {
+      name: "Sign in to Fantasy Stat Nerds",
+    });
+    await user.dblClick(button);
+    expect(
+      await screen.findByRole("heading", { name: "Link your Sleeper account" }),
+    ).toBeInTheDocument();
+    expect(verifyCalls()).toHaveLength(1);
+  });
+
+  it("sends a used link to the request-a-new-one screen", async () => {
+    const user = userEvent.setup();
     writeSignInEmail("ada@example.com");
     installFetch((url) => {
       if (url.endsWith("/api/me")) return new Response("{}", { status: 401 });
@@ -249,16 +276,21 @@ describe("account screens", () => {
     });
     window.history.replaceState(null, "", `/sign-in/verify#token=${"b".repeat(43)}`);
     render(
-      <MemoryRouter initialEntries={["/sign-in/verify"]}>
-        <AuthProvider>
-          <MyLeaguesProvider>
-            <Routes>
-              <Route path="/sign-in/verify" element={<VerifySignInPage />} />
-              <Route path="/sign-in/expired" element={<LinkExpiredPage />} />
-            </Routes>
-          </MyLeaguesProvider>
-        </AuthProvider>
-      </MemoryRouter>,
+      <StrictMode>
+        <MemoryRouter initialEntries={["/sign-in/verify"]}>
+          <AuthProvider>
+            <MyLeaguesProvider>
+              <Routes>
+                <Route path="/sign-in/verify" element={<VerifySignInPage />} />
+                <Route path="/sign-in/expired" element={<LinkExpiredPage />} />
+              </Routes>
+            </MyLeaguesProvider>
+          </AuthProvider>
+        </MemoryRouter>
+      </StrictMode>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Sign in to Fantasy Stat Nerds" }),
     );
     expect(
       await screen.findByRole("heading", { name: "This link no longer works" }),
@@ -267,6 +299,15 @@ describe("account screens", () => {
       screen.getByRole("button", { name: "Email me a new link" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Email" })).toHaveValue("ada@example.com");
+    expect(verifyCalls()).toHaveLength(1);
+  });
+
+  it("sends a missing token to the expired screen without a request", async () => {
+    renderAt("/sign-in/verify", null, true);
+    expect(
+      await screen.findByRole("heading", { name: "This link no longer works" }),
+    ).toBeInTheDocument();
+    expect(verifyCalls()).toHaveLength(0);
   });
 
   it("links a Sleeper username from the match card", async () => {
