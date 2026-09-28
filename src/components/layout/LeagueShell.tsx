@@ -3,8 +3,10 @@ import { Link, Outlet, useParams } from "react-router";
 import type { LeagueSummaryResponse } from "../../../shared/api/discovery";
 import { ErrorState } from "../ui/ErrorState";
 import { LoadingState } from "../ui/LoadingState";
+import { sleeperAvatarUrl } from "../../../shared/sleeper/display";
 import { MainContainer } from "./MainContainer";
-import { LeagueHeader } from "./LeagueHeader";
+import { LeagueSectionTabs } from "./LeagueSectionTabs";
+import { PublishFirstSeason } from "./shell/PublishFirstSeason";
 import { useSetLeagueChrome } from "./shell/leagueChrome";
 import { DiscoveryApiError, fetchLeagueSummary } from "../../lib/api/discovery";
 import { fetchLeagueOverview } from "../../lib/api/overview";
@@ -94,6 +96,8 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
       name: data.league.name?.trim() || "Unnamed league",
       leagueType: data.league.leagueType,
       totalRosters: data.league.totalRosters,
+      avatarUrl: data.league.avatarUrl ?? sleeperAvatarUrl(data.league.avatar),
+      firstSeason: null,
     });
     return () => setLeagueChrome(null);
   }, [data, leagueId, setLeagueChrome]);
@@ -124,12 +128,9 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
   return (
     <LeagueSummaryProvider value={data}>
       <LeagueOverviewProvider leagueId={leagueId}>
+        <PublishFirstSeason leagueId={leagueId} />
+        <LeagueSectionTabs leagueId={leagueId} />
         <MainContainer>
-          <LeagueHeader
-            name={data.league.name ?? "Unnamed league"}
-            season={data.league.season ?? "—"}
-            leagueType={data.league.leagueType}
-          />
           <Outlet />
         </MainContainer>
       </LeagueOverviewProvider>

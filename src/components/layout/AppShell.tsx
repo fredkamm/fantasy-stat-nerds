@@ -3,10 +3,12 @@ import { Outlet, useLocation } from "react-router";
 import { Menu } from "lucide-react";
 import { InstallPromptBanner } from "../pwa/InstallPromptBanner";
 import { SiteFooter } from "./SiteFooter";
+import { LeagueChromeHeader } from "./LeagueChromeHeader";
 import { useLeagueChrome } from "./shell/leagueChrome";
 import { LeagueChromeProvider } from "./shell/LeagueChromeProvider";
 import { shellPageTitle } from "./shell/shellPageTitle";
 import { SidebarNav } from "./shell/SidebarNav";
+import { cn } from "../../lib/cn";
 
 export function AppShell() {
   return (
@@ -19,10 +21,9 @@ export function AppShell() {
 function AppShellFrame() {
   const { pathname } = useLocation();
   const league = useLeagueChrome();
-  const title = shellPageTitle(
-    pathname,
-    league && pathname.startsWith(`/leagues/${league.leagueId}`) ? league.name : null,
-  );
+  const title = shellPageTitle(pathname);
+  const leagueChrome =
+    league && pathname.startsWith(`/leagues/${league.leagueId}`) ? league : null;
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
   const drawerRef = useRef<HTMLElement>(null);
@@ -87,18 +88,27 @@ function AppShellFrame() {
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="min-h-touch flex items-center gap-2 border-b border-(--border) px-3 pt-[env(safe-area-inset-top)] md:px-6">
+        <header
+          className={cn(
+            "flex min-h-[52px] items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] md:px-4",
+            leagueChrome ? "" : "border-b border-(--border)",
+          )}
+        >
           <button
             type="button"
-            className="inline-flex size-10 items-center justify-center rounded-md text-(--text-primary) md:hidden"
+            className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[8px] border border-(--border) bg-(--surface) px-2.5 text-[13px] font-bold text-(--text-primary) md:hidden"
             aria-expanded={drawerOpen}
             aria-controls={drawerTitleId}
             onClick={() => setDrawerPath(pathname)}
           >
-            <Menu aria-hidden className="size-5" />
-            <span className="sr-only">Open menu</span>
+            <Menu aria-hidden className="size-4" />
+            Menu
           </button>
-          <p className="font-display text-base font-semibold tracking-tight">{title}</p>
+          {leagueChrome ? (
+            <LeagueChromeHeader league={leagueChrome} />
+          ) : title ? (
+            <p className="font-display text-base font-semibold tracking-tight">{title}</p>
+          ) : null}
         </header>
         <main id="main-content" className="flex-1">
           <Outlet />

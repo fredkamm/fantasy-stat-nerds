@@ -5,6 +5,9 @@ export type LeagueChrome = {
   name: string;
   leagueType: string | null;
   totalRosters: number | null;
+  avatarUrl: string | null;
+  /** Earliest season year already loaded for this league. Null until that data arrives. */
+  firstSeason: string | null;
 };
 
 type LeagueChromeContextValue = {
