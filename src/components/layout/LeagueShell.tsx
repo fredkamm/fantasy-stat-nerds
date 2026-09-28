@@ -7,7 +7,7 @@ import { sleeperAvatarUrl } from "../../../shared/sleeper/display";
 import { MainContainer } from "./MainContainer";
 import { LeagueSectionTabs } from "./LeagueSectionTabs";
 import { PublishFirstSeason } from "./shell/PublishFirstSeason";
-import { useSetLeagueChrome } from "./shell/leagueChrome";
+import { useSetLeagueChrome, useSetLeagueChromePhase } from "./shell/leagueChrome";
 import { fetchLeagueSummary } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
 import { fetchLeagueOverview } from "../../lib/api/overview";
@@ -35,6 +35,7 @@ export function LeagueShell() {
 
 function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
   const setLeagueChrome = useSetLeagueChrome();
+  const setLeagueChromePhase = useSetLeagueChromePhase();
   const [data, setData] = useState<LeagueSummaryResponse | null>(null);
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,9 +52,13 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
     async function load() {
       setLoading(true);
       setError(null);
+      setLeagueChromePhase("loading");
       try {
         const summary = await fetchLeagueSummary(leagueId);
-        if (!cancelled) setData(summary);
+        if (!cancelled) {
+          setLeagueChromePhase("ready");
+          setData(summary);
+        }
         // Warm overview after summary so a heavy assembly cannot starve the shell.
         void fetchLeagueOverview(leagueId).catch(() => undefined);
       } catch (err) {
@@ -76,6 +81,7 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
           });
         }
         setData(null);
+        setLeagueChromePhase("error");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -85,7 +91,7 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [leagueId, reloadKey]);
+  }, [leagueId, reloadKey, setLeagueChromePhase]);
 
   useEffect(() => {
     if (!data || data.league.leagueSeasonId !== leagueId) {

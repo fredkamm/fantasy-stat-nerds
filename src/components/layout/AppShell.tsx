@@ -4,7 +4,8 @@ import { Menu } from "lucide-react";
 import { InstallPromptBanner } from "../pwa/InstallPromptBanner";
 import { SiteFooter } from "./SiteFooter";
 import { LeagueChromeHeader } from "./LeagueChromeHeader";
-import { useLeagueChrome } from "./shell/leagueChrome";
+import { useLeagueChrome, useLeagueChromePhase } from "./shell/leagueChrome";
+import { Skeleton } from "../ui/Skeleton";
 import { LeagueChromeProvider } from "./shell/LeagueChromeProvider";
 import { AuthProvider } from "../../lib/auth/AuthProvider";
 import { MyLeaguesProvider } from "../../lib/auth/MyLeaguesProvider";
@@ -27,6 +28,7 @@ export function AppShell() {
 function AppShellFrame() {
   const { pathname } = useLocation();
   const league = useLeagueChrome();
+  const leaguePhase = useLeagueChromePhase();
   const title = shellPageTitle(pathname);
   const leagueChrome =
     league && pathname.startsWith(`/leagues/${league.leagueId}`) ? league : null;
@@ -131,6 +133,16 @@ function AppShellFrame() {
           </button>
           {leagueChrome ? (
             <LeagueChromeHeader league={leagueChrome} />
+          ) : pathname.startsWith("/leagues/") && leaguePhase === "error" ? (
+            <p className="font-display text-base font-semibold tracking-tight">League</p>
+          ) : pathname.startsWith("/leagues/") ? (
+            <div aria-hidden className="flex min-w-0 flex-1 items-center gap-2.5">
+              <Skeleton className="size-[30px] shrink-0 rounded-[8px]" />
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-2.5 w-20" />
+              </span>
+            </div>
           ) : title ? (
             <p className="font-display text-base font-semibold tracking-tight">{title}</p>
           ) : null}

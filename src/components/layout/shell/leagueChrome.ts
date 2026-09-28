@@ -10,9 +10,13 @@ export type LeagueChrome = {
   firstSeason: string | null;
 };
 
+export type LeagueChromePhase = "idle" | "loading" | "error" | "ready";
+
 type LeagueChromeContextValue = {
   league: LeagueChrome | null;
   setLeague: (league: LeagueChrome | null) => void;
+  phase: LeagueChromePhase;
+  setPhase: (phase: LeagueChromePhase) => void;
 };
 
 export const LeagueChromeContext = createContext<LeagueChromeContextValue | null>(null);
@@ -27,4 +31,16 @@ const noopSetLeague = (_league: LeagueChrome | null) => {
 
 export function useSetLeagueChrome(): (league: LeagueChrome | null) => void {
   return useContext(LeagueChromeContext)?.setLeague ?? noopSetLeague;
+}
+
+export function useLeagueChromePhase(): LeagueChromePhase {
+  return useContext(LeagueChromeContext)?.phase ?? "idle";
+}
+
+const noopSetPhase = (_phase: LeagueChromePhase) => {
+  void _phase;
+};
+
+export function useSetLeagueChromePhase(): (phase: LeagueChromePhase) => void {
+  return useContext(LeagueChromeContext)?.setPhase ?? noopSetPhase;
 }
