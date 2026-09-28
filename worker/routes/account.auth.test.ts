@@ -142,20 +142,28 @@ describe("magic link auth", () => {
     vi.unstubAllGlobals();
   });
 
-  it("accepts a token at the exact expiry instant and rejects one millisecond later", async () => {
+  it("accepts a token one millisecond before expiry and rejects one at the exact instant", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("{}", { status: 200 })),
     );
     const now = 1_800_000_000_000;
-    await sendLink("edge@example.com", now, "198.51.100.2");
-    const token = await issuedToken();
+    await sendLink("edge-early@example.com", now, "198.51.100.2");
+    const early = await issuedToken();
+    await sendLink("edge-exact@example.com", now, "198.51.100.102");
+    const exact = await issuedToken();
+    const before = await handleVerify(
+      post("/api/auth/verify", { token: early }, "198.51.100.2"),
+      env,
+      now + MAGIC_LINK_TTL_MS - 1,
+    );
     const onTime = await handleVerify(
-      post("/api/auth/verify", { token }, "198.51.100.2"),
+      post("/api/auth/verify", { token: exact }, "198.51.100.102"),
       env,
       now + MAGIC_LINK_TTL_MS,
     );
-    expect(onTime.status).toBe(200);
+    expect(before.status).toBe(200);
+    expect(onTime.status).toBe(410);
     vi.unstubAllGlobals();
   });
 

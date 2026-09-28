@@ -115,7 +115,7 @@ export async function handleVerify(
   const tokenHash = await hashToken(token);
   const consumed = await env.DB.prepare(
     `UPDATE magic_link_tokens SET consumed_at = ?1
-       WHERE token_hash = ?2 AND consumed_at IS NULL AND expires_at >= ?1
+       WHERE token_hash = ?2 AND consumed_at IS NULL AND expires_at > ?1
        RETURNING email`,
   )
     .bind(now, tokenHash)
