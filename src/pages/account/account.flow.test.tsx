@@ -190,14 +190,14 @@ describe("account screens", () => {
     await user.type(screen.getByRole("textbox", { name: "Email" }), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Email me a link" }));
     expect(
-      await screen.findByText("Too many link requests. Try again in a few minutes."),
+      await screen.findByText("Too many link requests. Try again in about an hour."),
     ).toBeInTheDocument();
     expect(screen.queryByText("different server copy")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Email me a link" })).toBeDisabled();
     await new Promise((resolve) => setTimeout(resolve, 1100));
     expect(screen.getByRole("button", { name: "Email me a link" })).toBeEnabled();
     expect(
-      screen.queryByText("Too many link requests. Try again in a few minutes."),
+      screen.queryByText("Too many link requests. Try again in about an hour."),
     ).not.toBeInTheDocument();
   });
 

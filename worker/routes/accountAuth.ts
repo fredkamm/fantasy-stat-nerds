@@ -1,4 +1,4 @@
-import { MAGIC_LINK_TTL_MS } from "../../shared/api/account";
+import { MAGIC_LINK_TTL_MS, RATE_LIMIT_MESSAGE } from "../../shared/api/account";
 import { validateEmail } from "../../shared/validation/email";
 import { readAuthEnv } from "../env";
 import { deliverSignInEmail } from "../auth/email";
@@ -24,14 +24,14 @@ const LINK_INVALID = {
 
 const EMAIL_UNAVAILABLE = {
   error: "email_unavailable",
-  message: "We couldn't send the email. Try again in a few minutes.",
+  message: "We couldn't send the email. Try again later.",
 } as const;
 
 function tooMany(retryAfterSeconds: number): Response {
   const response = json(
     {
       error: "rate_limit",
-      message: "Too many link requests. Try again in a few minutes.",
+      message: RATE_LIMIT_MESSAGE,
     },
     429,
   );

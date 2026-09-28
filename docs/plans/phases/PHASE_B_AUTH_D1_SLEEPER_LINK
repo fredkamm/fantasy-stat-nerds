@@ -275,7 +275,7 @@ CREATE TABLE auth_rate_limits (
 **POST `/api/auth/magic-link`**
 1. Check same-origin, then parse `{ email }`.
 2. Normalize with `shared/validation/email.ts` (`validateEmail`: trim, lowercase, max 254, one `@`, a dot in the domain). Invalid → 400. This happens before counting, and its outcome does not depend on whether an account exists.
-3. Take the rate-limit buckets (section 5). If over → 429 with body `{ error: "rate_limit", message: "Too many link requests. Try again in a few minutes." }`, headers `Retry-After: <seconds>` and `Cache-Control: no-store`.
+3. Take the rate-limit buckets (section 5). If over → 429 with body `{ error: "rate_limit", message: "Too many link requests. Try again in about an hour." }`, headers `Retry-After: <seconds>` and `Cache-Control: no-store`.
 4. Opportunistic cleanup.
 5. Invalidate older unconsumed tokens for this email (`UPDATE ... SET consumed_at = now WHERE email = ? AND consumed_at IS NULL`), so the newest link wins.
 6. Create a token (32 random bytes, base64url) and insert its hash with `expires_at = now + 15 min`.
@@ -286,7 +286,7 @@ CREATE TABLE auth_rate_limits (
 9. Return 202 `{ ok: true }`.
 
 Delivery failures and the enumeration rule:
-- If Resend fails or the key is missing outside development → 503 `{ error: "email_unavailable", message: "We couldn't send the email. Try again in a few minutes." }`. This does not depend on the account either.
+- If Resend fails or the key is missing outside development → 503 `{ error: "email_unavailable", message: "We couldn't send the email. Try again later." }`. This does not depend on the account either.
 - The email is the same for everyone:
   - Subject: "Your Fantasy Stat Nerds sign-in link".
   - Body: a one-line intro, a button/link "Sign in to Fantasy Stat Nerds", "This link works once and expires in 15 minutes.", and "If you didn't ask for this, ignore this email."
@@ -520,7 +520,7 @@ Shared mapping from the mocks:
 - On 202 → check-email. On 429 → `RateLimitNotice`.
 
 **8. Too many requests** (frame 8, any `EmailLinkForm`)
-- The screen stays in place. The notice sits under the field: "Too many link requests. Try again in a few minutes."
+- The screen stays in place. The notice sits under the field: "Too many link requests. Try again in about an hour."
 - Styling:
   - `rounded-md px-3.5 py-3 text-[13px] text-(--warning) bg-(--warning-soft) border border-(--warning)/35`.
   - The mock uses `rgba(245,176,65,…)` and text `#f5c26b`; map them to the `--warning` tokens.

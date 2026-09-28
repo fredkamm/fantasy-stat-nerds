@@ -27,7 +27,7 @@ export function useSignInLinkSender() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "We couldn't send the email. Try again in a few minutes.",
+          : "We couldn't send the email. Try again later.",
       );
       return "failed";
     } finally {

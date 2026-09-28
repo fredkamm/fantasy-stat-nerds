@@ -2,7 +2,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { MAGIC_LINK_TTL_MS, SESSION_TTL_MS } from "../../shared/api/account";
+import {
+  MAGIC_LINK_TTL_MS,
+  RATE_LIMIT_MESSAGE,
+  SESSION_TTL_MS,
+} from "../../shared/api/account";
 import type { MeResponse } from "../../shared/api/account";
 import { composeSignInEmail } from "../auth/email";
 import { hashToken } from "../auth/tokens";
@@ -257,6 +261,38 @@ describe("magic link auth", () => {
     ).toBe(202);
     vi.unstubAllGlobals();
   }, 20_000);
+
+  it("returns the same rate-limit body for known and unknown emails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+    const now = 3_000_000_000_000;
+    await env.DB.prepare(
+      `INSERT INTO users (id, email, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)`,
+    )
+      .bind("user-known-rl", "known-rl@example.com", now)
+      .run();
+    for (let i = 0; i < 5; i += 1) {
+      expect((await sendLink("known-rl@example.com", now, "198.51.100.100")).status).toBe(
+        202,
+      );
+      expect(
+        (await sendLink("unknown-rl@example.com", now, "198.51.100.101")).status,
+      ).toBe(202);
+    }
+    const known = await sendLink("known-rl@example.com", now, "198.51.100.100");
+    const unknown = await sendLink("unknown-rl@example.com", now, "198.51.100.101");
+    expect(known.status).toBe(429);
+    expect(unknown.status).toBe(429);
+    const [knownBody, unknownBody] = await Promise.all([known.text(), unknown.text()]);
+    expect(knownBody).toBe(unknownBody);
+    expect(JSON.parse(knownBody)).toEqual({
+      error: "rate_limit",
+      message: RATE_LIMIT_MESSAGE,
+    });
+    vi.unstubAllGlobals();
+  });
 
   it("prints the link only in development", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
