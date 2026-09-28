@@ -7,7 +7,7 @@ import { buildManagerProfile, ManagerNotInLeagueError } from "../league/managerP
 import { cachedSleeperJson, requireSleeperId } from "./leagueHandler";
 import { json } from "./jsonResponse";
 
-export function toManagerPreview(
+function toManagerPreview(
   profile: ManagerProfileResponse,
 ): ManagerProfilePreviewResponse {
   return {

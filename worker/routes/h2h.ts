@@ -20,7 +20,7 @@ function missingManager(error: unknown): Response | undefined {
   return json({ error: "not_found", message: error.message }, 404);
 }
 
-export function toH2hPreview(series: H2hSeriesResponse): H2hPreviewResponse {
+function toH2hPreview(series: H2hSeriesResponse): H2hPreviewResponse {
   const regular = series.meetings.filter((meeting) => meeting.stage === "regular");
   const regularPointDifferential = regular.reduce(
     (sum, meeting) => sum + (meeting.managerAScore - meeting.managerBScore),
