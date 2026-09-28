@@ -9,9 +9,9 @@ export function LeagueChromeHeader({ league }: { league: LeagueChrome }) {
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
       <LeagueAvatar name={league.name} url={league.avatarUrl} size={30} />
       <div className="min-w-0">
-        <p className="truncate text-[15px] leading-tight font-extrabold text-(--text-primary)">
+        <h1 className="truncate text-[15px] leading-tight font-extrabold text-(--text-primary)">
           {league.name}
-        </p>
+        </h1>
         {meta ? (
           <p className="truncate text-[11px] leading-tight text-(--text-secondary)">
             {meta}
