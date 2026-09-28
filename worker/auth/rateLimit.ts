@@ -10,17 +10,17 @@ export async function cleanupAuthRows(db: D1Database, now: number): Promise<void
     db
       .prepare(
         `DELETE FROM magic_link_tokens WHERE token_hash IN (
-           SELECT token_hash FROM magic_link_tokens WHERE expires_at < ?1 LIMIT ${CLEANUP_LIMIT}
+           SELECT token_hash FROM magic_link_tokens WHERE expires_at < ?1 LIMIT ?2
          )`,
       )
-      .bind(now),
+      .bind(now, CLEANUP_LIMIT),
     db
       .prepare(
         `DELETE FROM auth_rate_limits WHERE bucket IN (
-           SELECT bucket FROM auth_rate_limits WHERE window_start < ?1 LIMIT ${CLEANUP_LIMIT}
+           SELECT bucket FROM auth_rate_limits WHERE window_start < ?1 LIMIT ?2
          )`,
       )
-      .bind(cutoff),
+      .bind(cutoff, CLEANUP_LIMIT),
   ]);
 }
 
@@ -50,14 +50,11 @@ export async function consumeSendAllowance(
     statement(emailBucket),
     statement(ipBucket),
   ]);
-  const emailRow = (emailResult.results[0] as BucketRow | undefined) ?? {
-    count: 1,
-    window_start: now,
-  };
-  const ipRow = (ipResult.results[0] as BucketRow | undefined) ?? {
-    count: 1,
-    window_start: now,
-  };
+  const emailRow = emailResult.results[0] as BucketRow | undefined;
+  const ipRow = ipResult.results[0] as BucketRow | undefined;
+  if (!emailRow || !ipRow) {
+    throw new Error("Rate limit upsert did not return a row.");
+  }
 
   const tripped: BucketRow[] = [];
   if (emailRow.count > SEND_LINK_LIMITS.perEmail) tripped.push(emailRow);

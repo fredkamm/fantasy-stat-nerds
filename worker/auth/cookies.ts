@@ -1,7 +1,7 @@
 import { SESSION_TTL_MS } from "../../shared/api/account";
 
-export const SESSION_COOKIE = "fsn_session";
-export const SESSION_MAX_AGE_SECONDS = SESSION_TTL_MS / 1000;
+const SESSION_COOKIE = "fsn_session";
+const SESSION_MAX_AGE_SECONDS = SESSION_TTL_MS / 1000;
 
 export function sessionCookie(token: string): string {
   return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SECONDS}`;

@@ -1,6 +1,6 @@
 import { methodNotAllowed } from "./jsonResponse";
-import { handleLogout, handleMagicLink, handleMe, handleVerify } from "./accountAuth";
-import { handleMyLeagues, handleSleeperLink } from "./accountMe";
+import { handleLogout, handleMagicLink, handleVerify } from "./accountAuth";
+import { handleMe, handleMyLeagues, handleSleeperLink } from "./accountMe";
 
 export async function routeAccountApi(
   request: Request,

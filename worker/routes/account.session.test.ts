@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { SESSION_TTL_MS } from "../../shared/api/account";
 import { hashToken } from "../auth/tokens";
 import { getSessionUser } from "../auth/sessions";
-import { handleLogout, handleMe, handleVerify } from "./accountAuth";
+import { handleLogout, handleVerify } from "./accountAuth";
+import { handleMe } from "./accountMe";
 import { installAuthFixture } from "../testing/authFixture";
 
 const auth = installAuthFixture();

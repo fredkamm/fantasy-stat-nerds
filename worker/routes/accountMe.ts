@@ -1,3 +1,5 @@
+import type { MeResponse } from "../../shared/api/account";
+import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { validateSleeperUsername } from "../../shared/validation/username";
 import { discoverByUserId } from "../discovery/service";
 import { SleeperClient } from "../sleeper/client";
@@ -5,6 +7,7 @@ import { clearingCookieIfPresent, resolveSession, toMeResponse } from "../auth/s
 import { readJsonBody, sleeperLinkRequestSchema } from "../http/readLimitedJson";
 import { rejectCrossOrigin } from "../http/sameOrigin";
 import { json, sleeperErrorResponse, withSetCookie } from "./jsonResponse";
+import { uncachedSleeperJson } from "./leagueHandler";
 
 function authRequired(request: Request): Response {
   return withSetCookie(
@@ -30,8 +33,8 @@ export async function handleSleeperLink(
   if (!username.ok)
     return json({ error: "invalid_input", message: username.message }, 400);
 
-  try {
-    const sleeper = await new SleeperClient().getUser(username.username);
+  const linked = await uncachedSleeperJson(async (client) => {
+    const sleeper = await client.getUser(username.username);
     const canonical = sleeper.username?.trim() || username.username;
     await env.DB.prepare(
       `INSERT INTO sleeper_links (
@@ -45,13 +48,29 @@ export async function handleSleeperLink(
     )
       .bind(session.user.id, sleeper.user_id, canonical, sleeper.avatar, now)
       .run();
-  } catch (error) {
-    return sleeperErrorResponse(error);
-  }
+    const me: MeResponse = {
+      user: session.user,
+      sleeper: {
+        userId: sleeper.user_id,
+        username: canonical,
+        avatarUrl: sleeperAvatarUrl(sleeper.avatar, "thumb"),
+      },
+      session: { expiresAt: session.expiresAt },
+    };
+    return me;
+  });
+  if (!linked.ok) return linked;
+  return withSetCookie(linked, session.setCookie);
+}
 
-  const next = await resolveSession(env.DB, request, now);
-  if (!next) return authRequired(request);
-  return withSetCookie(json(toMeResponse(next)), next.setCookie ?? session.setCookie);
+export async function handleMe(
+  request: Request,
+  env: Env,
+  now = Date.now(),
+): Promise<Response> {
+  const session = await resolveSession(env.DB, request, now);
+  if (!session) return authRequired(request);
+  return withSetCookie(json(toMeResponse(session)), session.setCookie);
 }
 
 export async function handleMyLeagues(

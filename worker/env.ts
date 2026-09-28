@@ -7,7 +7,7 @@ export type WorkerRuntimeEnv = {
   appName: string;
 };
 
-export type AuthRuntimeEnv = {
+type AuthRuntimeEnv = {
   isDevelopment: boolean;
   resendApiKey: string | null;
   emailFrom: string;

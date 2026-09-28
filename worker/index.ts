@@ -29,10 +29,6 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
-function methodNotAllowedUnlessGet(request: Request): Response | null {
-  return methodNotAllowed(request, "GET");
-}
-
 async function handleRequest(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
 
@@ -43,9 +39,8 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   if (account) return account;
 
   if (url.pathname === "/api/health") {
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return new Response("Method Not Allowed", { status: 405 });
-    }
+    const method = methodNotAllowed(request, "GET", "HEAD");
+    if (method) return method;
 
     const { appName } = readWorkerEnv(env);
     const body = createHealthResponse(appName);
@@ -62,7 +57,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   );
   if (discoveryByUsername) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleDiscoveryByUsername(decodeURIComponent(discoveryByUsername[1] ?? ""))
     );
   }
@@ -70,7 +65,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const discoveryByUserId = url.pathname.match(/^\/api\/discovery\/by-user-id\/([^/]+)$/);
   if (discoveryByUserId) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleDiscoveryByUserId(decodeURIComponent(discoveryByUserId[1] ?? ""))
     );
   }
@@ -78,7 +73,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const userPortfolio = url.pathname.match(/^\/api\/users\/([^/]+)\/portfolio$/);
   if (userPortfolio) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleUserPortfolio(request, decodeURIComponent(userPortfolio[1] ?? ""))
     );
   }
@@ -86,7 +81,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const leagueOverview = url.pathname.match(/^\/api\/leagues\/([^/]+)\/overview$/);
   if (leagueOverview) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleLeagueOverview(request, decodeURIComponent(leagueOverview[1] ?? ""))
     );
   }
@@ -94,7 +89,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const h2hBoard = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/board$/);
   if (h2hBoard) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleH2hBoard(request, decodeURIComponent(h2hBoard[1] ?? ""), url.searchParams)
     );
   }
@@ -102,7 +97,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const h2hSeries = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h$/);
   if (h2hSeries) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleH2hSeries(decodeURIComponent(h2hSeries[1] ?? ""), url.searchParams)
     );
   }
@@ -112,7 +107,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   );
   if (playoffImplications) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handlePlayoffImplications(
         request,
         decodeURIComponent(playoffImplications[1] ?? ""),
@@ -124,7 +119,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const seasonDetail = url.pathname.match(/^\/api\/leagues\/([^/]+)\/seasons\/([^/]+)$/);
   if (seasonDetail) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleSeasonDetail(
         decodeURIComponent(seasonDetail[1] ?? ""),
         decodeURIComponent(seasonDetail[2] ?? ""),
@@ -135,7 +130,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const seasonsHub = url.pathname.match(/^\/api\/leagues\/([^/]+)\/seasons$/);
   if (seasonsHub) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleSeasonsHub(request, decodeURIComponent(seasonsHub[1] ?? ""))
     );
   }
@@ -143,7 +138,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const draftsHub = url.pathname.match(/^\/api\/leagues\/([^/]+)\/drafts$/);
   if (draftsHub) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleDraftsHub(request, decodeURIComponent(draftsHub[1] ?? ""))
     );
   }
@@ -153,7 +148,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   );
   if (managerProfile) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleManagerProfile(
         request,
         decodeURIComponent(managerProfile[1] ?? ""),
@@ -165,7 +160,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const leagueSummary = url.pathname.match(/^\/api\/leagues\/([^/]+)$/);
   if (leagueSummary) {
     return (
-      methodNotAllowedUnlessGet(request) ??
+      methodNotAllowed(request, "GET") ??
       handleLeagueSummary(decodeURIComponent(leagueSummary[1] ?? ""))
     );
   }

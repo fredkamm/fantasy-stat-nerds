@@ -5,19 +5,19 @@ import { createToken, hashToken } from "./tokens";
 
 const RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
 
-export type AccountUser = {
+type AccountUser = {
   id: string;
   email: string;
   plan: "free" | "pro";
 };
 
-export type SleeperLinkRow = {
+type SleeperLinkRow = {
   userId: string;
   username: string;
   avatar: string | null;
 };
 
-export type ResolvedSession = {
+type ResolvedSession = {
   user: AccountUser;
   sleeper: SleeperLinkRow | null;
   expiresAt: number;
@@ -27,7 +27,7 @@ export type ResolvedSession = {
 type SessionJoin = {
   user_id: string;
   email: string;
-  plan: string;
+  plan: "free" | "pro";
   expires_at: number;
   last_seen_at: number;
   sleeper_user_id: string | null;
@@ -84,7 +84,8 @@ export async function resolveSession(
     .bind(idHash)
     .first<SessionJoin>();
 
-  if (!row || row.expires_at <= now) {
+  if (!row) return null;
+  if (row.expires_at <= now) {
     await db.prepare(`DELETE FROM sessions WHERE id_hash = ?1`).bind(idHash).run();
     return null;
   }
@@ -102,16 +103,16 @@ export async function resolveSession(
     setCookie = sessionCookie(token);
   }
 
-  const plan = row.plan === "pro" ? "pro" : "free";
   return {
-    user: { id: row.user_id, email: row.email, plan },
-    sleeper: row.sleeper_user_id
-      ? {
-          userId: row.sleeper_user_id,
-          username: row.sleeper_username ?? row.sleeper_user_id,
-          avatar: row.sleeper_avatar,
-        }
-      : null,
+    user: { id: row.user_id, email: row.email, plan: row.plan },
+    sleeper:
+      row.sleeper_user_id && row.sleeper_username
+        ? {
+            userId: row.sleeper_user_id,
+            username: row.sleeper_username,
+            avatar: row.sleeper_avatar,
+          }
+        : null,
     expiresAt,
     setCookie,
   };

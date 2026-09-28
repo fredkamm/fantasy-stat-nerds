@@ -2,7 +2,7 @@ import { MAGIC_LINK_TTL_MINUTES } from "../../shared/api/account";
 
 const SUBJECT = "Your Fantasy Stat Nerds sign-in link";
 
-export type SignInEmail = {
+type SignInEmail = {
   subject: string;
   text: string;
   html: string;

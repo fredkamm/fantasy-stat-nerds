@@ -4,13 +4,7 @@ import { readAuthEnv } from "../env";
 import { deliverSignInEmail } from "../auth/email";
 import { cleanupAuthRows, consumeSendAllowance } from "../auth/rateLimit";
 import { clearSessionCookie } from "../auth/cookies";
-import {
-  clearingCookieIfPresent,
-  createSession,
-  deleteSession,
-  resolveSession,
-  toMeResponse,
-} from "../auth/sessions";
+import { createSession, deleteSession } from "../auth/sessions";
 import { createToken, hashToken, isTokenShape } from "../auth/tokens";
 import { clientIp } from "../http/rateLimit";
 import {
@@ -39,9 +33,8 @@ function tooMany(retryAfterSeconds: number): Response {
     },
     429,
   );
-  const headers = new Headers(response.headers);
-  headers.set("Retry-After", String(retryAfterSeconds));
-  return new Response(response.body, { status: 429, headers });
+  response.headers.set("Retry-After", String(retryAfterSeconds));
+  return response;
 }
 
 export async function handleMagicLink(
@@ -145,20 +138,8 @@ export async function handleLogout(request: Request, env: Env): Promise<Response
   const blocked = rejectCrossOrigin(request);
   if (blocked) return blocked;
   await deleteSession(env.DB, request);
-  return withSetCookie(new Response(null, { status: 204 }), clearSessionCookie());
-}
-
-export async function handleMe(
-  request: Request,
-  env: Env,
-  now = Date.now(),
-): Promise<Response> {
-  const session = await resolveSession(env.DB, request, now);
-  if (!session) {
-    return withSetCookie(
-      json({ error: "auth_required", message: "Sign in to continue." }, 401),
-      clearingCookieIfPresent(request),
-    );
-  }
-  return withSetCookie(json(toMeResponse(session)), session.setCookie);
+  return withSetCookie(
+    new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } }),
+    clearSessionCookie(),
+  );
 }
