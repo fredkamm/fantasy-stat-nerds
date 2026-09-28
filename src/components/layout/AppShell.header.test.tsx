@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AppShell } from "./AppShell";
+import { leagueChromeForPath } from "./shell/leagueChromePath";
 import { LeagueShell } from "./LeagueShell";
 
 afterEach(() => {
@@ -34,6 +35,16 @@ function installFetch(summary: () => Promise<Response>) {
     }),
   );
 }
+
+describe("leagueChromeForPath", () => {
+  const league = { leagueId: "123" };
+
+  it("does not treat a longer id as the same league", () => {
+    expect(leagueChromeForPath("/leagues/1234", league)).toBeNull();
+    expect(leagueChromeForPath("/leagues/123", league)).toBe(league);
+    expect(leagueChromeForPath("/leagues/123/seasons", league)).toBe(league);
+  });
+});
 
 describe("league header chrome", () => {
   it("shows a header skeleton while the league is loading", () => {

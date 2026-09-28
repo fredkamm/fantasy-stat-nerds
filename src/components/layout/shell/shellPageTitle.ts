@@ -10,7 +10,8 @@ export function shellPageTitle(pathname: string): string | null {
     return "Lineup";
   if (pathname === "/tools" || pathname.startsWith("/tools/")) return "Tools";
   if (pathname.startsWith("/users/")) return "Leagues";
-  if (pathname.startsWith("/technical-status")) return "Status";
+  if (pathname === "/technical-status" || pathname.startsWith("/technical-status/"))
+    return "Status";
   return "Fantasy Stat Nerds";
 }
 

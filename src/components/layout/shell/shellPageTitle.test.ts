@@ -14,6 +14,9 @@ describe("shellPageTitle", () => {
     expect(shellPageTitle("/my-leagues")).toBe("My leagues");
     expect(shellPageTitle("/account")).toBe("Account");
     expect(shellPageTitle("/users/123")).toBe("Leagues");
+    expect(shellPageTitle("/technical-status")).toBe("Status");
+    expect(shellPageTitle("/technical-status/details")).toBe("Status");
+    expect(shellPageTitle("/technical-status-extra")).toBe("Fantasy Stat Nerds");
   });
 
   it("leaves league routes untitled so the league header is the only label", () => {

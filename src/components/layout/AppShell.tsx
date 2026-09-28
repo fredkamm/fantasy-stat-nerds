@@ -9,6 +9,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { LeagueChromeProvider } from "./shell/LeagueChromeProvider";
 import { AuthProvider } from "../../lib/auth/AuthProvider";
 import { MyLeaguesProvider } from "../../lib/auth/MyLeaguesProvider";
+import { leagueChromeForPath } from "./shell/leagueChromePath";
 import { shellPageTitle } from "./shell/shellPageTitle";
 import { SidebarNav } from "./shell/SidebarNav";
 import { cn } from "../../lib/cn";
@@ -30,8 +31,7 @@ function AppShellFrame() {
   const league = useLeagueChrome();
   const leaguePhase = useLeagueChromePhase();
   const title = shellPageTitle(pathname);
-  const leagueChrome =
-    league && pathname.startsWith(`/leagues/${league.leagueId}`) ? league : null;
+  const leagueChrome = leagueChromeForPath(pathname, league);
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
   const drawerRef = useRef<HTMLElement>(null);
