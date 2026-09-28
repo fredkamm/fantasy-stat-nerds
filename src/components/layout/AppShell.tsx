@@ -27,7 +27,7 @@ function AppShellFrame() {
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
   const drawerRef = useRef<HTMLElement>(null);
-  const drawerTitleId = useId();
+  const drawerId = useId();
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -95,7 +95,7 @@ function AppShellFrame() {
           />
           <aside
             ref={drawerRef}
-            id={drawerTitleId}
+            id={drawerId}
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
@@ -117,7 +117,7 @@ function AppShellFrame() {
             type="button"
             className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[8px] border border-(--border) bg-(--surface) px-2.5 text-[13px] font-bold text-(--text-primary) md:hidden"
             aria-expanded={drawerOpen}
-            aria-controls={drawerTitleId}
+            aria-controls={drawerId}
             onClick={() => setDrawerPath(pathname)}
           >
             <Menu aria-hidden className="size-4" />
