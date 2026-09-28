@@ -1,4 +1,7 @@
-import type { ManagerProfileResponse } from "../../../shared/api/managerProfile";
+import type {
+  ManagerProfilePreviewResponse,
+  ManagerProfileResponse,
+} from "../../../shared/api/managerProfile";
 import type { PublicApiError } from "../../../shared/api/discovery";
 
 export class ManagerProfileApiError extends Error {
@@ -28,6 +31,41 @@ function isManagerProfileResponse(value: unknown): value is ManagerProfileRespon
     Array.isArray(record.firstRoundDrafts) &&
     Array.isArray(record.mostRosteredPlayers)
   );
+}
+
+function isManagerPreview(value: unknown): value is ManagerProfilePreviewResponse {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.managerId === "string" &&
+    typeof record.seasonCount === "number" &&
+    typeof record.career === "object" &&
+    record.career !== null
+  );
+}
+
+export async function fetchManagerPreview(
+  leagueId: string,
+  managerId: string,
+): Promise<ManagerProfilePreviewResponse> {
+  const response = await fetch(
+    `/api/leagues/${encodeURIComponent(leagueId)}/managers/${encodeURIComponent(managerId)}/preview`,
+  );
+  const json: unknown = await response.json();
+  if (!response.ok) {
+    const err = json as PublicApiError;
+    throw new ManagerProfileApiError(
+      typeof err.error === "string" ? err.error : "unknown",
+      typeof err.message === "string"
+        ? err.message
+        : `Request failed (${response.status})`,
+      response.status,
+    );
+  }
+  if (!isManagerPreview(json)) {
+    throw new ManagerProfileApiError("malformed", "Response failed validation", 502);
+  }
+  return json;
 }
 
 export async function fetchManagerProfile(

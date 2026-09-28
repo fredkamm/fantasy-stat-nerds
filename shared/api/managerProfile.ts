@@ -152,6 +152,21 @@ export type ManagerH2hPreview = {
   nemesis: ManagerRivalrySeries | null;
 };
 
+/** Public sneak peek. The full profile stays behind sign-in. */
+export type ManagerProfilePreviewResponse = {
+  managerId: string;
+  displayName: string | null;
+  username: string | null;
+  avatarUrl: string | null;
+  membershipStatus: MembershipStatusDto;
+  teamName: string | null;
+  seasonsParticipated: string[];
+  awards: ManagerAward[];
+  career: ManagerProfileCareer;
+  latestSeason: ManagerSeasonRow | null;
+  seasonCount: number;
+};
+
 export type ManagerProfileResponse = {
   league: DiscoveryLeagueCard;
   managerId: string;

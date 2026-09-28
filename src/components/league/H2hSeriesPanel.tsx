@@ -3,12 +3,7 @@ import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { H2hSeriesResponse } from "../../../shared/api/h2h";
 import { fetchH2hSeries, H2hApiError } from "../../lib/api/h2h";
 import { managerLabel } from "../../lib/format/managerLabel";
-import {
-  formatPct,
-  formatRecord,
-  formatSigned,
-  recordGames,
-} from "../../lib/format/record";
+import { seriesStatItems } from "../../lib/h2h/seriesStatItems";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
 import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { ErrorState } from "../ui/ErrorState";
@@ -131,7 +126,7 @@ export function H2hSeriesPanel({
   );
 }
 
-function SeriesStatStrip({ items }: { items: ManagerStatRailItem[] }) {
+export function SeriesStatStrip({ items }: { items: ManagerStatRailItem[] }) {
   return (
     <div
       role="region"
@@ -155,29 +150,4 @@ function SeriesStatStrip({ items }: { items: ManagerStatRailItem[] }) {
       </dl>
     </div>
   );
-}
-
-function seriesStatItems(data: H2hSeriesResponse): ManagerStatRailItem[] {
-  const meetings = data.meetings.filter((meeting) => meeting.stage === "regular");
-  const pointDiff = meetings.reduce(
-    (sum, meeting) => sum + (meeting.managerAScore - meeting.managerBScore),
-    0,
-  );
-  const decided = recordGames(data.regularSeason.record);
-  const winPct =
-    decided > 0
-      ? (data.regularSeason.record.wins + 0.5 * data.regularSeason.record.ties) / decided
-      : null;
-
-  return [
-    { label: "H2H", value: formatRecord(data.regularSeason.record) },
-    { label: "Win%", value: formatPct(winPct) },
-    {
-      label: "Margin",
-      value: formatSigned(meetings.length > 0 ? pointDiff / meetings.length : null),
-    },
-    { label: "Points", value: formatSigned(pointDiff) },
-    { label: "Playoffs", value: formatRecord(data.playoffs.record) },
-    { label: "Streak", value: data.series.currentStreakForA ?? "—" },
-  ];
 }

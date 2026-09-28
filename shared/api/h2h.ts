@@ -49,6 +49,29 @@ export type H2hManagerOption = {
   membershipStatus: "current" | "former" | "unresolved";
 };
 
+/** Public sneak peek. The full series and board stay behind sign-in. */
+export type H2hPreviewResponse = {
+  managerA: H2hManagerOption;
+  managerB: H2hManagerOption;
+  overall: {
+    winsForA: number;
+    winsForB: number;
+    ties: number;
+  };
+  rivalry: RivalryScoreDto;
+  regularSeason: {
+    record: RecordPreview;
+    meetings: number;
+  };
+  playoffs: {
+    record: RecordPreview;
+  };
+  currentStreakForA: string | null;
+  regularPointDifferential: number;
+  latestMeeting: H2hMeetingDto | null;
+  meetingCount: number;
+};
+
 export type H2hSeriesResponse = {
   league: DiscoveryLeagueCard;
   managerA: H2hManagerOption;

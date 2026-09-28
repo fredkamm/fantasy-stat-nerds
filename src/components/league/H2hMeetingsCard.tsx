@@ -41,13 +41,17 @@ export function H2hMeetingsCard({
   meetings,
   nameA,
   nameB,
+  gameCount,
 }: {
   meetings: H2hMeetingDto[];
   nameA: string;
   nameB: string;
+  /** Header total when `meetings` is only the visible sneak peek. */
+  gameCount?: number;
 }) {
   const [page, setPage] = useState(1);
   const ordered = [...meetings].toReversed();
+  const total = gameCount ?? ordered.length;
   const pageCount = Math.max(1, Math.ceil(ordered.length / MEETINGS_PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
   const start = (safePage - 1) * MEETINGS_PAGE_SIZE;
@@ -67,9 +71,7 @@ export function H2hMeetingsCard({
       <div className="shadow-soft overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
         <div className="flex items-baseline justify-between gap-3 border-b border-(--border) px-3 py-2.5 sm:px-4">
           <h3 className="text-sm font-medium text-(--text-secondary)">All meetings</h3>
-          <p className="text-sm text-(--text-secondary)">
-            {countLabel(ordered.length, "game")}
-          </p>
+          <p className="text-sm text-(--text-secondary)">{countLabel(total, "game")}</p>
         </div>
         <ul className="divide-y divide-(--border)">
           {slice.map((meeting) => (

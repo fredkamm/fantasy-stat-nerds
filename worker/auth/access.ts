@@ -1,0 +1,33 @@
+import { clearingCookieIfPresent, getSessionUser } from "./sessions";
+import { json, withSetCookie } from "../routes/jsonResponse";
+
+type SessionUser = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
+
+export function authRequired(request: Request): Response {
+  return withSetCookie(
+    json({ error: "auth_required", message: "Sign in to continue." }, 401),
+    clearingCookieIfPresent(request),
+  );
+}
+
+export async function requireSession(
+  request: Request,
+  env: Env,
+  now = Date.now(),
+): Promise<SessionUser | Response> {
+  const session = await getSessionUser(env.DB, request, now);
+  if (!session) return authRequired(request);
+  return session;
+}
+
+export async function withSession(
+  request: Request,
+  env: Env,
+  handler: () => Promise<Response>,
+  now = Date.now(),
+): Promise<Response> {
+  const session = await requireSession(request, env, now);
+  if (session instanceof Response) return session;
+  const response = await handler();
+  return withSetCookie(response, session.setCookie, "private, no-store");
+}

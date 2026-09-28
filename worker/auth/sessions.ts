@@ -136,7 +136,7 @@ export function clearingCookieIfPresent(request: Request): string | null {
   return readSessionCookie(request) ? clearSessionCookie() : null;
 }
 
-/** Phase C handoff. History routes must not call this yet. */
+/** Session lookup for the access gate. */
 export async function getSessionUser(
   db: D1Database,
   request: Request,

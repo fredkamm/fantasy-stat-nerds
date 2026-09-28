@@ -9,9 +9,12 @@ import { EmptyState } from "../ui/EmptyState";
 export function ManagerSeasonsCard({
   leagueId,
   seasons,
+  seasonCount,
 }: {
   leagueId: string;
   seasons: ManagerSeasonRow[];
+  /** Header total when `seasons` is only the visible sneak peek. */
+  seasonCount?: number;
 }) {
   return (
     <Card id="seasons-panel" padded={false} className="overflow-hidden">
@@ -20,7 +23,7 @@ export function ManagerSeasonsCard({
           Season history
         </h3>
         <p className="shrink-0 text-sm text-(--text-secondary)">
-          {countLabel(seasons.length, "season")}
+          {countLabel(seasonCount ?? seasons.length, "season")}
         </p>
       </div>
 

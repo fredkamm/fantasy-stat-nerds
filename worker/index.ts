@@ -6,13 +6,14 @@ import {
   handleLeagueSummary,
 } from "./routes/discovery";
 import { handleLeagueOverview } from "./routes/overview";
-import { handleH2hBoard, handleH2hSeries } from "./routes/h2h";
-import { handleManagerProfile } from "./routes/managerProfile";
+import { handleH2hBoard, handleH2hPreview, handleH2hSeries } from "./routes/h2h";
+import { handleManagerPreview, handleManagerProfile } from "./routes/managerProfile";
 import { handleSeasonDetail, handleSeasonsHub } from "./routes/seasons";
 import { handlePlayoffImplications } from "./routes/playoffImplications";
 import { handleDraftsHub } from "./routes/draft";
 import { handleUserPortfolio } from "./routes/portfolio";
 import { routeAccountApi } from "./routes/accountRouter";
+import { withSession } from "./auth/access";
 import { methodNotAllowed } from "./routes/jsonResponse";
 import { enforceApiRateLimits } from "./http/rateLimit";
 import { safeInternalErrorResponse, withSecurityHeaders } from "./http/securityHeaders";
@@ -86,19 +87,29 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     );
   }
 
-  const h2hBoard = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/board$/);
-  if (h2hBoard) {
+  const h2hPreview = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/preview$/);
+  if (h2hPreview) {
     return (
       methodNotAllowed(request, "GET") ??
-      handleH2hBoard(request, decodeURIComponent(h2hBoard[1] ?? ""), url.searchParams)
+      handleH2hPreview(request, decodeURIComponent(h2hPreview[1] ?? ""), url.searchParams)
+    );
+  }
+
+  const h2hBoard = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h\/board$/);
+  if (h2hBoard) {
+    const method = methodNotAllowed(request, "GET");
+    if (method) return method;
+    return withSession(request, env, () =>
+      handleH2hBoard(request, decodeURIComponent(h2hBoard[1] ?? ""), url.searchParams),
     );
   }
 
   const h2hSeries = url.pathname.match(/^\/api\/leagues\/([^/]+)\/h2h$/);
   if (h2hSeries) {
-    return (
-      methodNotAllowed(request, "GET") ??
-      handleH2hSeries(decodeURIComponent(h2hSeries[1] ?? ""), url.searchParams)
+    const method = methodNotAllowed(request, "GET");
+    if (method) return method;
+    return withSession(request, env, () =>
+      handleH2hSeries(decodeURIComponent(h2hSeries[1] ?? ""), url.searchParams),
     );
   }
 
@@ -143,17 +154,32 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     );
   }
 
+  const managerPreview = url.pathname.match(
+    /^\/api\/leagues\/([^/]+)\/managers\/([^/]+)\/preview$/,
+  );
+  if (managerPreview) {
+    return (
+      methodNotAllowed(request, "GET") ??
+      handleManagerPreview(
+        request,
+        decodeURIComponent(managerPreview[1] ?? ""),
+        decodeURIComponent(managerPreview[2] ?? ""),
+      )
+    );
+  }
+
   const managerProfile = url.pathname.match(
     /^\/api\/leagues\/([^/]+)\/managers\/([^/]+)$/,
   );
   if (managerProfile) {
-    return (
-      methodNotAllowed(request, "GET") ??
+    const method = methodNotAllowed(request, "GET");
+    if (method) return method;
+    return withSession(request, env, () =>
       handleManagerProfile(
         request,
         decodeURIComponent(managerProfile[1] ?? ""),
         decodeURIComponent(managerProfile[2] ?? ""),
-      )
+      ),
     );
   }
 

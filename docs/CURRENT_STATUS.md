@@ -49,4 +49,6 @@ Workers Paid; Sleeper origin cache; Workers Caching; rate limits. Runbook: [OPER
 
 ## Accounts + Pro (`accounts-pro` branch)
 
-Phase B on `accounts-pro` adds magic-link sign-in, D1 accounts, Sleeper linking, My leagues, and an Account page. It is not merged to `main` and not deployed. History routes stay public. Stripe and Lineup come in later phases.
+Phase B on `accounts-pro` adds magic-link sign-in, D1 accounts, Sleeper linking, My leagues, and an Account page. It is not merged to `main` and not deployed. Stripe and Lineup come in later phases.
+
+H2H / Rivalries and manager profiles show a public sneak peek. The full series, rivalry board, manager profile, and their APIs need a signed-in account.

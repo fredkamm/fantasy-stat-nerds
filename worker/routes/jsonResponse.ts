@@ -47,10 +47,15 @@ export function methodNotAllowed(
   });
 }
 
-export function withSetCookie(response: Response, cookie: string | null): Response {
-  if (!cookie) return response;
+export function withSetCookie(
+  response: Response,
+  cookie: string | null,
+  cacheControl?: string,
+): Response {
+  if (!cookie && cacheControl == null) return response;
   const headers = new Headers(response.headers);
-  headers.append("Set-Cookie", cookie);
+  if (cookie) headers.append("Set-Cookie", cookie);
+  if (cacheControl != null) headers.set("Cache-Control", cacheControl);
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

@@ -5,6 +5,7 @@ import { validateSleeperUsername } from "../../../shared/validation/username";
 import { saveSleeperLink } from "../../lib/api/account";
 import { fetchDiscoveryByUsername } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
+import { takeReturnTo } from "../../lib/auth/returnTo";
 import { useAuth } from "../../lib/auth/useAuth";
 import { Button } from "../ui/Button";
 import { TextInput } from "../ui/TextInput";
@@ -41,7 +42,7 @@ export function SleeperUsernameForm({
       try {
         await saveSleeperLink(canonical);
         await refresh();
-        if (afterSave === "my-leagues") navigate("/my-leagues");
+        if (afterSave === "my-leagues") navigate(takeReturnTo() ?? "/my-leagues");
         if (afterSave === "account") navigate("/account");
       } catch (err) {
         setError(err instanceof ApiError ? err.message : "Couldn't link that account.");

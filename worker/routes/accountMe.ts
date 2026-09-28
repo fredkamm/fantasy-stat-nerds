@@ -3,18 +3,12 @@ import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { validateSleeperUsername } from "../../shared/validation/username";
 import { discoverByUserId } from "../discovery/service";
 import { SleeperClient } from "../sleeper/client";
-import { clearingCookieIfPresent, resolveSession, toMeResponse } from "../auth/sessions";
+import { authRequired, requireSession } from "../auth/access";
+import { resolveSession, toMeResponse } from "../auth/sessions";
 import { readJsonBody, sleeperLinkRequestSchema } from "../http/readLimitedJson";
 import { rejectCrossOrigin } from "../http/sameOrigin";
 import { json, sleeperErrorResponse, withSetCookie } from "./jsonResponse";
 import { uncachedSleeperJson } from "./leagueHandler";
-
-function authRequired(request: Request): Response {
-  return withSetCookie(
-    json({ error: "auth_required", message: "Sign in to continue." }, 401),
-    clearingCookieIfPresent(request),
-  );
-}
 
 export async function handleSleeperLink(
   request: Request,
@@ -78,9 +72,9 @@ export async function handleMyLeagues(
   env: Env,
   now = Date.now(),
 ): Promise<Response> {
-  const session = await resolveSession(env.DB, request, now);
-  if (!session) return authRequired(request);
-  if (!session.sleeper) {
+  const session = await requireSession(request, env, now);
+  if (session instanceof Response) return session;
+  if (!session.sleeperLink) {
     return withSetCookie(
       json(
         {
@@ -94,7 +88,10 @@ export async function handleMyLeagues(
   }
 
   try {
-    const result = await discoverByUserId(new SleeperClient(), session.sleeper.userId);
+    const result = await discoverByUserId(
+      new SleeperClient(),
+      session.sleeperLink.userId,
+    );
     return withSetCookie(json(result), session.setCookie);
   } catch (error) {
     return withSetCookie(sleeperErrorResponse(error), session.setCookie);
