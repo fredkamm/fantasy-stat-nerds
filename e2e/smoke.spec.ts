@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 
 test("home route is username-first", async ({ page }) => {
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Sleeper fantasy stats & league history" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fantasy Stat Nerds" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Fantasy Stat Nerds" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Username" })).toBeVisible();
-  await expect(page.getByText("Public Sleeper data · no account")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Sleeper username" })).toBeVisible();
+  await expect(
+    page.getByText("Not affiliated with Sleeper", { exact: true }),
+  ).toBeVisible();
 });
 
 test("username lookup navigates to stable user id route", async ({ page }) => {
@@ -54,8 +54,8 @@ test("username lookup navigates to stable user id route", async ({ page }) => {
   });
 
   await page.goto("/");
-  await page.getByRole("textbox", { name: "Username" }).fill("statnerd42");
-  await page.getByRole("button", { name: "Find leagues" }).click();
+  await page.getByRole("textbox", { name: "Sleeper username" }).fill("statnerd42");
+  await page.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/users\/191269850474094592/);
 });
 

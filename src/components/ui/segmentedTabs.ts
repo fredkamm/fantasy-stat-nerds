@@ -12,7 +12,7 @@ export const segmentedTabStackClassName = `flex w-full flex-col ${segmentedTabCh
 /** Full-width single-row track — compact league nav trigger. */
 export const segmentedTabBarClassName = `flex w-full ${segmentedTabChromeClassName}`;
 
-/** Shared trigger styles — keep Tabs and LeagueNav visually in sync. */
+/** Shared trigger styles for segmented tab controls. */
 export function segmentedTabTriggerClassName(selected: boolean, related = false): string {
   return cn(
     "min-h-touch inline-flex shrink-0 items-center rounded-md px-5 text-sm font-semibold tracking-wide transition",

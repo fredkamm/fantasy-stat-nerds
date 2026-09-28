@@ -22,8 +22,11 @@ describe("username discovery UI", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByRole("textbox", { name: "Username" }), "bad user!");
-    await user.click(screen.getByRole("button", { name: "Find leagues" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Sleeper username" }),
+      "bad user!",
+    );
+    await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByText(/letters, numbers/i)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -82,8 +85,11 @@ describe("username discovery UI", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByRole("textbox", { name: "Username" }), "fredkamm");
-    await user.click(screen.getByRole("button", { name: "Find leagues" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Sleeper username" }),
+      "fredkamm",
+    );
+    await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByText("User 12345")).toBeInTheDocument();
   });
@@ -105,8 +111,11 @@ describe("username discovery UI", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByRole("textbox", { name: "Username" }), "nobodyhere");
-    await user.click(screen.getByRole("button", { name: "Find leagues" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Sleeper username" }),
+      "nobodyhere",
+    );
+    await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByText(/No Sleeper user found/i)).toBeInTheDocument();
   });

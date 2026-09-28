@@ -3,12 +3,14 @@ import { cn } from "../../lib/cn";
 
 type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
+  labelClassName?: string;
   hint?: string;
   error?: string;
 };
 
 export function TextInput({
   label,
+  labelClassName,
   hint,
   error,
   id,
@@ -19,7 +21,10 @@ export function TextInput({
 
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <label className="text-sm text-(--text-secondary)" htmlFor={inputId}>
+      <label
+        className={cn("text-sm text-(--text-secondary)", labelClassName)}
+        htmlFor={inputId}
+      >
         {label}
       </label>
       <input

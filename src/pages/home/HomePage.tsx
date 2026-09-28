@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { MainContainer } from "../../components/layout/MainContainer";
 import { Button } from "../../components/ui/Button";
 import { TextInput } from "../../components/ui/TextInput";
 import { DiscoveryApiError, fetchDiscoveryByUsername } from "../../lib/api/discovery";
@@ -51,48 +50,51 @@ export function HomePage() {
   }
 
   return (
-    <MainContainer narrow className="py-10 sm:py-16">
-      <section className="mx-auto w-full max-w-md space-y-8 sm:space-y-10">
-        <div className="space-y-3">
-          <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight text-(--text-primary) sm:text-4xl">
-            Sleeper fantasy stats & league history
+    <div className="flex min-h-[70vh] items-center px-4 py-10">
+      <section className="mx-auto w-full max-w-xl space-y-6 text-center">
+        <div className="space-y-2">
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-(--text-primary) sm:text-5xl">
+            Fantasy Stat Nerds
           </h1>
           <p className="text-base text-(--text-secondary)">
-            Enter a username to explore H2H, playoffs, drafts, and dynasty history.
+            Look up a Sleeper username for league history.
           </p>
         </div>
 
-        <form
-          onSubmit={onSubmit}
-          className="shadow-soft space-y-4 rounded-lg border border-(--border) bg-(--surface) p-4"
-          noValidate
-        >
-          <TextInput
-            label="Username"
-            name="username"
-            autoComplete="username"
-            placeholder="your_sleeper_username"
-            value={username}
-            onChange={(event) => {
-              setUsername(event.target.value);
-              if (fieldError) setFieldError(undefined);
-            }}
-            error={fieldError}
-            disabled={pending}
-          />
-          <Button type="submit" className="w-full font-semibold" disabled={pending}>
-            {pending ? "Searching…" : "Find leagues"}
-          </Button>
-          <p className="text-center text-sm text-(--text-secondary)">
-            Public Sleeper data · no account
-          </p>
+        <form onSubmit={onSubmit} className="space-y-3" noValidate>
+          <div className="flex items-start gap-2 text-left">
+            <div className="min-w-0 flex-1">
+              <TextInput
+                label="Sleeper username"
+                labelClassName="sr-only"
+                name="username"
+                autoComplete="username"
+                placeholder="Sleeper username"
+                value={username}
+                onChange={(event) => {
+                  setUsername(event.target.value);
+                  if (fieldError) setFieldError(undefined);
+                }}
+                error={fieldError}
+                disabled={pending}
+              />
+            </div>
+            <Button
+              type="submit"
+              className="mt-0 shrink-0 font-semibold"
+              disabled={pending}
+            >
+              {pending ? "Searching…" : "Search"}
+            </Button>
+          </div>
+          <p className="text-sm text-(--text-secondary)">Not affiliated with Sleeper</p>
           {formError ? (
-            <p className="text-center text-sm text-(--danger)" role="alert">
+            <p className="text-sm text-(--danger)" role="alert">
               {formError}
             </p>
           ) : null}
         </form>
       </section>
-    </MainContainer>
+    </div>
   );
 }

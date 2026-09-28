@@ -5,7 +5,7 @@ import { ErrorState } from "../ui/ErrorState";
 import { LoadingState } from "../ui/LoadingState";
 import { MainContainer } from "./MainContainer";
 import { LeagueHeader } from "./LeagueHeader";
-import { LeagueNav } from "./LeagueNav";
+import { useSetLeagueChrome } from "./shell/leagueChrome";
 import { DiscoveryApiError, fetchLeagueSummary } from "../../lib/api/discovery";
 import { fetchLeagueOverview } from "../../lib/api/overview";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
@@ -31,6 +31,7 @@ export function LeagueShell() {
 }
 
 function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
+  const setLeagueChrome = useSetLeagueChrome();
   const [data, setData] = useState<LeagueSummaryResponse | null>(null);
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,6 +84,20 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
     };
   }, [leagueId, reloadKey]);
 
+  useEffect(() => {
+    if (!data || data.league.leagueSeasonId !== leagueId) {
+      setLeagueChrome(null);
+      return;
+    }
+    setLeagueChrome({
+      leagueId,
+      name: data.league.name?.trim() || "Unnamed league",
+      leagueType: data.league.leagueType,
+      totalRosters: data.league.totalRosters,
+    });
+    return () => setLeagueChrome(null);
+  }, [data, leagueId, setLeagueChrome]);
+
   if (loading) {
     return (
       <MainContainer>
@@ -115,7 +130,6 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
             season={data.league.season ?? "—"}
             leagueType={data.league.leagueType}
           />
-          <LeagueNav leagueId={leagueId} />
           <Outlet />
         </MainContainer>
       </LeagueOverviewProvider>

@@ -46,3 +46,7 @@ Workers Paid; Sleeper origin cache; Workers Caching; rate limits. Runbook: [OPER
 ## Exact first task for the next phase
 
 **Phase 19 (optional):** Only if the owner wants transparent power rankings/awards after trusting historical math. Do not start automatically.
+
+## Accounts + Pro (`accounts-pro` branch)
+
+Phase A sidebar shell is on `accounts-pro` only. It is not merged to `main` and not deployed. Sign-in, My leagues, and Lineup are visual placeholders until later phases.

@@ -14,6 +14,9 @@ import { PlayerProfilePage } from "../pages/league/PlayerProfilePage";
 import { PlayersIndexPage } from "../pages/league/PlayersIndexPage";
 import { DraftPage } from "../pages/league/DraftPage";
 import { TechnicalStatusPage } from "../pages/technical/TechnicalStatusPage";
+import { ToolsPage } from "../pages/tools/ToolsPage";
+import { LineupPlaceholderPage } from "../pages/tools/LineupPlaceholderPage";
+import { SignInPlaceholderPage } from "../pages/account/SignInPlaceholderPage";
 
 export function AppRouter() {
   return (
@@ -21,6 +24,9 @@ export function AppRouter() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
+          <Route path="sign-in" element={<SignInPlaceholderPage />} />
+          <Route path="tools" element={<ToolsPage />} />
+          <Route path="tools/lineup" element={<LineupPlaceholderPage />} />
           <Route path="users/:userId" element={<UserProfilePage />} />
           <Route path="leagues/:leagueId" element={<LeagueShell />}>
             <Route index element={<LeagueOverviewPage />} />
