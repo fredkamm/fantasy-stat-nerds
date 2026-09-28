@@ -49,7 +49,7 @@ export function LeagueSectionTabs({ leagueId }: { leagueId: string }) {
         scroller.scrollLeft = left;
       }
     }
-    queueMicrotask(updateEdges);
+    updateEdges();
 
     return () => {
       scroller.removeEventListener("scroll", updateEdges);
@@ -58,10 +58,10 @@ export function LeagueSectionTabs({ leagueId }: { leagueId: string }) {
   }, [pathname, leagueId]);
 
   return (
-    <nav aria-label="League sections" className="relative">
+    <nav aria-label="League sections" className="relative border-b border-(--border)">
       <div
         ref={scrollerRef}
-        className="flex touch-pan-x [scrollbar-width:none] gap-[22px] overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-(--border) px-4 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="flex touch-manipulation scrollbar-none gap-[22px] overflow-x-auto overflow-y-hidden overscroll-x-contain px-4"
       >
         {getLeagueNavLinks().map((link) => {
           const href = leagueNavHref(base, link);
@@ -75,7 +75,7 @@ export function LeagueSectionTabs({ leagueId }: { leagueId: string }) {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "min-h-touch inline-flex shrink-0 items-center border-b-2 px-0 text-sm font-semibold whitespace-nowrap",
-                "-mb-px",
+                "focus-visible:outline-2 focus-visible:outline-offset-[-2px]! focus-visible:outline-(--focus-ring)",
                 active
                   ? "border-(--accent) text-(--text-primary)"
                   : "border-transparent text-(--text-secondary)",
