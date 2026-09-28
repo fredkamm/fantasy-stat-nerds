@@ -1,6 +1,6 @@
 import type { PublicApiError } from "../../shared/api/discovery";
 
-export const API_RATE_LIMIT_PERIOD_SECONDS = 60;
+const API_RATE_LIMIT_PERIOD_SECONDS = 60;
 
 const HEAVY_PATH =
   /^\/api\/(leagues\/[^/]+\/(overview|h2h|seasons|drafts|managers)(?:\/|$)|users\/[^/]+\/portfolio)/;
@@ -53,7 +53,7 @@ async function takeToken(limiter: RateLimitBinding, key: string): Promise<boolea
   }
 }
 
-export function rateLimitResponse(): Response {
+function rateLimitResponse(): Response {
   const body = {
     error: "rate_limit",
     message: "Too many requests. Wait a minute and try again.",

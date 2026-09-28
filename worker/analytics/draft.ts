@@ -6,18 +6,18 @@
 import type { Draft, DraftPick, Player, TradedPick } from "../../shared/domain/player";
 import type { PlayerId } from "../../shared/domain/ids";
 
-export type PickLineageKey = {
+type PickLineageKey = {
   season: string;
   round: number;
   originalRosterSlotId: number;
 };
 
-export type PickLineageTransfer = {
+type PickLineageTransfer = {
   fromRosterSlotId: number;
   toRosterSlotId: number;
 };
 
-export type PickLineageSelectedPlayer = {
+type PickLineageSelectedPlayer = {
   playerId: string;
   fullName: string | null;
   position: string | null;
@@ -37,7 +37,7 @@ export type PickLineageResult = {
   unresolvedReason: string | null;
 };
 
-export type ManagerDraftedPlayerStat = {
+type ManagerDraftedPlayerStat = {
   playerId: string;
   fullName: string | null;
   position: string | null;
@@ -50,7 +50,7 @@ export type ManagerDraftHistoryStat = {
   mostFrequentlyDraftedPlayers: ManagerDraftedPlayerStat[];
 };
 
-export type ManagerFirstRoundPickStat = {
+type ManagerFirstRoundPickStat = {
   pickNo: number | null;
   draftSlot: number | null;
   playerId: string | null;

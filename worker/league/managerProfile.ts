@@ -244,7 +244,7 @@ function buildSeasonHistory(
  * Top 5 players by distinct season roster snapshots for this manager.
  * Snapshot observation only — not continuous week ownership.
  */
-export function buildMostRosteredPlayers(
+function buildMostRosteredPlayers(
   managerId: string,
   rostersBySeason: Map<string, SeasonRoster[]>,
   seasons: Array<{ season: string | null; leagueSeasonId: string }>,

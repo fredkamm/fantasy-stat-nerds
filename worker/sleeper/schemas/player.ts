@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { nullableBoolean, nullableNumber, nullableString } from "./common";
 
-export const sleeperPlayerSchema = z
+const sleeperPlayerSchema = z
   .object({
     player_id: nullableString,
     first_name: nullableString,

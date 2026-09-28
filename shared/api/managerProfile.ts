@@ -10,7 +10,7 @@ import type { MembershipStatusDto } from "./membership";
 import type { RivalryLabelDto } from "./h2h";
 import type { RecordPreview } from "./overview";
 
-export type ManagerProfileCareer = {
+type ManagerProfileCareer = {
   seasons: number;
   games: number;
   /** Regular-season H2H — same numbers as members / overview H2H. */

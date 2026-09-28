@@ -1,0 +1,6 @@
+{
+  "ignore": [
+    // Registered by the browser from the site root, not imported by the app.
+    "public/sw.js"
+  ]
+}

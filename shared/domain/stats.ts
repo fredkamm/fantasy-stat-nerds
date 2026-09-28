@@ -1,5 +1,4 @@
-import type { DataAvailability, MaybeValue } from "./availability";
-import { valueOf } from "./availability";
+import type { DataAvailability } from "./availability";
 import type { ManagerId } from "./ids";
 import type { MatchupStage, NormalizedMatchup } from "./matchup";
 
@@ -23,12 +22,6 @@ export type RecordLine = {
   wins: number;
   losses: number;
   ties: number;
-};
-
-export type RecordLineMaybe = {
-  wins: MaybeValue<number>;
-  losses: MaybeValue<number>;
-  ties: MaybeValue<number>;
 };
 
 export function emptyRecord(): RecordLine {
@@ -69,13 +62,6 @@ export type ManagerCareerStats = {
   availability: DataAvailability;
 };
 
-export type PlayoffStats = {
-  managerId: ManagerId;
-  playoff: RecordLine;
-  championships: MaybeValue<number>;
-  availability: DataAvailability;
-};
-
 export type RivalryMeeting = {
   season: string | null;
   week: number;
@@ -87,7 +73,7 @@ export type RivalryMeeting = {
   outcomeForA: MatchupOutcomeForSide;
 };
 
-export type MatchupOutcomeForSide = "win" | "loss" | "tie";
+type MatchupOutcomeForSide = "win" | "loss" | "tie";
 
 export type RivalryResult = {
   managerAId: ManagerId;
@@ -151,11 +137,3 @@ export type NotableMatchups = {
   highestWinningScore: NormalizedMatchup | null;
   lowestWinningScore: NormalizedMatchup | null;
 };
-
-export function recordToMaybe(record: RecordLine): RecordLineMaybe {
-  return {
-    wins: valueOf(record.wins),
-    losses: valueOf(record.losses),
-    ties: valueOf(record.ties),
-  };
-}

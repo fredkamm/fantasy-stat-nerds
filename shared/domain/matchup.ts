@@ -1,11 +1,5 @@
 import type { DataAvailability, MaybeValue } from "./availability";
-import type {
-  FranchiseId,
-  LeagueSeasonId,
-  ManagerId,
-  PlayerId,
-  RosterSlotId,
-} from "./ids";
+import type { FranchiseId, LeagueSeasonId, ManagerId, RosterSlotId } from "./ids";
 
 export type MatchupEntry = {
   leagueSeasonId: LeagueSeasonId;
@@ -75,15 +69,4 @@ export type PlayoffBracketMatch = {
   team2FromLoserMatch: number | null;
   availability: DataAvailability;
   raw?: unknown;
-};
-
-export type OwnershipTenure = {
-  playerId: PlayerId;
-  managerId: ManagerId | null;
-  franchiseId: FranchiseId | null;
-  leagueSeasonId: LeagueSeasonId;
-  season: string | null;
-  startWeek: MaybeValue<number>;
-  endWeek: MaybeValue<number>;
-  availability: DataAvailability;
 };

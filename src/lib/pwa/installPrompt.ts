@@ -1,4 +1,4 @@
-export const INSTALL_PROMPT_DISMISS_KEY = "fsn:pwa-install-dismissed";
+const INSTALL_PROMPT_DISMISS_KEY = "fsn:pwa-install-dismissed";
 export const MOBILE_MEDIA_QUERY = "(max-width: 48rem)";
 
 export type MobilePlatform = "ios" | "android" | "other";

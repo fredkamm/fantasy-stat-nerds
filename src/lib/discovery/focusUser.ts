@@ -18,12 +18,6 @@ export function readFocusUserId(): string | null {
   }
 }
 
-/** Profile leagues list when this tab already looked up a Sleeper user. */
-export function focusUserLeaguesPath(): string | null {
-  const userId = readFocusUserId();
-  return userId ? `/users/${encodeURIComponent(userId)}` : null;
-}
-
 export function pinFocusManager<T extends { managerId: string }>(
   managers: T[],
   focusUserId: string | null,

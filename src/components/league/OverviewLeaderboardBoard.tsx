@@ -6,7 +6,7 @@ import { Card } from "../ui/Card";
 import { LeaderboardEmpty } from "./LeaderboardEmpty";
 import { LeaderboardRow } from "./LeaderboardRow";
 
-export type OverviewBoardRow = {
+type OverviewBoardRow = {
   managerId: string;
   displayName: string | null;
   username: string | null;

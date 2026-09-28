@@ -5,7 +5,7 @@ import { findChampionshipGame } from "./season";
 /** Default minimum countable meetings for normal rivalry qualification. */
 export const DEFAULT_MIN_RIVALRY_MEETINGS = 4;
 
-export type RivalryLabel =
+type RivalryLabel =
   | "Strong Rivalry"
   | "Rivalry"
   | "Competitive Series"

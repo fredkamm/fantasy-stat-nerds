@@ -48,14 +48,3 @@ export function missingValue<T = never>(
 ): MaybeValue<T> {
   return { kind: "unavailable", reason, message };
 }
-
-/** Never coerce missing numeric stats to zero at the domain boundary. */
-export function numberOrUnavailable(
-  value: number | null | undefined,
-  message = "Numeric field missing",
-): MaybeValue<number> {
-  if (value === null || value === undefined || Number.isNaN(value)) {
-    return missingValue("missing_field", message);
-  }
-  return valueOf(value);
-}

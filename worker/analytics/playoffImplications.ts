@@ -27,7 +27,7 @@ export type RemainingGameInput = {
   awayRosterSlotId: number;
 };
 
-export type TeamImplicationResult = {
+type TeamImplicationResult = {
   rosterSlotId: number;
   status: QualificationStatus;
   position: number | null;
@@ -55,7 +55,7 @@ export type PlayoffImplicationsComputeResult = {
 };
 
 /** Binary W/L only — ties in remaining games are not enumerated. */
-export const MAX_ENUMERATED_GAMES = 16;
+const MAX_ENUMERATED_GAMES = 16;
 
 type MutableRecord = {
   rosterSlotId: number;
@@ -78,7 +78,7 @@ function cloneRecords(teams: ImplicationTeamInput[]): MutableRecord[] {
 }
 
 /** Strict record compare: wins desc, losses asc. 0 = identical W-L-T. */
-export function compareRecordOnly(a: MutableRecord, b: MutableRecord): number {
+function compareRecordOnly(a: MutableRecord, b: MutableRecord): number {
   if (a.wins !== b.wins) return b.wins - a.wins;
   if (a.losses !== b.losses) return a.losses - b.losses;
   if (a.ties !== b.ties) return b.ties - a.ties;
@@ -104,7 +104,7 @@ export function compareAdverseFor(
 /**
  * Favorable sort for team `focusId`: when records tie, place focus first (best seed).
  */
-export function compareFavorableFor(
+function compareFavorableFor(
   focusId: number,
   a: MutableRecord,
   b: MutableRecord,
@@ -276,7 +276,7 @@ export function enumerateRemainingOutcomes(
  * Conservative win ceilings/floors when schedule is unknown or enumeration capped.
  * Competitors' max wins are independent (overestimate) — avoids false clinches.
  */
-export function computeIndependentWinBounds(
+function computeIndependentWinBounds(
   teams: ImplicationTeamInput[],
   gamesLeft: Map<number, number>,
 ): Map<number, { minWins: number; maxWins: number }> {

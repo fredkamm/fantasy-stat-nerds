@@ -4,10 +4,10 @@
  */
 
 export type MembershipStatusDto = "current" | "former" | "unresolved";
-export type ManagerParticipationRoleDto = "primary" | "co_owner";
-export type FranchiseConfidenceDto = "high" | "medium" | "low";
+type ManagerParticipationRoleDto = "primary" | "co_owner";
+type FranchiseConfidenceDto = "high" | "medium" | "low";
 
-export type ManagerSeasonSnapshotDto = {
+type ManagerSeasonSnapshotDto = {
   season: string;
   leagueSeasonId: string;
   displayName: string | null;
@@ -20,7 +20,7 @@ export type ManagerSeasonSnapshotDto = {
   isCommissioner: boolean;
 };
 
-export type ResolvedManagerDto = {
+type ResolvedManagerDto = {
   managerId: string;
   currentUsername: string | null;
   currentDisplayName: string | null;
@@ -31,7 +31,7 @@ export type ResolvedManagerDto = {
   coOwnerSeasons: string[];
 };
 
-export type FranchiseOwnerChangeDto = {
+type FranchiseOwnerChangeDto = {
   fromSeason: string;
   toSeason: string;
   fromManagerId: string | null;

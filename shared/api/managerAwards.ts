@@ -3,9 +3,7 @@
  * Counts are for this league history only — never cross-league.
  */
 
-export const MANAGER_AWARD_KINDS = ["champion", "runnerUp", "scoringTitle"] as const;
-
-export type ManagerAwardKind = (typeof MANAGER_AWARD_KINDS)[number];
+export type ManagerAwardKind = "champion" | "runnerUp" | "scoringTitle";
 
 export type ManagerAward = {
   kind: ManagerAwardKind;

@@ -58,13 +58,3 @@ export function clearPlayerCatalogCache(): void {
   entry = null;
   inflight = null;
 }
-
-export function playerCatalogCacheStats(): {
-  cached: boolean;
-  expiresAt: number | null;
-} {
-  return {
-    cached: entry != null,
-    expiresAt: entry?.expiresAt ?? null,
-  };
-}

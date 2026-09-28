@@ -20,7 +20,7 @@ export type DraftManagerRef = {
   teamName: string | null;
 };
 
-export type DraftPlayerRef = {
+type DraftPlayerRef = {
   playerId: string | null;
   fullName: string | null;
   position: string | null;
@@ -42,7 +42,7 @@ export type ManagerDraftHistoryDto = {
   mostFrequentlyDraftedPlayers: DraftedPlayerStatDto[];
 };
 
-export type PickLineageTransferDto = {
+type PickLineageTransferDto = {
   from: DraftManagerRef;
   to: DraftManagerRef;
 };

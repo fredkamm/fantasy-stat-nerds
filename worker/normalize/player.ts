@@ -7,7 +7,7 @@ import type {
 } from "../sleeper/schemas/player";
 import { asStringArray, optionalString } from "./helpers";
 
-export function normalizePlayer(
+function normalizePlayer(
   dto: SleeperPlayerDto,
   fallbackId?: string,
   options?: { includeRaw?: boolean },

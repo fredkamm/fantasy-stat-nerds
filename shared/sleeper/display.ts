@@ -121,7 +121,7 @@ export function depthChartColumns(
   return [...ordered, ...extra];
 }
 
-export function chartPosition(position: string | null | undefined): string | null {
+function chartPosition(position: string | null | undefined): string | null {
   if (!position) return null;
   const key = position.toUpperCase();
   if (key === "DST" || key === "DEF") return "DEF";

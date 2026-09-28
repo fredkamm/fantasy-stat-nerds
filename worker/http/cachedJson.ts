@@ -1,7 +1,7 @@
 /** Short TTL for heavy league assemblies (overview, seasons hub, H2H, manager). */
-export const HEAVY_ROUTE_CACHE_TTL_SECONDS = 90;
+const HEAVY_ROUTE_CACHE_TTL_SECONDS = 90;
 
-export function shouldBypassCache(request: Request): boolean {
+function shouldBypassCache(request: Request): boolean {
   const url = new URL(request.url);
   if (url.searchParams.get("fresh") === "1") return true;
   const cacheControl = request.headers.get("Cache-Control") ?? "";

@@ -1,4 +1,4 @@
-export { computeManagerCareerStats, applyOutcome } from "./manager";
+export { computeManagerCareerStats } from "./manager";
 export {
   computeHeadToHead,
   computeAllHeadToHeads,
@@ -11,17 +11,11 @@ export {
 export { pickSeriesExtremes } from "./seriesExtremes";
 export {
   computeManagerSeasonStats,
-  countMissedPlayoffs,
   findChampionshipGame,
   seasonHadPlayoffs,
 } from "./season";
 export { computeLeagueAggregateStats } from "./league";
-export {
-  computeMedianWins,
-  computeSeasonMedianWins,
-  medianOf,
-  recordFromMedian,
-} from "./median";
+export { computeSeasonMedianWins, recordFromMedian } from "./median";
 export {
   computeLeagueManagerSheets,
   leagueMedianEnabled,
@@ -37,21 +31,6 @@ export {
 } from "./halfSeason";
 export type { WeekRangeTopScorer } from "./halfSeason";
 export { topSingleGameScores, averageSeasonPointsFor } from "./scoring";
-export {
-  scoreRivalry,
-  enrichRivalrySeries,
-  DEFAULT_MIN_RIVALRY_MEETINGS,
-} from "./rivalry";
-export { iterCountableSides, sidesForManager, managerHasCountableGames } from "./sides";
-export {
-  buildPickLineages,
-  buildManagerDraftHistory,
-  buildManagerDraftPickStats,
-  buildManagerFirstRoundHistory,
-  rosterOwnersBySeason,
-} from "./draft";
-export {
-  computePlayoffImplications,
-  detectPlayoffImplicationsSupport,
-} from "./playoffImplications";
+export { managerHasCountableGames } from "./sides";
+export { buildManagerFirstRoundHistory, rosterOwnersBySeason } from "./draft";
 export { computeManagerTopPlayers, computeRosterPlayerPoints } from "./topPlayers";

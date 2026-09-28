@@ -8,7 +8,7 @@ import type {
 } from "./ids";
 import type { Franchise } from "./league";
 
-export type ManagerParticipationRole = "primary" | "co_owner";
+type ManagerParticipationRole = "primary" | "co_owner";
 
 export type MembershipStatus = "current" | "former" | "unresolved";
 
@@ -44,9 +44,9 @@ export type ResolvedManager = {
   coOwnerSeasons: string[];
 };
 
-export type FranchiseContinuityMethod = "roster_slot_adjacent";
+type FranchiseContinuityMethod = "roster_slot_adjacent";
 
-export type FranchiseConfidence = "high" | "medium" | "low";
+type FranchiseConfidence = "high" | "medium" | "low";
 
 export type FranchiseOwnerChange = {
   fromSeason: string;

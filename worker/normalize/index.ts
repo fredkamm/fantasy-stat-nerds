@@ -1,12 +1,10 @@
 export { normalizeSleeperUser, toManager } from "./user";
 export { normalizeLeague, normalizeLeagueUsers, buildLeagueHistory } from "./league";
-export { normalizeRoster, normalizeRosters } from "./roster";
+export { normalizeRosters } from "./roster";
 export {
   normalizeMatchupEntries,
   pairNormalizedMatchups,
   normalizeBracketGames,
-  entryHasRecordedScore,
-  unavailableMatchupPoints,
 } from "./matchup";
 export {
   normalizeDraft,
@@ -14,10 +12,9 @@ export {
   normalizeTradedPicks,
   normalizeTransactions,
 } from "./draft";
-export { normalizePlayer, normalizePlayerCatalog } from "./player";
+export { normalizePlayerCatalog } from "./player";
 export {
   inferFranchisesFromRosterContinuity,
   managerTenuresOnFranchise,
 } from "./franchise";
-export { buildUserPortfolio, emptyManagerCareerStats } from "./portfolio";
-export { mergeAvailability } from "./helpers";
+export { buildUserPortfolio } from "./portfolio";

@@ -278,7 +278,7 @@ function outcomeFor(
   return "tie";
 }
 
-export function classifyStage(
+function classifyStage(
   week: number,
   sides: MatchupEntry[],
   context: PairMatchupsContext,
@@ -401,8 +401,4 @@ export function normalizeBracketGames(
       ...(options?.includeRaw ? { raw: dto } : {}),
     };
   });
-}
-
-export function unavailableMatchupPoints(message?: string) {
-  return missingValue<number>("unavailable_source", message);
 }

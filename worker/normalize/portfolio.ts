@@ -1,6 +1,4 @@
 import { available, partial } from "../../shared/domain/availability";
-import type { ManagerCareerStats } from "../../shared/domain/stats";
-import { emptyRecord } from "../../shared/domain/stats";
 import type { ManagerId, PlayerId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
 import type { Player } from "../../shared/domain/player";
@@ -75,26 +73,5 @@ export function buildUserPortfolio(input: BuildUserPortfolioInput): UserPortfoli
     managerId: input.managerId,
     shares: playerShares,
     availability: available(),
-  };
-}
-
-/** Empty career stats shell — calculators fill fields later. */
-export function emptyManagerCareerStats(managerId: ManagerId): ManagerCareerStats {
-  return {
-    managerId,
-    games: 0,
-    wins: 0,
-    losses: 0,
-    ties: 0,
-    winningPercentage: null,
-    regularSeason: emptyRecord(),
-    playoff: emptyRecord(),
-    pointsFor: 0,
-    pointsAgainst: 0,
-    regularSeasonPointsFor: 0,
-    regularSeasonPointsAgainst: 0,
-    pointsPerGame: null,
-    averageMargin: null,
-    availability: partial(["unavailable_source"], "Calculation foundation only"),
   };
 }

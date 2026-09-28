@@ -13,9 +13,9 @@ export type HistoryEndpointGroup =
   | "transactionHistoryData"
   | "settingsHistoryData";
 
-export type HistorySeasonRole = "requested" | "historical";
+type HistorySeasonRole = "requested" | "historical";
 
-export type HistoryRequestEntry = {
+type HistoryRequestEntry = {
   key: string;
   calls: number;
 };

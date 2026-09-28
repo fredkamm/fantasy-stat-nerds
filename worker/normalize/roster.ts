@@ -12,7 +12,7 @@ export function normalizeRosters(
   return dtos.map((dto) => normalizeRoster(dto, context, options));
 }
 
-export function normalizeRoster(
+function normalizeRoster(
   dto: SleeperRosterDto,
   context: { leagueSeasonId: LeagueSeasonId; season?: string | null },
   options?: { includeRaw?: boolean },

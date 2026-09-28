@@ -11,7 +11,7 @@ import type { SleeperClient } from "../sleeper/client";
 
 const PARTICIPATION_LEAGUE_CONCURRENCY = 3;
 
-export type LeagueChainStats = {
+type LeagueChainStats = {
   seasonsParticipated: number | null;
   leagueAgeYears: number | null;
   championships: number | null;
@@ -69,7 +69,7 @@ async function titleFinishForManager(
  * - participationSeasons = season years for those memberships
  * - championships / runnerUpFinishes = title-game outcomes for membership seasons
  */
-export async function measureLeagueChainForManager(
+async function measureLeagueChainForManager(
   sleeper: MemoizedSleeper,
   managerId: string,
   tip: Pick<DiscoveryLeagueCard, "leagueSeasonId" | "season" | "previousLeagueSeasonId">,

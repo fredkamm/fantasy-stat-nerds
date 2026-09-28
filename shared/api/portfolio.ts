@@ -5,7 +5,7 @@
 
 import type { DiscoveryLeagueCard, DiscoveryUser } from "./discovery";
 
-export type PortfolioLeagueOccurrence = {
+type PortfolioLeagueOccurrence = {
   leagueSeasonId: string;
   name: string | null;
   season: string | null;
@@ -23,7 +23,7 @@ export type PortfolioShare = {
   metadataMissing: boolean;
 };
 
-export type PortfolioCoverage = {
+type PortfolioCoverage = {
   leaguesDiscovered: number;
   leaguesLoaded: number;
   leaguesFailed: number;

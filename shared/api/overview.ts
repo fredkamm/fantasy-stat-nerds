@@ -14,7 +14,7 @@ export type RecordPreview = {
   ties: number;
 };
 
-export type LeaderboardEntry = {
+type LeaderboardEntry = {
   managerId: string;
   displayName: string | null;
   username: string | null;

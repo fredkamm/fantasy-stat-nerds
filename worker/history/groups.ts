@@ -39,35 +39,11 @@ export type SeasonGroupPayload = {
   transactionsByRound: Record<number, Transaction[]> | null;
 };
 
-const GROUP_SET = new Set<HistoryEndpointGroup>([
-  "leagueIdentityData",
-  "leagueMemberData",
-  "matchupHistoryData",
-  "playoffData",
-  "draftData",
-  "transactionHistoryData",
-  "settingsHistoryData",
-]);
-
 /** Default week/round fan-out width within a single season. */
 export const DEFAULT_WEEK_CONCURRENCY = 8;
 
 /** How many historical seasons to assemble in parallel (each still fans out weeks). */
 export const DEFAULT_SEASON_CONCURRENCY = 4;
-
-export function parseHistoryGroups(
-  raw: string | null | undefined,
-  fallback: HistoryEndpointGroup[] = ["leagueIdentityData", "settingsHistoryData"],
-): HistoryEndpointGroup[] {
-  if (!raw || raw.trim() === "") return fallback;
-  const groups = raw
-    .split(",")
-    .map((part) => part.trim())
-    .filter((part): part is HistoryEndpointGroup =>
-      GROUP_SET.has(part as HistoryEndpointGroup),
-    );
-  return groups.length > 0 ? [...new Set(groups)] : fallback;
-}
 
 /**
  * Load selected endpoint groups for one season. Identity/settings come from the
