@@ -132,7 +132,7 @@ function AppShellFrame() {
             Menu
           </button>
           {leagueChrome ? (
-            <LeagueChromeHeader league={leagueChrome} />
+            <LeagueChromeHeader key={leagueChrome.leagueId} league={leagueChrome} />
           ) : pathname.startsWith("/leagues/") && leaguePhase === "error" ? (
             <p className="font-display text-base font-semibold tracking-tight">League</p>
           ) : pathname.startsWith("/leagues/") ? (
