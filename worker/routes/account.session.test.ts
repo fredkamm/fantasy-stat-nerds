@@ -35,11 +35,25 @@ describe("sessions", () => {
     const authed = () =>
       new Request("https://fsn.test/api/me", { headers: { Cookie: cookie } });
 
+    const sessionId = await hashToken(cookie.slice("fsn_session=".length));
     const quiet = await handleMe(authed(), auth.env, now + 60 * 60 * 1000);
     expect(quiet.headers.get("Set-Cookie")).toBeNull();
+    const quietRow = await auth.env.DB.prepare(
+      `SELECT last_seen_at FROM sessions WHERE id_hash = ?1`,
+    )
+      .bind(sessionId)
+      .first<{ last_seen_at: number }>();
+    expect(quietRow?.last_seen_at).toBe(now);
 
-    const renewed = await handleMe(authed(), auth.env, now + 24 * 60 * 60 * 1000 + 1);
+    const renewedAt = now + 24 * 60 * 60 * 1000 + 1;
+    const renewed = await handleMe(authed(), auth.env, renewedAt);
     expect(renewed.headers.get("Set-Cookie")).toContain("Max-Age=2592000");
+    const renewedRow = await auth.env.DB.prepare(
+      `SELECT expires_at FROM sessions WHERE id_hash = ?1`,
+    )
+      .bind(sessionId)
+      .first<{ expires_at: number }>();
+    expect(renewedRow?.expires_at).toBe(renewedAt + SESSION_TTL_MS);
 
     await auth.sendLink("expire@example.com", now, "198.51.100.72");
     const expireToken = await auth.issuedToken();
@@ -56,6 +70,12 @@ describe("sessions", () => {
     );
     expect(expired.status).toBe(401);
     expect(expired.headers.get("Set-Cookie")).toContain("Max-Age=0");
+    const expiredRow = await auth.env.DB.prepare(
+      `SELECT id_hash FROM sessions WHERE id_hash = ?1`,
+    )
+      .bind(await hashToken(expireCookie.slice("fsn_session=".length)))
+      .first();
+    expect(expiredRow).toBeNull();
 
     await auth.sendLink("logout@example.com", now, "198.51.100.71");
     const logoutToken = await auth.issuedToken();
@@ -80,5 +100,21 @@ describe("sessions", () => {
       .bind(await hashToken(logoutCookie.slice("fsn_session=".length)))
       .first();
     expect(row).toBeNull();
+  });
+
+  it("rejects logout when the origin is missing or foreign", async () => {
+    const missing = await handleLogout(
+      new Request("https://fsn.test/api/auth/logout", { method: "POST" }),
+      auth.env,
+    );
+    const foreign = await handleLogout(
+      new Request("https://fsn.test/api/auth/logout", {
+        method: "POST",
+        headers: { Origin: "https://evil.test" },
+      }),
+      auth.env,
+    );
+    expect(missing.status).toBe(403);
+    expect(foreign.status).toBe(403);
   });
 });

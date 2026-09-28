@@ -153,4 +153,28 @@ describe("sleeper link", () => {
     );
     expect(badName.status).toBe(400);
   });
+
+  it("rejects a link when the origin is missing or foreign", async () => {
+    const body = JSON.stringify({ username: "canonical" });
+    const missing = await handleSleeperLink(
+      new Request("https://fsn.test/api/me/sleeper-link", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body,
+      }),
+      auth.env,
+      1,
+    );
+    const foreign = await handleSleeperLink(
+      new Request("https://fsn.test/api/me/sleeper-link", {
+        method: "PUT",
+        headers: { Origin: "https://evil.test", "Content-Type": "application/json" },
+        body,
+      }),
+      auth.env,
+      1,
+    );
+    expect(missing.status).toBe(403);
+    expect(foreign.status).toBe(403);
+  });
 });
