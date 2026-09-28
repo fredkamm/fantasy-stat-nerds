@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Menu } from "lucide-react";
 import { InstallPromptBanner } from "../pwa/InstallPromptBanner";
-import { SiteFooter } from "./SiteFooter";
 import { LeagueChromeHeader } from "./LeagueChromeHeader";
 import { useLeagueChrome, useLeagueChromePhase } from "./shell/leagueChrome";
 import { Skeleton } from "../ui/Skeleton";
@@ -150,7 +149,6 @@ function AppShellFrame() {
         <main id="main-content" className="flex-1">
           <Outlet />
         </main>
-        <SiteFooter />
         <InstallPromptBanner />
       </div>
     </div>

@@ -12,6 +12,7 @@ import type { PlayerId } from "../../shared/domain/ids";
 import type { SeasonRoster } from "../../shared/domain/league";
 import {
   buildManagerDraftPickStats,
+  buildManagerFirstRoundHistory,
   buildPickLineages,
   rosterOwnersBySeason,
   type PickLineageResult,
@@ -229,11 +230,12 @@ export async function buildDraftsHub(
         .map((l) => toLineageDto(l, ctx, labelFor, seasonIdForSeason))
     : [];
 
+  const rosterOwners = rosterOwnersBySeason(ctx.rostersBySeason);
   const pickStatsByManager = new Map(
     buildManagerDraftPickStats({
       picks: ctx.draftPicks,
       drafts: ctx.drafts,
-      rosterOwnerBySeason: rosterOwnersBySeason(ctx.rostersBySeason),
+      rosterOwnerBySeason: rosterOwners,
       playersById,
     }).map((row) => [row.managerId, row]),
   );
@@ -267,6 +269,14 @@ export async function buildDraftsHub(
         membershipStatus: member?.membershipStatus ?? "unresolved",
         seasonsInLeague: member?.primarySeasons.length ?? 0,
         mostFrequentlyDraftedPlayers: pickStats?.mostFrequentlyDraftedPlayers ?? [],
+        firstRoundDrafts: buildManagerFirstRoundHistory({
+          managerId,
+          managerLeagueSeasonIds: member?.seasons.map((season) => season.leagueSeasonId) ?? [],
+          drafts: ctx.drafts,
+          picks: ctx.draftPicks,
+          rosterOwnerBySeason: rosterOwners,
+          playersById,
+        }),
       };
     })
     .sort((a, b) => {

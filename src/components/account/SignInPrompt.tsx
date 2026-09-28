@@ -12,12 +12,24 @@ export function SessionGate({ locked }: { locked: ReactNode }) {
   return locked;
 }
 
-export function SignInPrompt({ overlap = false }: { overlap?: boolean }) {
+export function SignInPrompt({
+  overlap = false,
+  embedded = false,
+}: {
+  overlap?: boolean;
+  /** Sits on top of a peek without adding outer margin. */
+  embedded?: boolean;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
+  const frame = embedded
+    ? "relative z-10 w-full"
+    : overlap
+      ? "relative z-10 -mt-8"
+      : "relative z-10 mt-8";
 
   return (
-    <div className={overlap ? "relative z-10 -mt-8" : "relative z-10 mt-8"}>
+    <div className={frame}>
       <div className="shadow-soft mx-auto flex w-full max-w-md flex-col gap-4 rounded-lg border border-(--border) bg-(--surface-elevated) p-6">
         <h2 className="font-display text-center text-2xl font-semibold">
           Sign in to view more

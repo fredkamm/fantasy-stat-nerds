@@ -6,6 +6,7 @@
 
 import type { DiscoveryLeagueCard } from "./discovery";
 import type { HistoryRequestSummary } from "./history";
+import type { ManagerFirstRoundDraft } from "./managerProfile";
 import type { MembershipStatusDto } from "./membership";
 
 /** Set true when traded-pick lineage is ready to ship. */
@@ -40,6 +41,8 @@ export type ManagerDraftHistoryDto = {
   /** Seasons this manager was a primary roster owner in the connected league history. */
   seasonsInLeague: number;
   mostFrequentlyDraftedPlayers: DraftedPlayerStatDto[];
+  /** First-round picks by draft this manager was in (newest first). Empty picks = no 1st. */
+  firstRoundDrafts: ManagerFirstRoundDraft[];
 };
 
 type PickLineageTransferDto = {

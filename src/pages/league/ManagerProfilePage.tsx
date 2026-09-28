@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import type { ManagerProfileResponse } from "../../../shared/api/managerProfile";
 import { ManagerCareerStats } from "../../components/league/ManagerCareerStats";
 import { ManagerDraftCard } from "../../components/league/ManagerDraftCard";
@@ -52,7 +52,13 @@ function ManagerProfileLoaded({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
-  const [section, setSection] = useState<SectionId>("seasons");
+  const [searchParams] = useSearchParams();
+  const requested = searchParams.get("tab");
+  const [section, setSection] = useState<SectionId>(
+    requested === "rivals" || requested === "roster" || requested === "draft"
+      ? requested
+      : "seasons",
+  );
 
   useEffect(() => {
     let cancelled = false;

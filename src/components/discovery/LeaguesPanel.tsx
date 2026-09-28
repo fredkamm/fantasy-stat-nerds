@@ -1,6 +1,8 @@
 import { ArrowDownUp } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import type { DiscoveryLeagueCard } from "../../../shared/api/discovery";
+import { AuthContext } from "../../lib/auth/authContextObject";
+import { SignInPrompt } from "../account/SignInPrompt";
 import { Button } from "../ui/Button";
 import { ChipToggleGroup, type ChipOption } from "../ui/ChipToggleGroup";
 import { EmptyState } from "../ui/EmptyState";
@@ -8,7 +10,19 @@ import { FilterBar } from "../ui/FilterBar";
 import { LeagueDiscoveryCard } from "./LeagueDiscoveryCard";
 
 type LeagueTypeFilter = "all" | "Dynasty" | "Keeper" | "Redraft" | "other";
-type LeagueSort = "newest" | "oldest";
+type LeagueSort = "sleeper" | "oldest" | "newest";
+
+const SORT_LABEL: Record<LeagueSort, string> = {
+  sleeper: "Sort: Sleeper order",
+  oldest: "Sort: Oldest first",
+  newest: "Sort: Newest first",
+};
+
+function nextSort(sort: LeagueSort): LeagueSort {
+  if (sort === "sleeper") return "oldest";
+  if (sort === "oldest") return "newest";
+  return "sleeper";
+}
 
 const TYPE_ORDER: Array<"Dynasty" | "Keeper" | "Redraft"> = [
   "Dynasty",
@@ -20,6 +34,10 @@ type LeaguesPanelProps = {
   leagues: DiscoveryLeagueCard[];
   notes: string[];
 };
+
+/** Clear leagues above the sign-in card, then two faded rows behind it. */
+const PUBLIC_LEAGUE_CLEAR = 3;
+const PUBLIC_LEAGUE_PEEK = 2;
 
 function seasonKey(season: string | null): string {
   return season ?? "";
@@ -50,6 +68,13 @@ function compareLeagues(
   b: DiscoveryLeagueCard,
   sort: LeagueSort,
 ): number {
+  if (sort === "sleeper") {
+    const orderA = a.displayOrder ?? Number.POSITIVE_INFINITY;
+    const orderB = b.displayOrder ?? Number.POSITIVE_INFINITY;
+    if (orderA !== orderB) return orderA - orderB;
+    return (a.name ?? "").localeCompare(b.name ?? "");
+  }
+
   const seasonCmp = seasonKey(a.season).localeCompare(seasonKey(b.season));
   if (seasonCmp !== 0) {
     return sort === "newest" ? -seasonCmp : seasonCmp;
@@ -76,8 +101,10 @@ function compareLeagues(
 }
 
 export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
+  const auth = useContext(AuthContext);
+  const signedIn = auth?.status === "signedIn";
   const [typeFilter, setTypeFilter] = useState<LeagueTypeFilter>("all");
-  const [sort, setSort] = useState<LeagueSort>("oldest");
+  const [sort, setSort] = useState<LeagueSort>("sleeper");
 
   const typeOptions = useMemo((): ChipOption<LeagueTypeFilter>[] => {
     const counts = new Map<"Dynasty" | "Keeper" | "Redraft" | "other", number>();
@@ -141,8 +168,8 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
             variant="secondary"
             size="sm"
             className="min-h-touch w-11 shrink-0 px-0"
-            aria-label={sort === "newest" ? "Sort: Newest first" : "Sort: Oldest first"}
-            onClick={() => setSort((prev) => (prev === "newest" ? "oldest" : "newest"))}
+            aria-label={SORT_LABEL[sort]}
+            onClick={() => setSort((prev) => nextSort(prev))}
           >
             <ArrowDownUp aria-hidden className="size-4 text-(--text-secondary)" />
           </Button>
@@ -165,12 +192,60 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
           onAction={() => setTypeFilter("all")}
         />
       ) : (
-        <div className="space-y-3">
-          {filtered.map((league) => (
-            <LeagueDiscoveryCard key={league.leagueSeasonId} league={league} />
-          ))}
-        </div>
+        <LeagueList
+          leagues={
+            signedIn
+              ? filtered
+              : filtered.slice(0, PUBLIC_LEAGUE_CLEAR + PUBLIC_LEAGUE_PEEK)
+          }
+          peek={!signedIn && filtered.length > PUBLIC_LEAGUE_CLEAR}
+          showSignIn={
+            !signedIn &&
+            auth?.status !== "loading" &&
+            filtered.length > PUBLIC_LEAGUE_CLEAR
+          }
+        />
       )}
+    </div>
+  );
+}
+
+function LeagueList({
+  leagues,
+  peek,
+  showSignIn,
+}: {
+  leagues: DiscoveryLeagueCard[];
+  peek: boolean;
+  showSignIn: boolean;
+}) {
+  const clear = peek ? leagues.slice(0, PUBLIC_LEAGUE_CLEAR) : leagues;
+  const faded = peek ? leagues.slice(PUBLIC_LEAGUE_CLEAR) : [];
+
+  return (
+    <div className="space-y-3">
+      {clear.map((league) => (
+        <LeagueDiscoveryCard key={league.leagueSeasonId} league={league} />
+      ))}
+      {faded.length > 0 ? (
+        <div className="relative">
+          <div
+            inert
+            aria-hidden="true"
+            className="pointer-events-none space-y-3 opacity-45 select-none"
+          >
+            {faded.map((league) => (
+              <LeagueDiscoveryCard key={league.leagueSeasonId} league={league} />
+            ))}
+          </div>
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-transparent via-(--background)/55 to-(--background)" />
+          {showSignIn ? (
+            <div className="absolute inset-0 z-10 flex items-center justify-center px-4">
+              <SignInPrompt embedded />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

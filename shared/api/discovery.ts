@@ -23,6 +23,11 @@ export type DiscoveryLeagueCard = {
   /** Present only when Sleeper settings.type maps reliably. */
   leagueType: "Redraft" | "Keeper" | "Dynasty" | null;
   previousLeagueSeasonId: string | null;
+  /**
+   * Position in the user's Sleeper app league list (lower first).
+   * Null when this card did not come from that list.
+   */
+  displayOrder: number | null;
   /** True when the card came from previous_season adjacent lookup. */
   fromAdjacentSeason: boolean;
   /**

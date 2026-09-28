@@ -64,7 +64,12 @@ export function DraftPage() {
   return (
     <div className="space-y-8">
       <WarningList warnings={data.warnings} />
-      <ManagerLoyaltyLists data={data} leagueId={leagueId} cards={cards} />
+      <ManagerLoyaltyLists
+        data={data}
+        leagueId={leagueId}
+        cards={cards}
+        dynasty={isDynasty}
+      />
       {isDynasty ? (
         <FuturePickLineageSection leagueId={leagueId} rows={data.futurePickLineage} />
       ) : null}
@@ -78,10 +83,12 @@ function ManagerLoyaltyLists({
   data,
   leagueId,
   cards,
+  dynasty,
 }: {
   data: DraftsHubResponse;
   leagueId: string;
   cards: Map<string, DirectoryManagerCard>;
+  dynasty: boolean;
 }) {
   const [showAlumni, setShowAlumni] = useState(false);
   const focusUserId = readFocusUserId();
@@ -123,12 +130,18 @@ function ManagerLoyaltyLists({
           description="No current managers have draft history in this league."
         />
       ) : (
-        <LoyaltyRowList rows={current} leagueId={leagueId} cards={cards} />
+        <LoyaltyRowList
+          rows={current}
+          leagueId={leagueId}
+          cards={cards}
+          dynasty={dynasty}
+        />
       )}
       <AlumniLoyaltyList
         rows={alumni}
         leagueId={leagueId}
         cards={cards}
+        dynasty={dynasty}
         open={showAlumni}
         onToggle={() => setShowAlumni((value) => !value)}
       />
@@ -140,10 +153,12 @@ function LoyaltyRowList({
   rows,
   leagueId,
   cards,
+  dynasty,
 }: {
   rows: LoyaltyRow[];
   leagueId: string;
   cards: Map<string, DirectoryManagerCard>;
+  dynasty: boolean;
 }) {
   if (rows.length === 0) return null;
 
@@ -155,6 +170,7 @@ function LoyaltyRowList({
             leagueId={leagueId}
             row={row}
             card={row.managerId ? cards.get(row.managerId) : undefined}
+            dynasty={dynasty}
           />
         </li>
       ))}
@@ -166,12 +182,14 @@ function AlumniLoyaltyList({
   rows,
   leagueId,
   cards,
+  dynasty,
   open,
   onToggle,
 }: {
   rows: LoyaltyRow[];
   leagueId: string;
   cards: Map<string, DirectoryManagerCard>;
+  dynasty: boolean;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -194,7 +212,9 @@ function AlumniLoyaltyList({
           )}
         />
       </button>
-      {open ? <LoyaltyRowList rows={rows} leagueId={leagueId} cards={cards} /> : null}
+      {open ? (
+        <LoyaltyRowList rows={rows} leagueId={leagueId} cards={cards} dynasty={dynasty} />
+      ) : null}
     </section>
   );
 }

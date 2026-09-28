@@ -110,6 +110,7 @@ function toLeagueCard(dto: SleeperLeague): DiscoveryLeagueCard {
     avatarUrl: sleeperAvatarUrl(league.avatar),
     leagueType: mapSleeperLeagueType(league.settings),
     previousLeagueSeasonId: league.previousLeagueSeasonId,
+    displayOrder: null,
     fromAdjacentSeason: false,
     seasonsParticipated: null,
     leagueAgeYears: null,

@@ -145,7 +145,7 @@ describe("DraftPage", () => {
     expect(screen.getByText("No repeat draft history yet.")).toBeTruthy();
   });
 
-  it("keeps loyalty lists on dynasty and still shows future pick lineage", async () => {
+  it("shows recent first-round picks on dynasty and links to the draft tab", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -153,6 +153,70 @@ describe("DraftPage", () => {
         json: async () => ({
           ...hubPayload,
           league: { ...hubPayload.league, leagueType: "Dynasty" },
+          managerDraftHistory: hubPayload.managerDraftHistory.map((row) =>
+            row.manager.managerId === "111111111"
+              ? {
+                  ...row,
+                  firstRoundDrafts: [
+                    {
+                      draftId: "d-2026",
+                      season: "2026",
+                      leagueSeasonId: "106",
+                      draftType: "linear",
+                      picks: [
+                        {
+                          pickNo: 1,
+                          draftSlot: 1,
+                          playerId: "9999",
+                          fullName: "Jeremiyah Love",
+                          position: "RB",
+                          team: "ARI",
+                        },
+                      ],
+                    },
+                    {
+                      draftId: "d-2025",
+                      season: "2025",
+                      leagueSeasonId: "105",
+                      draftType: "linear",
+                      picks: [],
+                    },
+                    {
+                      draftId: "d-2024",
+                      season: "2024",
+                      leagueSeasonId: "104",
+                      draftType: "linear",
+                      picks: [
+                        {
+                          pickNo: 4,
+                          draftSlot: 4,
+                          playerId: "9509",
+                          fullName: "Brock Bowers",
+                          position: "TE",
+                          team: "LV",
+                        },
+                      ],
+                    },
+                    {
+                      draftId: "d-2023",
+                      season: "2023",
+                      leagueSeasonId: "103",
+                      draftType: "linear",
+                      picks: [
+                        {
+                          pickNo: 2,
+                          draftSlot: 2,
+                          playerId: "9226",
+                          fullName: "Jahmyr Gibbs",
+                          position: "RB",
+                          team: "DET",
+                        },
+                      ],
+                    },
+                  ],
+                }
+              : { ...row, firstRoundDrafts: [] },
+          ),
         }),
       }),
     );
@@ -164,7 +228,17 @@ describe("DraftPage", () => {
     );
 
     expect(await screen.findByRole("link", { name: "Open Mike profile" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Alumni (1)" })).toBeTruthy();
+    expect(screen.queryByText("Top repeat")).toBeNull();
+    expect(screen.queryByText("Patrick Mahomes")).toBeNull();
+    expect(screen.getByText("2026")).toBeTruthy();
+    expect(screen.getByText("Jeremiyah Love")).toBeTruthy();
+    expect(screen.getByText("No 1st rd pick")).toBeTruthy();
+    expect(screen.getByText("Brock Bowers")).toBeTruthy();
+    expect(screen.queryByText("Jahmyr Gibbs")).toBeNull();
+    expect(screen.getByRole("link", { name: "View more" })).toHaveAttribute(
+      "href",
+      "/leagues/100/managers/111111111?tab=draft",
+    );
     expect(screen.getByText("Future pick lineage")).toBeTruthy();
     expect(screen.getByText("Coming soon.")).toBeTruthy();
   });

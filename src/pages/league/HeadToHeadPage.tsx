@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import { useParams, useSearchParams } from "react-router";
 import type { H2hBoardSort } from "../../../shared/api/h2h";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
@@ -9,6 +9,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { Tabs } from "../../components/ui/Tabs";
+import { AuthContext } from "../../lib/auth/authContextObject";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { managerSelectOptions } from "../../lib/h2h/managerSelectOptions";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
@@ -45,8 +46,15 @@ export function HeadToHeadPage() {
     reload,
   } = useLeagueOverview();
 
+  const auth = useContext(AuthContext);
   const managers = overview?.managers ?? EMPTY_MANAGERS;
+  const viewerId =
+    auth?.status === "signedIn" ? (auth.me?.sleeper?.userId ?? null) : null;
   const focusUserId = readFocusUserId();
+  const pinnedUserId =
+    viewerId && managers.some((manager) => manager.managerId === viewerId)
+      ? viewerId
+      : focusUserId;
   const cards = useMemo(
     () => new Map(managers.map((manager) => [manager.managerId, manager])),
     [managers],
@@ -58,8 +66,39 @@ export function HeadToHeadPage() {
   const boardFocus = searchParams.get("board") ?? managerA;
   const boardSort = parseSort(searchParams.get("sort"));
 
+  const seededLeagueId = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!overview || searchParams.get("managerA") || managers.length === 0) return;
+    if (seededLeagueId.current === leagueId) return;
+    if (!overview || managers.length === 0) return;
+    if (auth?.status === "loading") return;
+    seededLeagueId.current = leagueId;
+
+    const viewer =
+      auth?.status === "signedIn" ? (auth.me?.sleeper?.userId ?? null) : null;
+    const viewerInLeague = Boolean(
+      viewer && managers.some((manager) => manager.managerId === viewer),
+    );
+    const currentA = searchParams.get("managerA") ?? "";
+    const currentB = searchParams.get("managerB") ?? "";
+
+    if (viewerInLeague && viewer) {
+      if (currentA === viewer || currentB === viewer) return;
+      const opponent =
+        (currentB && currentB !== viewer ? currentB : "") ||
+        (currentA && currentA !== viewer ? currentA : "") ||
+        managers.find((manager) => manager.managerId !== viewer)?.managerId ||
+        "";
+      const next = new URLSearchParams(searchParams);
+      next.set("managerA", viewer);
+      if (opponent) next.set("managerB", opponent);
+      const board = searchParams.get("board");
+      if (!board || board === currentA) next.set("board", viewer);
+      setSearchParams(next, { replace: true });
+      return;
+    }
+
+    if (currentA) return;
     const pinned = pinFocusManager(managers, readFocusUserId());
     const focusId = pinned[0]!.managerId;
     const opponentId = pinned.find((manager) => manager.managerId !== focusId)?.managerId;
@@ -68,12 +107,12 @@ export function HeadToHeadPage() {
     if (opponentId) next.set("managerB", opponentId);
     next.set("board", focusId);
     setSearchParams(next, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed params once when overview arrives
-  }, [overview, leagueId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once per league
+  }, [overview, leagueId, auth?.status, auth?.me?.sleeper?.userId]);
 
   const selectOptions = useMemo(
-    () => managerSelectOptions(managers, focusUserId),
-    [managers, focusUserId],
+    () => managerSelectOptions(managers, pinnedUserId),
+    [managers, pinnedUserId],
   );
 
   function patchParams(patch: Record<string, string | null>) {

@@ -88,7 +88,6 @@ export function HomePage() {
               {pending ? "Searching…" : "Search"}
             </Button>
           </div>
-          <p className="text-sm text-(--text-secondary)">Not affiliated with Sleeper</p>
           {formError ? (
             <p className="text-sm text-(--danger)" role="alert">
               {formError}

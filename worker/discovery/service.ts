@@ -49,6 +49,7 @@ function toLeagueCard(
     avatarUrl: sleeperAvatarUrl(league.avatar),
     leagueType: mapSleeperLeagueType(league.settings),
     previousLeagueSeasonId: league.previousLeagueSeasonId,
+    displayOrder: dto.display_order ?? null,
     fromAdjacentSeason: options?.fromAdjacentSeason ?? false,
     seasonsParticipated: null,
     leagueAgeYears: null,
@@ -73,8 +74,9 @@ function mergeLeagueCards(
     byId.set(card.leagueSeasonId, card);
   }
   return [...byId.values()].sort((a, b) => {
-    const seasonCmp = (b.season ?? "").localeCompare(a.season ?? "");
-    if (seasonCmp !== 0) return seasonCmp;
+    const orderA = a.displayOrder ?? Number.POSITIVE_INFINITY;
+    const orderB = b.displayOrder ?? Number.POSITIVE_INFINITY;
+    if (orderA !== orderB) return orderA - orderB;
     return (a.name ?? "").localeCompare(b.name ?? "");
   });
 }

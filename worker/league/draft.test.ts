@@ -245,6 +245,8 @@ describe("draft hub service", () => {
     expect(hub.managerDraftHistory.length).toBeGreaterThan(0);
     const mike = hub.managerDraftHistory.find((m) => m.manager.managerId === "111111111");
     expect(mike?.seasonsInLeague).toBeGreaterThan(0);
+    expect(mike?.firstRoundDrafts.length).toBeGreaterThan(0);
+    expect(mike?.firstRoundDrafts.some((draft) => draft.picks.length > 0)).toBe(true);
 
     const future = hub.futurePickLineage.find(
       (l) => l.season === "2026" && l.round === 1,

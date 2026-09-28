@@ -61,8 +61,33 @@ describe("discoverByUsername", () => {
     expect(result.user.username).toBe("fredkamm");
     expect(result.leagues).toHaveLength(1);
     expect(result.leagues[0]?.leagueType).toBe("Dynasty");
+    expect(result.leagues[0]?.displayOrder).toBeNull();
     expect(result.leagues[0]?.fromAdjacentSeason).toBe(false);
     expect(client.getUserLeagues).toHaveBeenCalledWith("111222333", "2026");
+  });
+
+  it("keeps the user's Sleeper display order", async () => {
+    const client = createClientMock({
+      getUser: vi.fn().mockResolvedValue(userDto),
+      getNflState: vi.fn().mockResolvedValue({
+        week: 1,
+        season: "2026",
+        league_season: "2026",
+        previous_season: "2025",
+        season_type: "regular",
+        display_week: 1,
+        leg: 1,
+        season_has_scores: true,
+      }),
+      getUserLeagues: vi.fn().mockResolvedValue([
+        { ...leagueDto, league_id: "2", name: "Zebra", display_order: 2 },
+        { ...leagueDto, league_id: "1", name: "Alpha", display_order: 1 },
+      ]),
+    });
+
+    const result = await discoverByUsername(client, "fredkamm");
+    expect(result.leagues.map((league) => league.name)).toEqual(["Alpha", "Zebra"]);
+    expect(result.leagues.map((league) => league.displayOrder)).toEqual([1, 2]);
   });
 
   it("falls back to previous season when current leagues are empty", async () => {

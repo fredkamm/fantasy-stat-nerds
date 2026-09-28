@@ -16,7 +16,6 @@ describe("application shell", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Fantasy Stat Nerds" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Sleeper username" })).toBeInTheDocument();
-    expect(screen.getByText("Not affiliated with Sleeper")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tools" })).toBeInTheDocument();
   });
 

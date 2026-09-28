@@ -27,6 +27,8 @@ export const sleeperLeagueSchema = z
     total_rosters: nullableNumber,
     draft_id: nullableString,
     previous_league_id: nullableString,
+    /** User's custom league order from the user-leagues endpoint. */
+    display_order: nullableNumber,
     avatar: nullableString,
     settings: z.record(z.string(), z.unknown()).nullable().optional(),
     scoring_settings: z.record(z.string(), z.unknown()).nullable().optional(),

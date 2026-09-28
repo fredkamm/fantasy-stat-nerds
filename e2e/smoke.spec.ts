@@ -5,9 +5,6 @@ test("home route is username-first", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Fantasy Stat Nerds" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Fantasy Stat Nerds" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Sleeper username" })).toBeVisible();
-  await expect(
-    page.getByText("Not affiliated with Sleeper", { exact: true }),
-  ).toBeVisible();
 });
 
 test("username lookup navigates to stable user id route", async ({ page }) => {

@@ -38,7 +38,13 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
           onClick={onNavigate}
           className="min-h-touch flex items-center gap-2.5 text-(--text-primary)"
         >
-          <span aria-hidden className="size-7 shrink-0 rounded-md bg-(--accent)" />
+          <img
+            src="/brand/FSNlogo.png"
+            alt=""
+            width={28}
+            height={28}
+            className="size-7 shrink-0 rounded-md"
+          />
           <span className="font-display text-sm font-semibold tracking-tight">
             Fantasy Stat Nerds
           </span>

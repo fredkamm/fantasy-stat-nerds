@@ -267,9 +267,12 @@ const profilePayload = {
   requestSummary: { totalCalls: 1, uniqueKeys: 1, dedupedHits: 0, entries: [] },
 };
 
-function renderProfile(ui: ReactNode) {
+function renderProfile(
+  ui: ReactNode,
+  path = "/leagues/100/managers/111111111",
+) {
   return render(
-    <MemoryRouter initialEntries={["/leagues/100/managers/111111111"]}>
+    <MemoryRouter initialEntries={[path]}>
       <LeagueSummaryProvider value={summary}>
         <Routes>
           <Route path="/leagues/:leagueId/managers/:managerId" element={ui} />
@@ -410,6 +413,24 @@ describe("manager profile UI", () => {
     expect(screen.queryByText("K")).not.toBeInTheDocument();
     expect(screen.queryByText("D/ST")).not.toBeInTheDocument();
     expect(screen.queryByText("Most rostered")).not.toBeInTheDocument();
+  });
+
+  it("opens the draft tab from the tab query", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => profilePayload,
+      }),
+    );
+
+    renderProfile(<ManagerProfilePage />, "/leagues/100/managers/111111111?tab=draft");
+
+    expect(await screen.findByText("Malik Nabers")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Draft/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("opens draft with first-round history and a most-rostered tab", async () => {
