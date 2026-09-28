@@ -1,6 +1,6 @@
 import { hashToken } from "./tokens";
 
-export const SEND_LINK_LIMITS = { perEmail: 5, perIp: 20, windowMs: 3_600_000 } as const;
+const SEND_LINK_LIMITS = { perEmail: 5, perIp: 20, windowMs: 3_600_000 } as const;
 
 const CLEANUP_LIMIT = 100;
 
