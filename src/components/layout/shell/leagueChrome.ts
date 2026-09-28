@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
 
 export type LeagueChrome = {
   leagueId: string;
@@ -14,7 +14,7 @@ export type LeagueChromePhase = "idle" | "loading" | "error" | "ready";
 
 type LeagueChromeContextValue = {
   league: LeagueChrome | null;
-  setLeague: (league: LeagueChrome | null) => void;
+  setLeague: Dispatch<SetStateAction<LeagueChrome | null>>;
   phase: LeagueChromePhase;
   setPhase: (phase: LeagueChromePhase) => void;
 };
@@ -25,11 +25,9 @@ export function useLeagueChrome(): LeagueChrome | null {
   return useContext(LeagueChromeContext)?.league ?? null;
 }
 
-const noopSetLeague = (_league: LeagueChrome | null) => {
-  void _league;
-};
+const noopSetLeague: Dispatch<SetStateAction<LeagueChrome | null>> = () => undefined;
 
-export function useSetLeagueChrome(): (league: LeagueChrome | null) => void {
+export function useSetLeagueChrome(): Dispatch<SetStateAction<LeagueChrome | null>> {
   return useContext(LeagueChromeContext)?.setLeague ?? noopSetLeague;
 }
 
