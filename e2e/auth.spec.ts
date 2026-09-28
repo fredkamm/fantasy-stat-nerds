@@ -72,7 +72,9 @@ test("signs in at phone width and signs out", async ({ page }) => {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByText("Not signed in")).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Menu" }).getByText("Not signed in"),
+  ).toBeVisible();
 
   await page.goto(body.devLink ?? "");
   await expect(
@@ -152,7 +154,7 @@ test("links Sleeper from the match card and lists leagues", async ({ page }) => 
   await expect(page.getByText("7 leagues found")).toBeVisible();
   await page.getByRole("button", { name: "That's me, link it" }).click();
   await expect(page.getByRole("heading", { name: "My leagues" })).toBeVisible();
-  await expect(page.getByText("League 1")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "League 1" })).toBeVisible();
 
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("link", { name: "League 1" })).toBeVisible();
