@@ -271,7 +271,8 @@ export async function buildDraftsHub(
         mostFrequentlyDraftedPlayers: pickStats?.mostFrequentlyDraftedPlayers ?? [],
         firstRoundDrafts: buildManagerFirstRoundHistory({
           managerId,
-          managerLeagueSeasonIds: member?.seasons.map((season) => season.leagueSeasonId) ?? [],
+          managerLeagueSeasonIds:
+            member?.seasons.map((season) => season.leagueSeasonId) ?? [],
           drafts: ctx.drafts,
           picks: ctx.draftPicks,
           rosterOwnerBySeason: rosterOwners,

@@ -84,7 +84,9 @@ export function HeadToHeadPage() {
     const next = new URLSearchParams(searchParams);
 
     if (viewerInLeague && viewer) {
-      const opponent = managers.find((manager) => manager.managerId !== viewer)?.managerId;
+      const opponent = managers.find(
+        (manager) => manager.managerId !== viewer,
+      )?.managerId;
       next.set("managerA", viewer);
       if (opponent) next.set("managerB", opponent);
       next.set("board", viewer);

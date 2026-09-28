@@ -33,6 +33,7 @@ function league(id: string, name: string) {
     avatarUrl: null,
     leagueType: "Redraft",
     previousLeagueSeasonId: null,
+    displayOrder: null,
     fromAdjacentSeason: false,
     seasonsParticipated: null,
     leagueAgeYears: null,

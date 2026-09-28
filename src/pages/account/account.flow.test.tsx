@@ -56,6 +56,7 @@ function discovery(username = "ada", leagues = 2) {
       avatarUrl: null,
       leagueType: "Redraft",
       previousLeagueSeasonId: null,
+      displayOrder: null,
       fromAdjacentSeason: false,
       seasonsParticipated: null,
       leagueAgeYears: null,

@@ -268,10 +268,7 @@ const profilePayload = {
   requestSummary: { totalCalls: 1, uniqueKeys: 1, dedupedHits: 0, entries: [] },
 };
 
-function renderProfile(
-  ui: ReactNode,
-  path = "/leagues/100/managers/111111111",
-) {
+function renderProfile(ui: ReactNode, path = "/leagues/100/managers/111111111") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <LeagueSummaryProvider value={summary}>

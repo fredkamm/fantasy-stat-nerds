@@ -197,7 +197,8 @@ function FirstRoundYear({
 }) {
   const year = draft.season ?? draft.leagueSeasonId ?? draft.draftId;
   const duplicates =
-    draft.season != null && allDrafts.filter((row) => row.season === draft.season).length > 1;
+    draft.season != null &&
+    allDrafts.filter((row) => row.season === draft.season).length > 1;
 
   return (
     <div className="flex min-w-0 items-start gap-3">
@@ -214,7 +215,7 @@ function FirstRoundYear({
       {draft.picks.length === 0 ? (
         <Badge tone="neutral">{NO_FIRST_ROUND_PICK_LABEL}</Badge>
       ) : (
-        <ul className="flex min-w-0 flex-1 gap-4 overflow-x-auto scrollbar-none">
+        <ul className="flex min-w-0 flex-1 scrollbar-none gap-4 overflow-x-auto">
           {draft.picks.map((pick, index) => (
             <li
               key={`${pick.playerId ?? "none"}-${pick.pickNo ?? index}`}
