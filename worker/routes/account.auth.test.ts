@@ -383,6 +383,32 @@ describe("magic link auth", () => {
     ).toBeNull();
   });
 
+  it("returns the same 503 when Resend throws, for any email", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network");
+      }),
+    );
+    const now = 3_100_000_000_000;
+    await env.DB.prepare(
+      `INSERT INTO users (id, email, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)`,
+    )
+      .bind("user-resend", "known-resend@example.com", now)
+      .run();
+    const known = await sendLink("known-resend@example.com", now, "198.51.100.130");
+    const unknown = await sendLink("unknown-resend@example.com", now, "198.51.100.131");
+    expect(known.status).toBe(503);
+    expect(unknown.status).toBe(503);
+    const [knownBody, unknownBody] = await Promise.all([known.text(), unknown.text()]);
+    expect(knownBody).toBe(unknownBody);
+    expect(JSON.parse(knownBody)).toEqual({
+      error: "email_unavailable",
+      message: "We couldn't send the email. Try again later.",
+    });
+    vi.unstubAllGlobals();
+  });
+
   it("returns 503 when production has no email key", async () => {
     const response = await handleMagicLink(
       post("/api/auth/magic-link", { email: "nokey@example.com" }, "198.51.100.40"),

@@ -36,19 +36,23 @@ export async function deliverSignInEmail(input: {
 
   const message = composeSignInEmail(input.link);
   const send = input.fetchImpl ?? fetch;
-  const response = await send("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${input.resendApiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: input.emailFrom,
-      to: [input.to],
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
-    }),
-  });
-  return response.ok ? { ok: true } : { ok: false };
+  try {
+    const response = await send("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${input.resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: input.emailFrom,
+        to: [input.to],
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      }),
+    });
+    return response.ok ? { ok: true } : { ok: false };
+  } catch {
+    return { ok: false };
+  }
 }
