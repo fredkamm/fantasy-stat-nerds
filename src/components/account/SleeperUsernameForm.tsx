@@ -6,7 +6,6 @@ import { saveSleeperLink } from "../../lib/api/account";
 import { fetchDiscoveryByUsername } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
 import { useAuth } from "../../lib/auth/useAuth";
-import { useMyLeagues } from "../../lib/auth/useMyLeagues";
 import { Button } from "../ui/Button";
 import { TextInput } from "../ui/TextInput";
 import { SleeperMatchCard } from "./SleeperMatchCard";
@@ -21,7 +20,6 @@ export function SleeperUsernameForm({
 }) {
   const navigate = useNavigate();
   const { refresh } = useAuth();
-  const { refresh: refreshLeagues } = useMyLeagues();
   const inputRef = useRef<HTMLInputElement>(null);
   const [username, setUsername] = useState("");
   const [error, setError] = useState<string | undefined>();
@@ -43,7 +41,6 @@ export function SleeperUsernameForm({
       try {
         await saveSleeperLink(canonical);
         await refresh();
-        await refreshLeagues();
         if (afterSave === "my-leagues") navigate("/my-leagues");
         if (afterSave === "account") navigate("/account");
       } catch (err) {
@@ -70,7 +67,7 @@ export function SleeperUsernameForm({
       } else if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("We couldn't find that Sleeper username.");
+        setError("Couldn't reach Sleeper. Try again.");
       }
     } finally {
       setPending(false);

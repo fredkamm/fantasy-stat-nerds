@@ -1,10 +1,10 @@
-import type { DiscoveryResponse, PublicApiError } from "../../../shared/api/discovery";
+import type { DiscoveryResponse } from "../../../shared/api/discovery";
 import type {
   MeResponse,
   SendLinkResponse,
   VerifyResponse,
 } from "../../../shared/api/account";
-import { ApiError, parseApiJson } from "./parseApiJson";
+import { parseApiJson } from "./parseApiJson";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -57,14 +57,8 @@ export async function verifyMagicLink(token: string): Promise<VerifyResponse> {
 
 export async function logout(): Promise<void> {
   const response = await fetch("/api/auth/logout", { method: "POST" });
-  if (response.ok) return;
-  const json: unknown = await response.json().catch(() => null);
-  const err = json as PublicApiError;
-  throw new ApiError(
-    typeof err?.error === "string" ? err.error : "unknown",
-    typeof err?.message === "string" ? err.message : "Sign out failed.",
-    response.status,
-  );
+  if (response.status === 204) return;
+  await parseApiJson(response, (_value): _value is never => false);
 }
 
 export async function fetchMe(): Promise<MeResponse | null> {

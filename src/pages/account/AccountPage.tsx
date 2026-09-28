@@ -14,15 +14,21 @@ import { formatPageTitle } from "../../lib/seo/site";
 export function AccountPage() {
   useDocumentTitle(formatPageTitle("Account"));
   const navigate = useNavigate();
-  const { me, signOut } = useAuth();
-  const { leagues } = useMyLeagues();
+  const { me, signOut, clearLocal } = useAuth();
+  const { leagues, clear: clearLeagues } = useMyLeagues();
   if (!me) return null;
 
   const name = accountDisplayName(me);
 
   async function onSignOut() {
+    // Move off the signed-in route before the session clears so home stays put.
     navigate("/", { replace: true });
-    await signOut();
+    try {
+      await signOut();
+    } finally {
+      clearLocal();
+      clearLeagues();
+    }
   }
 
   return (
@@ -49,7 +55,7 @@ export function AccountPage() {
         <h2 className="text-[11px] font-extrabold tracking-[0.08em] text-(--text-secondary) uppercase">
           Sleeper
         </h2>
-        <div className="mt-2 overflow-hidden rounded-[12px] border border-(--border) bg-(--surface)">
+        <div className="mt-2 overflow-hidden rounded-xl border border-(--border) bg-(--surface)">
           {me.sleeper ? (
             <div className="flex items-center gap-3 p-3.5">
               <div className="min-w-0 flex-1">
@@ -79,7 +85,7 @@ export function AccountPage() {
         <h2 className="text-[11px] font-extrabold tracking-[0.08em] text-(--text-secondary) uppercase">
           Session
         </h2>
-        <div className="mt-2 overflow-hidden rounded-[12px] border border-(--border) bg-(--surface)">
+        <div className="mt-2 overflow-hidden rounded-xl border border-(--border) bg-(--surface)">
           <div className="p-3.5">
             <p className="font-semibold text-(--text-primary)">This device</p>
             <p className="text-[13px] text-(--text-secondary)">

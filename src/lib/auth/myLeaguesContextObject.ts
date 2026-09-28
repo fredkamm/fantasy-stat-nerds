@@ -9,6 +9,7 @@ export type MyLeaguesContextValue = {
   notes: string[];
   error: string | null;
   refresh: () => Promise<void>;
+  clear: () => void;
 };
 
 export const MyLeaguesContext = createContext<MyLeaguesContextValue | null>(null);

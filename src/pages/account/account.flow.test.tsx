@@ -328,6 +328,11 @@ describe("account screens", () => {
       await screen.findByRole("heading", { name: "My leagues" }),
     ).toBeInTheDocument();
     expect(screen.getByText("League 1")).toBeInTheDocument();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter((call) => String(call[0]).endsWith("/api/me/leagues")),
+    ).toHaveLength(1);
   });
 
   it("shows a field error when the username is missing", async () => {
@@ -375,6 +380,34 @@ describe("account screens", () => {
         .mocked(fetch)
         .mock.calls.some((call) => String(call[0]).endsWith("/api/auth/logout")),
     ).toBe(true);
+  });
+
+  it("signs out locally when logout fails", async () => {
+    const user = userEvent.setup();
+    installFetch((url) => {
+      if (url.endsWith("/api/auth/logout")) {
+        return Response.json({ error: "unavailable", message: "nope" }, { status: 503 });
+      }
+      if (url.endsWith("/api/me")) return Response.json(me(true));
+      if (url.endsWith("/api/me/leagues")) return Response.json(discovery("ada", 7));
+      return new Response("{}", { status: 404 });
+    });
+    render(
+      <MemoryRouter initialEntries={["/account"]}>
+        <AuthProvider>
+          <MyLeaguesProvider>
+            <Routes>
+              <Route path="/" element={<p>Home</p>} />
+              <Route element={<RequireSignedIn />}>
+                <Route path="/account" element={<AccountPage />} />
+              </Route>
+            </Routes>
+          </MyLeaguesProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("Home")).toBeInTheDocument();
   });
 
   it("redirects signed-out visitors away from account pages", async () => {

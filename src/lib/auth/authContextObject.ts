@@ -8,6 +8,7 @@ export type AuthContextValue = {
   me: MeResponse | null;
   refresh: () => Promise<MeResponse | null>;
   signOut: () => Promise<void>;
+  clearLocal: () => void;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

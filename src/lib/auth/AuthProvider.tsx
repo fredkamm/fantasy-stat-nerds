@@ -7,46 +7,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [me, setMe] = useState<MeResponse | null>(null);
 
-  const refresh = useCallback(async () => {
+  const apply = useCallback((next: MeResponse | null) => {
+    setMe(next);
+    setStatus(next ? "signedIn" : "signedOut");
+  }, []);
+
+  const load = useCallback(() => {
+    return fetchMe()
+      .then((next) => {
+        apply(next);
+        return next;
+      })
+      .catch(() => {
+        apply(null);
+        return null;
+      });
+  }, [apply]);
+
+  const clearLocal = useCallback(() => {
+    apply(null);
+  }, [apply]);
+
+  const signOut = useCallback(async () => {
     try {
-      const next = await fetchMe();
-      setMe(next);
-      setStatus(next ? "signedIn" : "signedOut");
-      return next;
+      await logout();
     } catch {
-      setMe(null);
-      setStatus("signedOut");
-      return null;
+      return;
     }
   }, []);
 
-  const signOut = useCallback(async () => {
-    await logout();
-    setMe(null);
-    setStatus("signedOut");
-  }, []);
-
   useEffect(() => {
-    let active = true;
-    void fetchMe()
-      .then((next) => {
-        if (!active) return;
-        setMe(next);
-        setStatus(next ? "signedIn" : "signedOut");
-      })
-      .catch(() => {
-        if (!active) return;
-        setMe(null);
-        setStatus("signedOut");
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void load();
+  }, [load]);
 
   const value = useMemo(
-    () => ({ status, me, refresh, signOut }),
-    [status, me, refresh, signOut],
+    () => ({ status, me, refresh: load, signOut, clearLocal }),
+    [status, me, load, signOut, clearLocal],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

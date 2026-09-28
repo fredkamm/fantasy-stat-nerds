@@ -13,51 +13,44 @@ export function MyLeaguesProvider({ children }: { children: ReactNode }) {
   const [notes, setNotes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    if (!sleeperId) {
-      setLeagues([]);
-      setNotes([]);
-      setError(null);
-      setStatus("idle");
-      return;
+  const refresh = useCallback(() => {
+    if (authStatus !== "signedIn" || !sleeperId) {
+      return Promise.resolve().then(() => {
+        setLeagues([]);
+        setNotes([]);
+        setError(null);
+        setStatus("idle");
+      });
     }
-    setStatus("loading");
-    setError(null);
-    try {
-      const result = await fetchMyLeagues();
-      setLeagues(result.leagues);
-      setNotes(result.notes);
-      setStatus("ready");
-    } catch (err) {
-      setLeagues([]);
-      setNotes([]);
-      setError(err instanceof ApiError ? err.message : "Couldn't load your leagues.");
-      setStatus("error");
-    }
-  }, [sleeperId]);
-
-  useEffect(() => {
-    if (authStatus !== "signedIn" || !sleeperId) return;
-    let active = true;
-    void fetchMyLeagues()
+    return Promise.resolve()
+      .then(() => {
+        setStatus("loading");
+        setError(null);
+        return fetchMyLeagues();
+      })
       .then((result) => {
-        if (!active) return;
         setLeagues(result.leagues);
         setNotes(result.notes);
-        setError(null);
         setStatus("ready");
       })
       .catch((err: unknown) => {
-        if (!active) return;
         setLeagues([]);
         setNotes([]);
         setError(err instanceof ApiError ? err.message : "Couldn't load your leagues.");
         setStatus("error");
       });
-    return () => {
-      active = false;
-    };
   }, [authStatus, sleeperId]);
+
+  const clear = useCallback(() => {
+    setLeagues([]);
+    setNotes([]);
+    setError(null);
+    setStatus("idle");
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const linked = authStatus === "signedIn" && sleeperId !== null;
   const value = useMemo(
@@ -67,8 +60,9 @@ export function MyLeaguesProvider({ children }: { children: ReactNode }) {
       notes: linked ? notes : [],
       error: linked ? error : null,
       refresh,
+      clear,
     }),
-    [linked, status, leagues, notes, error, refresh],
+    [linked, status, leagues, notes, error, refresh, clear],
   );
 
   return <MyLeaguesContext.Provider value={value}>{children}</MyLeaguesContext.Provider>;

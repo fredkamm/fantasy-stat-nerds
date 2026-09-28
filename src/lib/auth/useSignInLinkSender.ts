@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/parseApiJson";
 import { sendMagicLink } from "../api/account";
 
@@ -34,6 +34,12 @@ export function useSignInLinkSender() {
       setPending(false);
     }
   }
+
+  useEffect(() => {
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    };
+  }, []);
 
   return { pending, limited, error, send };
 }
