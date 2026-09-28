@@ -74,35 +74,27 @@ export function HeadToHeadPage() {
     if (auth?.status === "loading") return;
     seededLeagueId.current = leagueId;
 
+    if (searchParams.get("managerA")) return;
+
     const viewer =
       auth?.status === "signedIn" ? (auth.me?.sleeper?.userId ?? null) : null;
     const viewerInLeague = Boolean(
       viewer && managers.some((manager) => manager.managerId === viewer),
     );
-    const currentA = searchParams.get("managerA") ?? "";
-    const currentB = searchParams.get("managerB") ?? "";
+    const next = new URLSearchParams(searchParams);
 
     if (viewerInLeague && viewer) {
-      if (currentA === viewer || currentB === viewer) return;
-      const opponent =
-        (currentB && currentB !== viewer ? currentB : "") ||
-        (currentA && currentA !== viewer ? currentA : "") ||
-        managers.find((manager) => manager.managerId !== viewer)?.managerId ||
-        "";
-      const next = new URLSearchParams(searchParams);
+      const opponent = managers.find((manager) => manager.managerId !== viewer)?.managerId;
       next.set("managerA", viewer);
       if (opponent) next.set("managerB", opponent);
-      const board = searchParams.get("board");
-      if (!board || board === currentA) next.set("board", viewer);
+      next.set("board", viewer);
       setSearchParams(next, { replace: true });
       return;
     }
 
-    if (currentA) return;
     const pinned = pinFocusManager(managers, readFocusUserId());
     const focusId = pinned[0]!.managerId;
     const opponentId = pinned.find((manager) => manager.managerId !== focusId)?.managerId;
-    const next = new URLSearchParams(searchParams);
     next.set("managerA", focusId);
     if (opponentId) next.set("managerB", opponentId);
     next.set("board", focusId);

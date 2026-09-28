@@ -31,6 +31,7 @@ const summary: LeagueSummaryResponse = {
     avatarUrl: null,
     leagueType: "Dynasty",
     previousLeagueSeasonId: null,
+    displayOrder: null,
     fromAdjacentSeason: false,
     seasonsParticipated: null,
     leagueAgeYears: null,

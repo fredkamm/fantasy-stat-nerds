@@ -27,6 +27,7 @@ const summary: LeagueSummaryResponse = {
     avatarUrl: null,
     leagueType: "Redraft",
     previousLeagueSeasonId: null,
+    displayOrder: null,
     fromAdjacentSeason: false,
     seasonsParticipated: null,
     leagueAgeYears: null,

@@ -25,6 +25,7 @@ function league(id: string, name: string): DiscoveryLeagueCard {
     avatarUrl: null,
     leagueType: null,
     previousLeagueSeasonId: null,
+    displayOrder: null,
     fromAdjacentSeason: false,
     seasonsParticipated: null,
     leagueAgeYears: null,
