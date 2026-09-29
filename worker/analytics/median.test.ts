@@ -109,6 +109,41 @@ describe("computeMedianWins", () => {
     expect(losses[sam]).toBe(1);
   });
 
+  it("does not award median results for a week that is still in progress", () => {
+    const entries = normalizeMatchupEntries(
+      [dto(1, 1, 174.4), dto(2, 1, 143.74), dto(3, 2, 160), dto(4, 2, 90)],
+      {
+        leagueSeasonId: "lg-1",
+        season: "2026",
+        week: 3,
+        ownersByRoster: new Map([
+          [1, mike],
+          [2, tony],
+          [3, sam],
+          [4, pat],
+        ]),
+      },
+    );
+    const live = pairNormalizedMatchups(entries, {
+      settings: { playoff_week_start: 15 },
+      weekInProgress: true,
+    });
+    const finished = week(1, [
+      dto(1, 1, 120),
+      dto(2, 1, 100),
+      dto(3, 2, 90),
+      dto(4, 2, 80),
+    ]);
+    const { wins, losses } = computeMedianWins(
+      [...finished, ...live],
+      new Map([["lg-1", true]]),
+    );
+    expect(wins[mike]).toBe(1);
+    expect(wins[tony]).toBe(1);
+    expect(losses[sam]).toBe(1);
+    expect(losses[pat]).toBe(1);
+  });
+
   it("does not count unplayed 0-0 weeks as median ties", () => {
     const matchups = week(1, [dto(1, 1, 0), dto(2, 1, 0), dto(3, 2, 0), dto(4, 2, 0)]);
     const { wins, losses, ties, seasons } = computeMedianWins(

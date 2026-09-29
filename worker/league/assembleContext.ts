@@ -33,6 +33,7 @@ import { createMemoizedSleeper } from "../history/memoizedClient";
 import { pairNormalizedMatchups } from "../normalize/matchup";
 import { normalizeLeague } from "../normalize";
 import { readSettingsNumber } from "../history/bounds";
+import { openScoringWeek } from "../history/weekBounds";
 import { toAssembledSeasonSummary } from "../history/seasonSummary";
 import {
   resolveLeagueMembership,
@@ -258,10 +259,13 @@ export async function assembleLeagueAnalyticsContext(
           ...entry,
           managerId: entry.managerId ?? ownersByRoster.get(entry.rosterSlotId) ?? null,
         }));
+        const week = withOwners[0]?.week;
+        const openWeek = openScoringWeek({ isCurrentSeason, nflState });
         const paired = pairNormalizedMatchups(withOwners, {
           settings: league.settings,
           winnersBracket: loaded.winnersBracket ?? undefined,
           losersBracket: loaded.losersBracket ?? undefined,
+          weekInProgress: openWeek != null && week === openWeek,
         });
         allMatchups.push(...paired);
       }

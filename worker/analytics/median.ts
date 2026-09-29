@@ -42,6 +42,8 @@ export function computeMedianWins(
     {
       leagueSeasonId: string;
       skip: boolean;
+      /** True once any regular-season game in the week is final. */
+      final: boolean;
       scores: Map<number, { points: number; managerId: string | null }>;
     }
   >();
@@ -53,6 +55,7 @@ export function computeMedianWins(
     const week = weeks.get(key) ?? {
       leagueSeasonId: matchup.leagueSeasonId,
       skip: false,
+      final: false,
       scores: new Map(),
     };
 
@@ -66,13 +69,14 @@ export function computeMedianWins(
       continue;
     }
 
+    if (matchup.countsAsGame) week.final = true;
     addMedianSide(week.scores, matchup.home);
     addMedianSide(week.scores, matchup.away);
     weeks.set(key, week);
   }
 
   for (const week of weeks.values()) {
-    if (week.skip || week.scores.size === 0) continue;
+    if (week.skip || !week.final || week.scores.size === 0) continue;
     const median = medianOf([...week.scores.values()].map((row) => row.points));
     if (median == null) continue;
     const medianScore = sleeperPoints(median);

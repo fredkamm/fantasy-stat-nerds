@@ -130,6 +130,8 @@ export type PairMatchupsContext = {
   settings?: Record<string, unknown> | null;
   winnersBracket?: PlayoffBracketMatch[];
   losersBracket?: PlayoffBracketMatch[];
+  /** Current NFL week is still live — scores may exist, but the game is not final. */
+  weekInProgress?: boolean;
 };
 
 export function pairNormalizedMatchups(
@@ -199,7 +201,8 @@ export function pairNormalizedMatchups(
     const [home, away] = group as [MatchupEntry, MatchupEntry];
     const bothNumeric = home.points.kind === "value" && away.points.kind === "value";
     const recorded = entryHasRecordedScore(home) || entryHasRecordedScore(away);
-    const completed = bothNumeric && recorded;
+    const scoreReady = bothNumeric && recorded;
+    const completed = scoreReady && context.weekInProgress !== true;
 
     result.push({
       leagueSeasonId: home.leagueSeasonId,
@@ -217,9 +220,11 @@ export function pairNormalizedMatchups(
         ? available()
         : partial(
             ["missing_field"],
-            recorded
-              ? "One or both sides missing scores"
-              : "Matchup scores are placeholders (unplayed 0-0)",
+            context.weekInProgress && scoreReady
+              ? "NFL week is still in progress"
+              : recorded
+                ? "One or both sides missing scores"
+                : "Matchup scores are placeholders (unplayed 0-0)",
           ),
     });
   }

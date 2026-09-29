@@ -38,7 +38,7 @@ export type NormalizedMatchup = {
   matchupPairId: number | null;
   kind: MatchupPairKind;
   stage: MatchupStage;
-  /** True when both sides have numeric scores and at least one recorded (non-placeholder) total. */
+  /** True when both sides have numeric scores, at least one recorded total, and the NFL week is final. */
   completed: boolean;
   /** Counts toward manager W/L/T and H2H only when true. */
   countsAsGame: boolean;

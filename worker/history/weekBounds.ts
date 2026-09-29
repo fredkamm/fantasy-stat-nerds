@@ -17,6 +17,21 @@ export function nflRegularSeasonUnderway(nflState: NflState | null): boolean {
 }
 
 /**
+ * League week that still has live NFL games. Sleeper keeps `week` on that leg
+ * until the week is official, so matchups in it must not become W/L yet.
+ * Null for past seasons and the offseason.
+ */
+export function openScoringWeek(input: {
+  isCurrentSeason: boolean;
+  nflState: NflState | null;
+}): number | null {
+  if (!input.isCurrentSeason || !nflRegularSeasonUnderway(input.nflState)) return null;
+  const week = input.nflState?.week;
+  if (week == null || !Number.isFinite(week)) return null;
+  return Math.trunc(week);
+}
+
+/**
  * Resolve matchup weeks for a season, including playoff weeks when known.
  * Prefer settings.start_week + playoff_week_start; clamp current seasons to NFL week.
  */

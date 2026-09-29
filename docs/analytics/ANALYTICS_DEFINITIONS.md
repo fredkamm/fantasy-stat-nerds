@@ -30,6 +30,8 @@ Malformed / incomplete / bye / unknown are **never** ordinary W/L/T games.
 
 A matchup is `completed` only when it is a two-team pair with both effective scores present.
 
+The current NFL week of the current season stays incomplete until Sleeper advances `nflState.week`. Live scores in that week do not count as a win, loss, tie, or median result.
+
 Do not infer “unplayed” from a score of zero.
 
 ## Stage

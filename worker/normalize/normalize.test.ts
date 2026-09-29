@@ -308,6 +308,35 @@ describe("matchups", () => {
     expect(matchup?.outcomeForHome).toBe("win");
   });
 
+  it("does not finalize a scored matchup while the NFL week is still in progress", () => {
+    const entries = normalizeMatchupEntries(
+      [
+        {
+          roster_id: 1,
+          matchup_id: 1,
+          points: 174.4,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
+        {
+          roster_id: 2,
+          matchup_id: 1,
+          points: 143.74,
+          custom_points: null,
+          starters: [],
+          players: [],
+        },
+      ],
+      { leagueSeasonId: "lg-1", week: 3, season: "2026" },
+    );
+    const [matchup] = pairNormalizedMatchups(entries, { weekInProgress: true });
+    expect(matchup?.kind).toBe("incomplete");
+    expect(matchup?.completed).toBe(false);
+    expect(matchup?.countsAsGame).toBe(false);
+    expect(matchup?.outcomeForHome).toBe("unavailable");
+  });
+
   it("classifies winners vs losers bracket matchups without mixing", () => {
     const entries = normalizeMatchupEntries(
       [
