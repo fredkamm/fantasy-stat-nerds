@@ -7,13 +7,15 @@ export const SLEEPER_CACHE_TTL_SECONDS = {
   historical: 86_400,
   nflState: 60,
   discovery: 120,
-  playerCatalog: 86_400,
+  playerCatalog: 3_600,
   projections: 21_600,
   weekStats: 43_200,
 } as const;
 
 export type SleeperFetchOptions = {
   cacheTtlSeconds?: number;
+  /** Read Sleeper now. Do not use or write the origin cache. */
+  skipCache?: boolean;
 };
 
 export function sleeperTtlForSeason(isCurrentSeason: boolean): number {

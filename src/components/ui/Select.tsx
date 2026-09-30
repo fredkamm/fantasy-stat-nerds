@@ -38,8 +38,6 @@ type SelectProps = {
   triggerTrailing?: ReactNode;
   /** Extra row under the options, such as "Show N more". */
   footer?: ReactNode;
-  /** Inline keeps the menu in the page flow. Overlay floats over what follows. */
-  menuPlacement?: "overlay" | "inline";
 };
 
 export function Select({
@@ -56,7 +54,6 @@ export function Select({
   menuAlign = "start",
   triggerTrailing,
   footer,
-  menuPlacement = "overlay",
 }: SelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
@@ -209,6 +206,7 @@ export function Select({
             ? "min-h-touch flex w-full min-w-0 items-center rounded-lg text-left transition hover:bg-(--surface-elevated)"
             : "min-h-touch shadow-soft flex w-full items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--surface) px-3.5 text-left text-sm font-medium text-(--text-primary) transition hover:border-(--accent) hover:bg-(--surface-elevated)",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)",
+          open && "relative z-30",
           open &&
             (children
               ? "bg-(--surface-elevated)"
@@ -237,19 +235,26 @@ export function Select({
       </button>
 
       {open ? (
+        <div
+          aria-hidden
+          className="fixed inset-0 z-20 bg-black/60"
+          onPointerDown={(event) => {
+            event.preventDefault();
+            close();
+          }}
+        />
+      ) : null}
+
+      {open ? (
         <ul
           id={listId}
           role="listbox"
           tabIndex={-1}
           aria-labelledby={`${selectId}-label`}
           className={cn(
-            "z-30 max-h-72 min-w-56 overflow-y-auto rounded-lg border border-(--border)",
+            "absolute top-full z-30 mt-2 max-h-72 min-w-56 overflow-y-auto rounded-lg border border-(--border)",
             "shadow-soft bg-(--surface) p-1",
-            menuPlacement === "inline"
-              ? "relative mt-2 w-full"
-              : "absolute top-full mt-2",
-            menuPlacement === "overlay" &&
-              (menuAlign === "end" ? "right-0 w-[min(18rem,85vw)]" : "w-full"),
+            menuAlign === "end" ? "right-0 w-[min(18rem,85vw)]" : "w-full",
           )}
           onKeyDown={onListKeyDown}
         >

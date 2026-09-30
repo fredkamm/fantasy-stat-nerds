@@ -248,7 +248,7 @@ export class SleeperClient {
 
   /**
    * GET /players/nfl
-   * Large payload (~10MB+). Origin-cached for 1 day when Cache API is available.
+   * Large payload (~10MB+). Origin-cached for 1 hour when Cache API is available.
    */
   async getNflPlayers(options?: SleeperFetchOptions) {
     const endpoint = "GET /players/nfl";

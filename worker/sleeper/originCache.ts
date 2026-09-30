@@ -6,9 +6,10 @@ export type SleeperOriginCache = {
 export async function readOriginCache(
   cache: SleeperOriginCache,
   url: string,
+  ttlSeconds: number,
 ): Promise<string | null> {
   try {
-    const hit = await cache.match(new Request(url, { method: "GET" }));
+    const hit = await cache.match(cacheRequest(url, ttlSeconds));
     if (!hit) return null;
     return await hit.text();
   } catch {
@@ -24,7 +25,6 @@ export async function writeOriginCache(
 ): Promise<void> {
   if (ttlSeconds < 1) return;
   try {
-    const request = new Request(url, { method: "GET" });
     const response = new Response(body, {
       status: 200,
       headers: {
@@ -32,10 +32,19 @@ export async function writeOriginCache(
         "Cache-Control": `public, max-age=${ttlSeconds}`,
       },
     });
-    await cache.put(request, response);
+    await cache.put(cacheRequest(url, ttlSeconds), response);
   } catch {
     // Cache is optional; Sleeper fetch already succeeded.
   }
+}
+
+/** Players key includes the TTL so a shorter catalog policy does not keep a day-old injury list. */
+function cacheRequest(url: string, ttlSeconds: number): Request {
+  const keyed = new URL(url);
+  if (keyed.pathname.endsWith("/players/nfl")) {
+    keyed.searchParams.set("fsn_ttl", String(ttlSeconds));
+  }
+  return new Request(keyed, { method: "GET" });
 }
 
 export function resolveProductionCache(

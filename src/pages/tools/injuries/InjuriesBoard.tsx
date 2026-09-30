@@ -290,14 +290,9 @@ export function InjuriesBoard({ data }: { data: InjuriesResponse }) {
         ? `1 of ${checked.length} leagues has injury moves`
         : `${attention} of ${checked.length} leagues have injury moves`;
     summary = (
-      <>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-(--text-primary)">
-          {headline}
-        </h1>
-        <p className="mt-1 text-sm text-(--text-secondary)">
-          Checked {checkedAt}. Questionable players aren&apos;t listed.
-        </p>
-      </>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-(--text-primary)">
+        {headline}
+      </h1>
     );
   } else {
     summary = (
@@ -337,7 +332,6 @@ export function InjuriesBoard({ data }: { data: InjuriesResponse }) {
           <Select
             label="League"
             labelHidden
-            menuPlacement="inline"
             triggerClassName="h-12"
             value={selected.leagueId}
             options={selectOptions}

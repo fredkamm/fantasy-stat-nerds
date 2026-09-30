@@ -137,7 +137,7 @@ describe("SidebarNav", () => {
     expect(screen.queryByRole("link", { name: "H2H" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Loading league/i)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Lineup/i })).toBeInTheDocument();
-    expect(screen.getByText("PRO")).toBeInTheDocument();
+    expect(screen.getAllByText("PRO")).toHaveLength(2);
   });
 
   it("shows soon labels for tools that are not Lineup", async () => {

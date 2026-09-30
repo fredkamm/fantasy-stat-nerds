@@ -87,10 +87,11 @@ export class SleeperHttpClient {
     init?: RequestInit & SleeperFetchOptions,
   ): Promise<SleeperRequestResult<T>> {
     const url = `${this.baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    const skipCache = Boolean(init?.skipCache);
     const cacheTtlSeconds = init?.cacheTtlSeconds ?? sleeperTtlFromPath(path);
 
-    if (this.originCache) {
-      const cachedText = await readOriginCache(this.originCache, url);
+    if (this.originCache && !skipCache) {
+      const cachedText = await readOriginCache(this.originCache, url, cacheTtlSeconds);
       if (cachedText != null && cachedText.length > 0) {
         try {
           const raw = JSON.parse(cachedText) as unknown;
@@ -110,9 +111,13 @@ export class SleeperHttpClient {
       const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
 
       try {
-        const { cacheTtlSeconds: _ignoredTtl, ...fetchInit } = init ?? {};
+        const {
+          cacheTtlSeconds: _ignoredTtl,
+          skipCache: _ignoredSkip,
+          ...fetchInit
+        } = init ?? {};
         const cfInit =
-          this.originCache != null
+          this.originCache != null && !skipCache
             ? {
                 cf: {
                   cacheTtl: cacheTtlSeconds,
@@ -198,7 +203,7 @@ export class SleeperHttpClient {
 
         try {
           const data = parse(raw);
-          if (this.originCache && text.length > 0) {
+          if (this.originCache && !skipCache && text.length > 0) {
             const putTtl = isLeagueIdentityPath(path)
               ? sleeperTtlForLeagueBody(raw, cacheTtlSeconds)
               : cacheTtlSeconds;

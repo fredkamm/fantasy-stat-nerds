@@ -100,16 +100,21 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
           <NavLink
             to="/tools/injuries"
             onClick={onNavigate}
-            className="min-h-touch flex items-center rounded-md pr-3 pl-8 text-sm"
+            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
           >
             {({ isActive }) => (
-              <span
-                className={
-                  isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
-                }
-              >
-                Injuries
-              </span>
+              <>
+                <span
+                  className={
+                    isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
+                  }
+                >
+                  Injuries
+                </span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
+                  PRO
+                </span>
+              </>
             )}
           </NavLink>
           {SOON_TOOLS.map((tool) => (

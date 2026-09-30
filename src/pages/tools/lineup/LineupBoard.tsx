@@ -498,7 +498,6 @@ export function LineupBoard({ data }: { data: LineupResponse }) {
           <Select
             label="League"
             labelHidden
-            menuPlacement="inline"
             triggerClassName="h-12"
             value={selected.leagueId}
             options={selectOptions}

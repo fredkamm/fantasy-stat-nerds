@@ -8,6 +8,8 @@ import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
 import { InjuriesBoard } from "./injuries/InjuriesBoard";
 
+const REFRESH_MS = 15_000;
+
 export function InjuriesPage() {
   useDocumentTitle(formatPageTitle("Injuries"));
   const [data, setData] = useState<InjuriesResponse | null>(null);
@@ -18,27 +20,41 @@ export function InjuriesPage() {
   useEffect(() => {
     let cancelled = false;
 
-    async function load() {
-      setLoading(true);
-      setError(null);
+    async function load(background: boolean) {
+      if (!background) {
+        setLoading(true);
+        setError(null);
+      }
       try {
         const result = await fetchInjuries();
-        if (!cancelled) setData(result);
-      } catch (caught: unknown) {
         if (!cancelled) {
+          setData(result);
+          if (background) setError(null);
+        }
+      } catch (caught: unknown) {
+        if (!cancelled && !background) {
           setData(null);
           setError(
             caught instanceof Error ? caught.message : "Could not check injuries.",
           );
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && !background) setLoading(false);
       }
     }
 
-    void load();
+    void load(false);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load(true);
+    }, REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [attempt]);
 

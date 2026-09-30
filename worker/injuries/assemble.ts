@@ -6,6 +6,7 @@ import type { SleeperLeague } from "../sleeper/schemas/league";
 import { checkInjuries } from "./rules";
 
 const ROSTER_CONCURRENCY = 4;
+const FRESH = { skipCache: true } as const;
 
 function currentWeek(state: {
   display_week?: number | null;
@@ -50,8 +51,8 @@ export async function assembleInjuries(
     ROSTER_CONCURRENCY,
     async ({ league }) => {
       const [rosters, matchups] = await Promise.all([
-        client.getLeagueRosters(league.league_id),
-        client.getLeagueMatchups(league.league_id, week),
+        client.getLeagueRosters(league.league_id, FRESH),
+        client.getLeagueMatchups(league.league_id, week, FRESH),
       ]);
       const roster = rosters.find(
         (row) => row.owner_id === userId || (row.co_owners ?? []).includes(userId),
