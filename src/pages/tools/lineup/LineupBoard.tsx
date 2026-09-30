@@ -234,6 +234,39 @@ function TimingPlayer({
   );
 }
 
+function IdeaSide({
+  action,
+  player,
+  muted,
+}: {
+  action: string;
+  player: LineupPlayer;
+  muted?: boolean;
+}) {
+  const opponent = opponentLabel(player.game);
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <p
+        className={cn(
+          "min-w-0 truncate text-sm",
+          muted ? "text-(--text-secondary)" : "text-(--text-primary)",
+        )}
+      >
+        <span className="font-semibold tracking-wide">{action}</span> {player.name}
+        {player.position ? (
+          <span className={muted ? undefined : "text-(--text-secondary)"}>
+            {" "}
+            {player.position}
+          </span>
+        ) : null}
+      </p>
+      {opponent ? (
+        <p className="shrink-0 text-sm text-(--text-secondary)">{opponent}</p>
+      ) : null}
+    </div>
+  );
+}
+
 function IdeaBlock({ ideas }: { ideas: LineupIdea[] }) {
   return (
     <div className="px-4 py-4">
@@ -256,49 +289,31 @@ function IdeaBlock({ ideas }: { ideas: LineupIdea[] }) {
             >
               <SlotChip slot={idea.slot} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-(--text-primary)">
-                  {idea.bench.name}
-                  {idea.bench.position ? (
-                    <span className="text-(--text-secondary)">
-                      {" "}
-                      {idea.bench.position}
-                    </span>
-                  ) : null}
-                </p>
-                {matchupLine(idea.bench) ? (
-                  <p className="text-sm text-(--text-secondary)">
-                    {matchupLine(idea.bench)}
-                  </p>
-                ) : null}
-                <p className="text-sm text-(--text-secondary)">
-                  over {idea.starter.name}
-                </p>
-                {matchupLine(idea.starter) ? (
-                  <p className="text-sm text-(--text-secondary)">
-                    {matchupLine(idea.starter)}
-                  </p>
-                ) : null}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {idea.signals.map((signal) => (
-                    <span
-                      key={signal}
-                      className="rounded-full bg-(--surface-elevated) px-2 py-0.5 text-xs text-(--text-secondary)"
+                <IdeaSide action="START" player={idea.bench} />
+                <IdeaSide action="SIT" player={idea.starter} muted />
+                <div className="mt-2 flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {idea.signals.map((signal) => (
+                      <span
+                        key={signal}
+                        className="rounded-full bg-(--surface-elevated) px-2 py-0.5 text-xs text-(--text-secondary)"
+                      >
+                        {signal === "usage_up" ? "Usage up" : "Soft matchup"}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div
+                      className={cn(
+                        "text-sm font-semibold tabular-nums",
+                        positive ? "text-(--accent)" : "text-(--text-secondary)",
+                      )}
                     >
-                      {signal === "usage_up" ? "Usage up" : "Soft matchup"}
-                    </span>
-                  ))}
+                      {label}
+                    </div>
+                    <div className="text-[11px] text-(--text-secondary)">proj</div>
+                  </div>
                 </div>
-              </div>
-              <div className="text-right">
-                <div
-                  className={cn(
-                    "text-sm font-semibold tabular-nums",
-                    positive ? "text-(--accent)" : "text-(--text-secondary)",
-                  )}
-                >
-                  {label}
-                </div>
-                <div className="text-[11px] text-(--text-secondary)">proj</div>
               </div>
             </li>
           );
