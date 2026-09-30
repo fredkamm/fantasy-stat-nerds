@@ -1,9 +1,16 @@
+import { z } from "zod";
+import type Stripe from "stripe";
+import type { ProPlanKey } from "../../shared/api/billing";
 import { requireSession } from "../auth/access";
 import { createStripe, stripeCryptoProvider, syncSubscription } from "../billing/stripe";
 import { readBillingEnv } from "../env";
+import { readJsonBody } from "../http/readLimitedJson";
 import { rejectCrossOrigin } from "../http/sameOrigin";
 import { json, withSetCookie } from "./jsonResponse";
-import type Stripe from "stripe";
+
+const checkoutRequestSchema = z.object({
+  plan: z.enum(["monthly", "six_month", "yearly"]),
+});
 
 const WEBHOOK_MAX_BYTES = 64 * 1024;
 
@@ -34,6 +41,17 @@ export async function handleCheckout(
 
   const session = await requireSession(request, env, now);
   if (session instanceof Response) return session;
+
+  const body = await readJsonBody(request, checkoutRequestSchema);
+  if (!body.ok) {
+    return withSetCookie(
+      json({ error: "invalid_plan", message: "Choose a Pro plan." }, 400),
+      session.setCookie,
+      "private, no-store",
+    );
+  }
+  const plan: ProPlanKey = body.value.plan;
+
   if (!session.sleeperLink) {
     return withSetCookie(
       json(
@@ -85,10 +103,10 @@ export async function handleCheckout(
       mode: "subscription",
       customer: customerId,
       client_reference_id: session.user.id,
-      line_items: [{ price: billing.priceId, quantity: 1 }],
+      line_items: [{ price: billing.prices[plan], quantity: 1 }],
       subscription_data: { metadata: { user_id: session.user.id } },
       success_url: `${origin}/billing/success`,
-      cancel_url: `${origin}/tools`,
+      cancel_url: `${origin}/tools/lineup`,
     });
     if (!checkout.url) return billingFailed();
     return withSetCookie(
