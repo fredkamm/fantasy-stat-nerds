@@ -10,6 +10,7 @@ const sleeperPlayerSchema = z
     position: nullableString,
     team: nullableString,
     status: nullableString,
+    injury_status: nullableString,
     active: nullableBoolean,
     number: nullableNumber,
     fantasy_positions: z.array(z.string()).nullable().optional(),

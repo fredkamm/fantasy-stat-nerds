@@ -15,6 +15,7 @@ import {
 } from "./schemas/league";
 import { sleeperBracketGameSchema, sleeperMatchupSchema } from "./schemas/matchup";
 import { sleeperPlayersMapSchema } from "./schemas/player";
+import { sleeperStatMapSchema, sleeperWeekScoreSchema } from "./schemas/week";
 import { sleeperTransactionSchema } from "./schemas/transaction";
 import { sleeperUserSchema } from "./schemas/user";
 
@@ -197,6 +198,42 @@ export class SleeperClient {
     return result.data;
   }
 
+  /** GET /scores/nfl/regular/{season}/{week} */
+  async getWeekScores(season: string, week: number, options?: SleeperFetchOptions) {
+    const endpoint = "GET /scores/nfl/regular/{season}/{week}";
+    const result = await this.http.getJson(
+      `/scores/nfl/regular/${encodeURIComponent(season)}/${week}`,
+      endpoint,
+      (raw) => parseArrayWithSchema(sleeperWeekScoreSchema, raw, endpoint),
+      options,
+    );
+    return result.data;
+  }
+
+  /** GET /projections/nfl/regular/{season}/{week} */
+  async getWeekProjections(season: string, week: number, options?: SleeperFetchOptions) {
+    const endpoint = "GET /projections/nfl/regular/{season}/{week}";
+    const result = await this.http.getJson(
+      `/projections/nfl/regular/${encodeURIComponent(season)}/${week}`,
+      endpoint,
+      (raw) => parseWithSchema(sleeperStatMapSchema, raw, endpoint),
+      options,
+    );
+    return result.data;
+  }
+
+  /** GET /stats/nfl/regular/{season}/{week} */
+  async getWeekStats(season: string, week: number, options?: SleeperFetchOptions) {
+    const endpoint = "GET /stats/nfl/regular/{season}/{week}";
+    const result = await this.http.getJson(
+      `/stats/nfl/regular/${encodeURIComponent(season)}/${week}`,
+      endpoint,
+      (raw) => parseWithSchema(sleeperStatMapSchema, raw, endpoint),
+      options,
+    );
+    return result.data;
+  }
+
   /** GET /state/nfl */
   async getNflState(options?: SleeperFetchOptions) {
     const endpoint = "GET /state/nfl";
@@ -211,7 +248,7 @@ export class SleeperClient {
 
   /**
    * GET /players/nfl
-   * Large payload (~10MB+). Origin-cached for 7 days when Cache API is available.
+   * Large payload (~10MB+). Origin-cached for 1 day when Cache API is available.
    */
   async getNflPlayers(options?: SleeperFetchOptions) {
     const endpoint = "GET /players/nfl";

@@ -23,6 +23,7 @@ function normalizePlayer(
     position: optionalString(dto.position),
     team: optionalString(dto.team),
     status: optionalString(dto.status),
+    injuryStatus: optionalString(dto.injury_status),
     active: dto.active ?? null,
     fantasyPositions: asStringArray(dto.fantasy_positions),
     availability: playerId

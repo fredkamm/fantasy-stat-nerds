@@ -49,6 +49,7 @@ function player(playerId: string, fullName: string, position: string): Player {
     position,
     team: "MIN",
     status: "Active",
+    injuryStatus: null,
     active: true,
     fantasyPositions: [position],
     availability: available(),

@@ -9,6 +9,7 @@ export type Player = {
   position: string | null;
   team: string | null;
   status: string | null;
+  injuryStatus: string | null;
   active: boolean | null;
   fantasyPositions: string[];
   availability: DataAvailability;
