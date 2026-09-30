@@ -30,7 +30,6 @@ export function sleeperTtlFromPath(path: string): number {
   if (normalized.includes("/projections/nfl/"))
     return SLEEPER_CACHE_TTL_SECONDS.projections;
   if (normalized.includes("/stats/nfl/")) return SLEEPER_CACHE_TTL_SECONDS.weekStats;
-  if (normalized.includes("/scores/nfl/")) return SLEEPER_CACHE_TTL_SECONDS.live;
   return SLEEPER_CACHE_TTL_SECONDS.live;
 }
 

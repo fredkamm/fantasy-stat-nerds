@@ -47,7 +47,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   if (url.pathname === "/api/tools/lineup") {
     const method = methodNotAllowed(request, "GET");
     if (method) return method;
-    return withPro(request, env, (session) => handleLineup(env, session));
+    return withPro(request, env, handleLineup);
   }
 
   if (url.pathname === "/api/health") {

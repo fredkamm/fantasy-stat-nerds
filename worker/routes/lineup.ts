@@ -1,14 +1,10 @@
 import type { LineupResponse } from "../../shared/api/lineup";
+import type { SessionUser } from "../auth/access";
 import { SleeperClient } from "../sleeper/client";
 import { json, sleeperErrorResponse } from "./jsonResponse";
 import { assembleLineup } from "../lineup/assemble";
 
-type LineupSession = {
-  sleeperLink: { userId: string } | null;
-};
-
-export async function handleLineup(env: Env, session: LineupSession): Promise<Response> {
-  void env;
+export async function handleLineup(session: SessionUser): Promise<Response> {
   if (!session.sleeperLink) {
     return json(
       {

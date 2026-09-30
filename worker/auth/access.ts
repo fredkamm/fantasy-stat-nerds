@@ -1,7 +1,7 @@
 import { clearingCookieIfPresent, getSessionUser } from "./sessions";
 import { json, withSetCookie } from "../routes/jsonResponse";
 
-type SessionUser = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
+export type SessionUser = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
 
 export function authRequired(request: Request): Response {
   return withSetCookie(
