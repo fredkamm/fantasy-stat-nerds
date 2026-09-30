@@ -1,4 +1,5 @@
 import type { Player } from "../../shared/domain/player";
+import type { SleeperStatMap } from "../sleeper/schemas/week";
 import type { TeamGame } from "./schedule";
 import { projectedPoints } from "./projection";
 
@@ -10,11 +11,9 @@ export const USAGE_SHARE_GAP = 0.05;
 
 const SKILL_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
 
-export type WeekStatMap = Record<string, Record<string, unknown>>;
-
 export type PriorWeek = {
   week: number;
-  stats: WeekStatMap;
+  stats: SleeperStatMap;
   schedule: Map<string, TeamGame>;
 };
 
@@ -40,7 +39,7 @@ export function weekUsage(
  */
 export function usageShares(
   players: ReadonlyMap<string, Player>,
-  weeks: readonly WeekStatMap[],
+  weeks: readonly SleeperStatMap[],
 ): Map<string, number> {
   const samples = new Map<string, number[]>();
   for (const week of weeks) {

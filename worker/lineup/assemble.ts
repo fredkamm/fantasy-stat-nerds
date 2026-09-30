@@ -3,7 +3,6 @@ import { compareLeagueOrder } from "../discovery/service";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
 import type { SleeperLeague } from "../sleeper/schemas/league";
-import type { SleeperStatMap } from "../sleeper/schemas/week";
 import { checkLeague } from "./rules";
 import { buildTeamSchedule } from "./schedule";
 import { USAGE_LOOKBACK_WEEKS, usageShares, type PriorWeek } from "./signals";
@@ -126,7 +125,7 @@ export async function assembleLineup(
         taxi: roster?.taxi,
         rosterFound: Boolean(roster),
         catalog,
-        projections: projectionsAvailable ? (projections as SleeperStatMap) : null,
+        projections: projectionsAvailable ? projections : null,
         projectionsAvailable,
         schedule,
         priorWeeks,

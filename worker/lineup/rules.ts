@@ -9,6 +9,7 @@ import type {
   LineupTiming,
 } from "../../shared/api/lineup";
 import { SKIP_SLOTS, TIMING_FLEX_SLOTS, slotEligible } from "../../shared/sleeper/slots";
+import type { SleeperStatMap } from "../sleeper/schemas/week";
 import { projectedPoints, roundPoints } from "./projection";
 import { gameForTeam, type TeamGame } from "./schedule";
 import {
@@ -41,8 +42,6 @@ const BENCH_OK = new Set<LineupReason | null>([null, "questionable", "doubtful"]
 const GAIN_REASONS = new Set<LineupReason>(["questionable", "doubtful", "upgrade"]);
 const STATUS_INACTIVE = new Set(["inactive", "injured reserve", "non football injury"]);
 
-type StatMap = Record<string, Record<string, unknown>>;
-
 type SlotStarter = {
   slot: string;
   playerId: string | null;
@@ -63,7 +62,7 @@ export type LeagueCheckInput = {
   taxi: string[] | null | undefined;
   rosterFound: boolean;
   catalog: ReadonlyMap<string, Player>;
-  projections: StatMap | null;
+  projections: SleeperStatMap | null;
   projectionsAvailable: boolean;
   schedule: ReadonlyMap<string, TeamGame>;
   priorWeeks: readonly PriorWeek[];
@@ -109,7 +108,7 @@ function starterReason(
 function projectionFor(
   playerId: string | null,
   player: Player | null,
-  projections: StatMap | null,
+  projections: SleeperStatMap | null,
   scoring: Record<string, unknown> | null,
   available: boolean,
 ): number | null {
