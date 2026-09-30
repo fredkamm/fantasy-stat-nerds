@@ -25,7 +25,9 @@ Never put secrets in `VITE_*`.
 | `RESEND_API_KEY` | Resend API key for sign-in email outside development |
 | `STRIPE_SECRET_KEY` | Stripe secret key for Checkout and the Customer Portal |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
-| `STRIPE_PRICE_ID` | Monthly Pro price id |
+| `STRIPE_PRICE_MONTHLY` | Monthly Pro price id ($2.99) |
+| `STRIPE_PRICE_SIX_MONTH` | Six-month Pro price id ($15) |
+| `STRIPE_PRICE_YEARLY` | Yearly Pro price id ($25) |
 
 Never put these secrets in `wrangler.jsonc`, source, or `.dev.vars.example`.
 
