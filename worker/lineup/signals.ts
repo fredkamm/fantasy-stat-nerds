@@ -7,7 +7,7 @@ import { projectedPoints } from "./projection";
 export const USAGE_LOOKBACK_WEEKS = 3;
 
 /** Bench share must lead the starter by 5 percentage points. */
-export const USAGE_SHARE_GAP = 0.05;
+const USAGE_SHARE_GAP = 0.05;
 
 const SKILL_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
 
@@ -17,7 +17,7 @@ export type PriorWeek = {
   schedule: Map<string, TeamGame>;
 };
 
-export function weekUsage(
+function weekUsage(
   position: string | null,
   row: Record<string, unknown> | undefined,
 ): number {

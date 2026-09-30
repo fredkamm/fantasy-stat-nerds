@@ -7,7 +7,7 @@ export type TeamGame = {
   locked: boolean;
 };
 
-export function kickoffMs(
+function kickoffMs(
   startTime: number | null | undefined,
   dateTime: string | null | undefined,
 ): number | null {

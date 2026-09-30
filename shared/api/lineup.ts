@@ -48,7 +48,7 @@ export type LineupIdea = {
   signals: LineupSignal[];
 };
 
-export type LineupLeagueStatus =
+type LineupLeagueStatus =
   "needs_attention" | "close_call" | "all_set" | "no_roster";
 
 export type LineupLeague = {

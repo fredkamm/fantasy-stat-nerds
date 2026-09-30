@@ -19,7 +19,7 @@ import {
   type PriorWeek,
 } from "./signals";
 
-export const UPGRADE_THRESHOLD_POINTS = 1;
+const UPGRADE_THRESHOLD_POINTS = 1;
 const MAX_BENCH = 5;
 const MAX_IDEAS = 2;
 
