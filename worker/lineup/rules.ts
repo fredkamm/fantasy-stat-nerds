@@ -12,13 +12,10 @@ import { SKIP_SLOTS, TIMING_FLEX_SLOTS, slotEligible } from "../../shared/sleepe
 import { projectedPoints, roundPoints } from "./projection";
 import { gameForTeam, type TeamGame } from "./schedule";
 import {
-  SOFT_MATCHUP_RANK_CUTOFF,
-  SOFT_MATCHUP_WEEKS,
-  USAGE_MIN_CHANGE,
+  isSoftMatchup,
+  isUsageUp,
   pointsAllowedByDefense,
-  recentUsage,
   type PriorWeek,
-  type WeekStatMap,
 } from "./signals";
 
 export const UPGRADE_THRESHOLD_POINTS = 1;
@@ -70,6 +67,7 @@ export type LeagueCheckInput = {
   projectionsAvailable: boolean;
   schedule: ReadonlyMap<string, TeamGame>;
   priorWeeks: readonly PriorWeek[];
+  usageShares: ReadonlyMap<string, number>;
 };
 
 function playerPositions(player: Player | null): string[] {
@@ -166,24 +164,17 @@ function benchIds(
 }
 
 function signalsFor(
-  playerId: string,
+  benchId: string,
+  starterId: string,
   position: string | null,
-  weeks: readonly WeekStatMap[],
-  allowed: Map<string, Map<string, number>>,
   opponent: string | null,
+  shares: ReadonlyMap<string, number>,
+  allowed: Map<string, Map<string, number>>,
 ): LineupSignal[] {
-  const usage = recentUsage(playerId, position, weeks);
-  const allowedPoints =
-    opponent && position ? allowed.get(opponent)?.get(position.toUpperCase()) : undefined;
-  if (
-    USAGE_MIN_CHANGE == null ||
-    SOFT_MATCHUP_WEEKS == null ||
-    SOFT_MATCHUP_RANK_CUTOFF == null ||
-    (usage == null && allowedPoints == null)
-  ) {
-    return [];
-  }
-  return [];
+  const signals: LineupSignal[] = [];
+  if (isUsageUp(shares.get(benchId), shares.get(starterId))) signals.push("usage_up");
+  if (isSoftMatchup(opponent, position, allowed)) signals.push("soft_matchup");
+  return signals;
 }
 
 export function checkLeague(input: LeagueCheckInput): LineupLeague {
@@ -204,7 +195,6 @@ export function checkLeague(input: LeagueCheckInput): LineupLeague {
     pairs.map(([, playerId]) => playerId).filter((id) => id && id !== "0"),
   );
   const bench = benchIds(input.players, starterIds, input.reserve, input.taxi);
-  const usageWeeks = input.priorWeeks.map((week) => week.stats);
   const allowed = pointsAllowedByDefense(input.catalog, input.scoring, input.priorWeeks);
 
   const slots: SlotStarter[] = pairs.map(([slot, playerId]) => {
@@ -266,7 +256,7 @@ export function checkLeague(input: LeagueCheckInput): LineupLeague {
 
   const timing = checkTiming(openSlots, input.schedule);
   const ideas = input.projectionsAvailable
-    ? checkIdeas(openSlots, bench, input, teamsInWeek, usageWeeks, allowed)
+    ? checkIdeas(openSlots, bench, input, teamsInWeek, allowed)
     : [];
 
   const status =
@@ -390,7 +380,6 @@ function checkIdeas(
   bench: readonly string[],
   input: LeagueCheckInput,
   teamsInWeek: ReadonlySet<string>,
-  usageWeeks: readonly WeekStatMap[],
   allowed: Map<string, Map<string, number>>,
 ): LineupIdea[] {
   const upgraded = new Set(
@@ -422,10 +411,11 @@ function checkIdeas(
       const opponent = gameForTeam(input.schedule, option.player?.team)?.opponent ?? null;
       const signals = signalsFor(
         option.playerId,
+        slot.playerId,
         option.player?.position ?? null,
-        usageWeeks,
-        allowed,
         opponent,
+        input.usageShares,
+        allowed,
       );
       if (signals.length === 0) continue;
       pairs.push({

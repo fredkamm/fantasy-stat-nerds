@@ -6,6 +6,7 @@ import type { SleeperLeague } from "../sleeper/schemas/league";
 import type { SleeperStatMap } from "../sleeper/schemas/week";
 import { checkLeague } from "./rules";
 import { buildTeamSchedule } from "./schedule";
+import { USAGE_LOOKBACK_WEEKS, usageShares, type PriorWeek } from "./signals";
 
 const ROSTER_CONCURRENCY = 4;
 
@@ -19,6 +20,37 @@ function currentWeek(state: {
 
 function isBestBall(league: SleeperLeague): boolean {
   return Boolean(league.settings?.best_ball);
+}
+
+async function loadPriorWeeks(
+  client: SleeperClient,
+  season: string,
+  week: number,
+  now: number,
+): Promise<PriorWeek[]> {
+  const completed: number[] = [];
+  for (let prior = 1; prior < week; prior += 1) completed.push(prior);
+  if (completed.length === 0) return [];
+  const loaded = await client.mapWithConcurrency(
+    completed,
+    ROSTER_CONCURRENCY,
+    async (prior): Promise<PriorWeek | null> => {
+      try {
+        const [stats, scores] = await Promise.all([
+          client.getWeekStats(season, prior),
+          client.getWeekScores(season, prior),
+        ]);
+        return {
+          week: prior,
+          stats,
+          schedule: buildTeamSchedule(scores, now),
+        };
+      } catch {
+        return null;
+      }
+    },
+  );
+  return loaded.filter((row): row is PriorWeek => row != null);
 }
 
 export async function assembleLineup(
@@ -47,6 +79,13 @@ export async function assembleLineup(
 
   const projectionsAvailable = projections != null && Object.keys(projections).length > 0;
   const schedule = buildTeamSchedule(scores, now);
+  const priorWeeks = projectionsAvailable
+    ? await loadPriorWeeks(client, season, week, now)
+    : [];
+  const lookback = priorWeeks
+    .filter((row) => row.week >= week - USAGE_LOOKBACK_WEEKS)
+    .map((row) => row.stats);
+  const shares = usageShares(catalog, lookback);
   const active = leagues
     .filter((league) => !isBestBall(league))
     .map((league) => ({
@@ -90,7 +129,8 @@ export async function assembleLineup(
         projections: projectionsAvailable ? (projections as SleeperStatMap) : null,
         projectionsAvailable,
         schedule,
-        priorWeeks: [],
+        priorWeeks,
+        usageShares: shares,
       });
     },
   );

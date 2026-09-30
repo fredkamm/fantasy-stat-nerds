@@ -2,27 +2,20 @@ import type { Player } from "../../shared/domain/player";
 import type { TeamGame } from "./schedule";
 import { projectedPoints } from "./projection";
 
-/** Completed weeks averaged by waiver_checker.recent_usage. */
+/** Completed weeks from waiver_checker.USAGE_LOOKBACK. */
 export const USAGE_LOOKBACK_WEEKS = 3;
 
-/**
- * Minimum usage change that means "Usage up".
- * Null until that rule is defined, so the chip never fires.
- */
-export const USAGE_MIN_CHANGE: number | null = null;
+/** Bench share must lead the starter by 5 percentage points. */
+export const USAGE_SHARE_GAP = 0.05;
 
-/**
- * How many completed weeks of points-allowed count, and what rank is "soft".
- * Null until that rule is defined, so the chip never fires.
- */
-export const SOFT_MATCHUP_WEEKS: number | null = null;
-export const SOFT_MATCHUP_RANK_CUTOFF: number | null = null;
+const SKILL_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
 
 export type WeekStatMap = Record<string, Record<string, unknown>>;
 
 export type PriorWeek = {
+  week: number;
   stats: WeekStatMap;
-  schedule: ReadonlyMap<string, TeamGame>;
+  schedule: Map<string, TeamGame>;
 };
 
 export function weekUsage(
@@ -41,22 +34,73 @@ export function weekUsage(
   return 0;
 }
 
-/** Average opportunity over the provided completed weeks. Null when there is no sample. */
-export function recentUsage(
-  playerId: string,
-  position: string | null,
+/**
+ * Average share of team week_usage at the player's position.
+ * Weeks with no stat row, or a zero team total, are left out. No sample means no share.
+ */
+export function usageShares(
+  players: ReadonlyMap<string, Player>,
   weeks: readonly WeekStatMap[],
-): number | null {
-  if (!position || !["QB", "RB", "WR", "TE"].includes(position.toUpperCase()))
-    return null;
-  const samples: number[] = [];
+): Map<string, number> {
+  const samples = new Map<string, number[]>();
   for (const week of weeks) {
-    const row = week[playerId];
-    if (!row) continue;
-    samples.push(weekUsage(position, row));
+    const totals = new Map<string, number>();
+    const rows: Array<{ playerId: string; usage: number; key: string }> = [];
+    for (const [playerId, row] of Object.entries(week)) {
+      const player = players.get(playerId);
+      const position = player?.position?.toUpperCase();
+      const team = player?.team?.toUpperCase();
+      if (!position || !team || !SKILL_POSITIONS.has(position)) continue;
+      const usage = weekUsage(position, row);
+      const key = `${team}:${position}`;
+      totals.set(key, (totals.get(key) ?? 0) + usage);
+      rows.push({ playerId, usage, key });
+    }
+    for (const row of rows) {
+      const total = totals.get(row.key) ?? 0;
+      if (total <= 0) continue;
+      const list = samples.get(row.playerId) ?? [];
+      list.push(row.usage / total);
+      samples.set(row.playerId, list);
+    }
   }
-  if (samples.length === 0) return null;
-  return samples.reduce((sum, value) => sum + value, 0) / samples.length;
+
+  const averages = new Map<string, number>();
+  for (const [playerId, list] of samples) {
+    if (list.length === 0) continue;
+    averages.set(playerId, list.reduce((sum, value) => sum + value, 0) / list.length);
+  }
+  return averages;
+}
+
+export function isUsageUp(
+  benchShare: number | undefined,
+  starterShare: number | undefined,
+): boolean {
+  if (benchShare == null || starterShare == null) return false;
+  return benchShare - starterShare >= USAGE_SHARE_GAP;
+}
+
+/** Opponent is in the top third of defenses with points allowed to this position. */
+export function isSoftMatchup(
+  opponent: string | null,
+  position: string | null,
+  allowed: ReadonlyMap<string, ReadonlyMap<string, number>>,
+): boolean {
+  if (!opponent || !position) return false;
+  const key = position.toUpperCase();
+  const rows: Array<[string, number]> = [];
+  for (const [defense, byPosition] of allowed) {
+    const points = byPosition.get(key);
+    if (points == null) continue;
+    rows.push([defense, points]);
+  }
+  const mine = rows.find(([defense]) => defense === opponent.toUpperCase());
+  if (!mine) return false;
+  rows.sort((a, b) => b[1] - a[1]);
+  const cutoff = rows[Math.ceil(rows.length / 3) - 1]?.[1];
+  if (cutoff == null) return false;
+  return mine[1] >= cutoff;
 }
 
 /**

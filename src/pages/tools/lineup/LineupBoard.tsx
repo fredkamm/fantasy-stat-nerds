@@ -273,9 +273,19 @@ function IdeaBlock({ ideas }: { ideas: LineupIdea[] }) {
                     </span>
                   ) : null}
                 </p>
+                {matchupLine(idea.bench) ? (
+                  <p className="text-sm text-(--text-secondary)">
+                    {matchupLine(idea.bench)}
+                  </p>
+                ) : null}
                 <p className="text-sm text-(--text-secondary)">
                   over {idea.starter.name}
                 </p>
+                {matchupLine(idea.starter) ? (
+                  <p className="text-sm text-(--text-secondary)">
+                    {matchupLine(idea.starter)}
+                  </p>
+                ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {idea.signals.map((signal) => (
                     <span
