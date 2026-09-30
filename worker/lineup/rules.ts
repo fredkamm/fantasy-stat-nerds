@@ -220,6 +220,7 @@ export function checkLeague(input: LeagueCheckInput): LineupLeague {
   const openSlots = slots.filter((slot) => !slot.locked);
 
   const problems: LineupProblem[] = [];
+  const upgraded = new Set<string>();
   for (const slot of openSlots) {
     const options = benchOptions(slot.slot, bench, input, teamsInWeek);
     let reason = slot.reason;
@@ -234,6 +235,7 @@ export function checkLeague(input: LeagueCheckInput): LineupLeague {
       );
       if (swaps.length === 0) continue;
       reason = "upgrade";
+      if (slot.playerId) upgraded.add(slot.playerId);
     }
     problems.push({
       slot: slot.slot,
@@ -256,7 +258,7 @@ export function checkLeague(input: LeagueCheckInput): LineupLeague {
 
   const timing = checkTiming(openSlots, input.schedule);
   const ideas = input.projectionsAvailable
-    ? checkIdeas(openSlots, bench, input, teamsInWeek, allowed)
+    ? checkIdeas(openSlots, bench, input, teamsInWeek, allowed, upgraded)
     : [];
 
   const status =
@@ -381,20 +383,8 @@ function checkIdeas(
   input: LeagueCheckInput,
   teamsInWeek: ReadonlySet<string>,
   allowed: Map<string, Map<string, number>>,
+  upgraded: ReadonlySet<string>,
 ): LineupIdea[] {
-  const upgraded = new Set(
-    slots
-      .filter((slot) => {
-        if (slot.reason || slot.projection == null) return false;
-        return benchOptions(slot.slot, bench, input, teamsInWeek).some(
-          (option) =>
-            option.projection != null &&
-            roundPoints(option.projection - slot.projection!) > UPGRADE_THRESHOLD_POINTS,
-        );
-      })
-      .map((slot) => slot.playerId),
-  );
-
   const pairs: LineupIdea[] = [];
   for (const slot of slots) {
     if (
