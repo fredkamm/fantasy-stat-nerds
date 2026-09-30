@@ -15,9 +15,6 @@ import { Select, type SelectOption } from "../../../components/ui/Select";
 import { formatKickoff } from "../../../lib/format/kickoff";
 import { cn } from "../../../lib/cn";
 
-/** COVID uses the same red badge as Out until the handoff says otherwise. */
-const COVID_BADGE_TONE: BadgeTone = "danger";
-
 const REASON_BADGE: Record<LineupReason, { label: string; tone: BadgeTone }> = {
   empty: { label: "Empty", tone: "neutral" },
   bye: { label: "Bye", tone: "neutral" },
@@ -29,7 +26,7 @@ const REASON_BADGE: Record<LineupReason, { label: string; tone: BadgeTone }> = {
   suspended: { label: "Susp", tone: "danger" },
   inactive: { label: "Inactive", tone: "danger" },
   dnr: { label: "DNR", tone: "danger" },
-  covid: { label: "COVID", tone: COVID_BADGE_TONE },
+  covid: { label: "Inactive", tone: "danger" },
   doubtful: { label: "D", tone: "warning" },
   questionable: { label: "Q", tone: "warning" },
   upgrade: { label: "Upgrade", tone: "accent" },
