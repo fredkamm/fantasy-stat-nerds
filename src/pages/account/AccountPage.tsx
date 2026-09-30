@@ -88,7 +88,10 @@ export function AccountPage() {
         </h2>
         <div className="mt-2 overflow-hidden rounded-xl border border-(--border) bg-(--surface)">
           {me.sleeper ? (
-            <div className="flex items-center gap-3 p-3.5">
+            <Link
+              to="/link-sleeper"
+              className="flex items-center gap-3 p-3.5 hover:bg-(--surface-elevated)"
+            >
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-(--text-primary)">
                   {me.sleeper.username}
@@ -97,17 +100,16 @@ export function AccountPage() {
                   {countLabel(leagues.length, "league")} linked
                 </p>
               </div>
-              <Link to="/link-sleeper" className="text-sm font-bold text-(--accent)">
-                Change
-              </Link>
-            </div>
+              <span className="text-sm font-bold text-(--accent)">Change</span>
+            </Link>
           ) : (
-            <div className="flex items-center justify-between gap-3 p-3.5">
+            <Link
+              to="/link-sleeper"
+              className="flex items-center justify-between gap-3 p-3.5 hover:bg-(--surface-elevated)"
+            >
               <p className="text-(--text-primary)">Not linked</p>
-              <Link to="/link-sleeper" className="text-sm font-bold text-(--accent)">
-                Link
-              </Link>
-            </div>
+              <span className="text-sm font-bold text-(--accent)">Link</span>
+            </Link>
           )}
         </div>
       </section>
@@ -116,47 +118,46 @@ export function AccountPage() {
         <h2 className="text-[11px] font-extrabold tracking-[0.08em] text-(--text-secondary) uppercase">
           Plan
         </h2>
-        <div
-          className={
-            isPastDue
-              ? "mt-2 flex items-center gap-3 rounded-xl border border-(--warning)/35 bg-[rgb(224_177_85/0.10)] p-3.5"
-              : "mt-2 flex items-center gap-3 rounded-xl border border-(--border) bg-(--surface) p-3.5"
-          }
-        >
-          {isPastDue ? (
-            <p className="flex min-w-0 flex-1 items-start gap-2 text-[13px] text-[#f5c26b]">
-              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span>Payment failed. Update your card to keep Pro.</span>
-            </p>
-          ) : isPro ? (
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold text-(--text-primary)">
-                <span className="text-(--pro)">Pro</span>
-                {planName ? ` · ${planName}` : null}
-              </p>
-              <p className="text-[13px] text-(--text-secondary)">{planWhen}</p>
-            </div>
-          ) : (
-            <p className="min-w-0 flex-1 font-semibold text-(--text-primary)">Free</p>
-          )}
-          {isPro || isPastDue ? (
-            <button
-              type="button"
-              className="shrink-0 text-sm font-bold text-(--accent) disabled:opacity-45"
-              disabled={billingPending}
-              onClick={() => void onManage()}
-            >
+        {isPro || isPastDue ? (
+          <button
+            type="button"
+            disabled={billingPending}
+            onClick={() => void onManage()}
+            className={
+              isPastDue
+                ? "mt-2 flex w-full items-center gap-3 rounded-xl border border-(--warning)/35 bg-[rgb(224_177_85/0.10)] p-3.5 text-left hover:brightness-110 disabled:opacity-45"
+                : "mt-2 flex w-full items-center gap-3 rounded-xl border border-(--border) bg-(--surface) p-3.5 text-left hover:bg-(--surface-elevated) disabled:opacity-45"
+            }
+          >
+            {isPastDue ? (
+              <span className="flex min-w-0 flex-1 items-start gap-2 text-[13px] text-[#f5c26b]">
+                <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span>Payment failed. Update your card to keep Pro.</span>
+              </span>
+            ) : (
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-(--text-primary)">
+                  <span className="text-(--pro)">Pro</span>
+                  {planName ? ` · ${planName}` : null}
+                </span>
+                <span className="block text-[13px] text-(--text-secondary)">{planWhen}</span>
+              </span>
+            )}
+            <span className="shrink-0 text-sm font-bold text-(--accent)">
               Manage billing
-            </button>
-          ) : (
+            </span>
+          </button>
+        ) : (
+          <div className="mt-2 flex items-center gap-3 rounded-xl border border-(--border) bg-(--surface) p-3.5">
+            <p className="min-w-0 flex-1 font-semibold text-(--text-primary)">Free</p>
             <Link
               to={me.sleeper ? "/tools/lineup" : "/link-sleeper"}
               className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md bg-(--accent) px-3 text-sm font-bold text-(--accent-contrast)"
             >
               Upgrade to Pro
             </Link>
-          )}
-        </div>
+          </div>
+        )}
         {billingError ? (
           <p className="mt-2 text-sm text-(--danger)">{billingError}</p>
         ) : null}

@@ -51,7 +51,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
         </NavLink>
       </div>
 
-      <nav aria-label="Primary" className="flex flex-col gap-1 px-3">
+      <nav aria-label="Primary" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3">
         <SidebarLink to="/" end active={isHomeNavActive(pathname)} onClick={onNavigate}>
           Home
         </SidebarLink>
@@ -73,42 +73,40 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
             ) : null}
           </>
         ) : null}
-        <SidebarLink to="/tools/lineup" active={onTools} onClick={onNavigate}>
-          Tools
-        </SidebarLink>
-      </nav>
-
-      <nav
-        aria-label="Tools"
-        className="mt-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3"
-      >
-        <NavLink
-          to="/tools/lineup"
-          onClick={onNavigate}
-          className="min-h-touch flex items-center justify-between rounded-md px-3 text-sm"
-        >
-          <span
-            className={
-              lineupActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
-            }
+        <div className="mt-3">
+          <SidebarLink to="/tools/lineup" active={onTools} onClick={onNavigate}>
+            Tools
+          </SidebarLink>
+        </div>
+        <div className="flex flex-col" role="group" aria-label="Tools">
+          <NavLink
+            to="/tools/lineup"
+            onClick={onNavigate}
+            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
           >
-            Lineup
-          </span>
-          <span className="text-[0.65rem] font-semibold tracking-wide text-(--warning)">
-            PRO
-          </span>
-        </NavLink>
-        {SOON_TOOLS.map((tool) => (
-          <button
-            key={tool.id}
-            type="button"
-            disabled
-            className="min-h-touch flex items-center justify-between rounded-md px-3 text-left text-sm text-(--text-secondary)"
-          >
-            {tool.label}
-            <span className="text-[0.65rem] font-semibold tracking-wide">SOON</span>
-          </button>
-        ))}
+            <span
+              className={
+                lineupActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
+              }
+            >
+              Lineup
+            </span>
+            <span className="text-[0.65rem] font-semibold tracking-wide text-(--warning)">
+              PRO
+            </span>
+          </NavLink>
+          {SOON_TOOLS.map((tool) => (
+            <button
+              key={tool.id}
+              type="button"
+              disabled
+              className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-left text-sm text-(--text-secondary)"
+            >
+              {tool.label}
+              <span className="text-[0.65rem] font-semibold tracking-wide">SOON</span>
+            </button>
+          ))}
+        </div>
       </nav>
 
       <div className="mt-auto p-3">

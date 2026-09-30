@@ -371,7 +371,7 @@ describe("account screens", () => {
     expect(screen.getByText("ada@example.com")).toBeInTheDocument();
     expect(await screen.findByText("7 leagues linked")).toBeInTheDocument();
     expect(screen.getByText("Stays signed in for 30 days")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Change/ })).toHaveAttribute(
       "href",
       "/link-sleeper",
     );
