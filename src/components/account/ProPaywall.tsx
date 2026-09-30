@@ -53,7 +53,10 @@ export function ProPaywall() {
       </p>
       <ul className="mt-4 space-y-2">
         {CHECKS.map((line) => (
-          <li key={line} className="flex items-center gap-2 text-sm text-(--text-primary)">
+          <li
+            key={line}
+            className="flex items-center gap-2 text-sm text-(--text-primary)"
+          >
             <Check aria-hidden className="size-4 shrink-0 text-(--accent)" />
             {line}
           </li>

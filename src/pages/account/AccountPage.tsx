@@ -140,7 +140,9 @@ export function AccountPage() {
                   <span className="text-(--pro)">Pro</span>
                   {planName ? ` · ${planName}` : null}
                 </span>
-                <span className="block text-[13px] text-(--text-secondary)">{planWhen}</span>
+                <span className="block text-[13px] text-(--text-secondary)">
+                  {planWhen}
+                </span>
               </span>
             )}
             <span className="shrink-0 text-sm font-bold text-(--accent)">

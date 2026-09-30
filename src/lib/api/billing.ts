@@ -21,7 +21,9 @@ async function postBilling(path: string, body?: unknown): Promise<CheckoutUrl> {
 }
 
 /** Sends the browser to Stripe Checkout. `already_pro` means refresh `/api/me`. */
-export async function startCheckout(plan: ProPlanKey): Promise<"redirect" | "already_pro"> {
+export async function startCheckout(
+  plan: ProPlanKey,
+): Promise<"redirect" | "already_pro"> {
   try {
     const { url } = await postBilling("/api/billing/checkout", { plan });
     window.location.assign(url);

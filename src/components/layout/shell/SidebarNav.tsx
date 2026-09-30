@@ -51,7 +51,10 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
         </NavLink>
       </div>
 
-      <nav aria-label="Primary" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3">
+      <nav
+        aria-label="Primary"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3"
+      >
         <SidebarLink to="/" end active={isHomeNavActive(pathname)} onClick={onNavigate}>
           Home
         </SidebarLink>
@@ -91,7 +94,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
             >
               Lineup
             </span>
-            <span className="text-[0.65rem] font-semibold tracking-wide text-(--warning)">
+            <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
               PRO
             </span>
           </NavLink>

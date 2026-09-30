@@ -20,7 +20,9 @@ function customerId(customer: Stripe.Subscription["customer"]): string {
 }
 
 function planForStatus(status: Stripe.Subscription.Status): "free" | "pro" {
-  return status === "active" || status === "trialing" || status === "past_due" ? "pro" : "free";
+  return status === "active" || status === "trialing" || status === "past_due"
+    ? "pro"
+    : "free";
 }
 
 function planInterval(subscription: Stripe.Subscription): ProPlanKey | null {
@@ -29,7 +31,8 @@ function planInterval(subscription: Stripe.Subscription): ProPlanKey | null {
   const recurring = price.recurring;
   if (!recurring) return null;
   if (recurring.interval === "month" && recurring.interval_count === 1) return "monthly";
-  if (recurring.interval === "month" && recurring.interval_count === 6) return "six_month";
+  if (recurring.interval === "month" && recurring.interval_count === 6)
+    return "six_month";
   if (recurring.interval === "year" && recurring.interval_count === 1) return "yearly";
   return null;
 }
