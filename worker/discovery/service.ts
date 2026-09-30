@@ -62,6 +62,16 @@ function toLeagueCard(
   };
 }
 
+export function compareLeagueOrder(
+  a: { displayOrder: number | null; name: string | null },
+  b: { displayOrder: number | null; name: string | null },
+): number {
+  const orderA = a.displayOrder ?? Number.POSITIVE_INFINITY;
+  const orderB = b.displayOrder ?? Number.POSITIVE_INFINITY;
+  if (orderA !== orderB) return orderA - orderB;
+  return (a.name ?? "").localeCompare(b.name ?? "");
+}
+
 function mergeLeagueCards(
   primary: DiscoveryLeagueCard[],
   adjacent: DiscoveryLeagueCard[],
@@ -73,12 +83,7 @@ function mergeLeagueCards(
   for (const card of primary) {
     byId.set(card.leagueSeasonId, card);
   }
-  return [...byId.values()].sort((a, b) => {
-    const orderA = a.displayOrder ?? Number.POSITIVE_INFINITY;
-    const orderB = b.displayOrder ?? Number.POSITIVE_INFINITY;
-    if (orderA !== orderB) return orderA - orderB;
-    return (a.name ?? "").localeCompare(b.name ?? "");
-  });
+  return [...byId.values()].sort(compareLeagueOrder);
 }
 
 async function assembleDiscovery(
