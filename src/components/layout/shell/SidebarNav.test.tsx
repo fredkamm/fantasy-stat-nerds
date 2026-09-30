@@ -117,7 +117,10 @@ describe("SidebarNav", () => {
       "/sign-in",
     );
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Tools" })).toHaveAttribute("href", "/tools");
+    expect(screen.getByRole("link", { name: "Tools" })).toHaveAttribute(
+      "href",
+      "/tools/lineup",
+    );
     expect(screen.getByText(/save leagues and unlock Pro tools/i)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "My leagues" })).not.toBeInTheDocument();
     expect(

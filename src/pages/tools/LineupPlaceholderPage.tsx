@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
@@ -16,9 +15,6 @@ export function LineupPlaceholderPage() {
           Lineup will flag bad starters across your linked Sleeper leagues. The checker is
           not wired up yet.
         </p>
-        <Link to="/tools" className="mt-4 inline-flex text-sm font-medium">
-          Back to Tools
-        </Link>
       </section>
     </MainContainer>
   );

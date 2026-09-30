@@ -73,7 +73,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
             ) : null}
           </>
         ) : null}
-        <SidebarLink to="/tools" active={onTools} onClick={onNavigate}>
+        <SidebarLink to="/tools/lineup" active={onTools} onClick={onNavigate}>
           Tools
         </SidebarLink>
       </nav>

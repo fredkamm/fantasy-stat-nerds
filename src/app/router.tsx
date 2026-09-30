@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
 import { LeagueShell } from "../components/layout/LeagueShell";
 import { HomePage } from "../pages/home/HomePage";
@@ -14,7 +14,6 @@ import { PlayerProfilePage } from "../pages/league/PlayerProfilePage";
 import { PlayersIndexPage } from "../pages/league/PlayersIndexPage";
 import { DraftPage } from "../pages/league/DraftPage";
 import { TechnicalStatusPage } from "../pages/technical/TechnicalStatusPage";
-import { ToolsPage } from "../pages/tools/ToolsPage";
 import { LineupPlaceholderPage } from "../pages/tools/LineupPlaceholderPage";
 import { SignInPage } from "../pages/account/SignInPage";
 import { CheckEmailPage } from "../pages/account/CheckEmailPage";
@@ -25,7 +24,7 @@ import { MyLeaguesPage } from "../pages/account/MyLeaguesPage";
 import { AccountPage } from "../pages/account/AccountPage";
 import { RequireSignedIn } from "../components/account/RequireSignedIn";
 import { ProGate } from "../components/account/ProGate";
-import { SubscribeSuccessPage } from "../pages/billing/SubscribeSuccessPage";
+import { ConfirmingPaymentPage } from "../pages/billing/ConfirmingPaymentPage";
 import { ManagerSignInGate } from "../components/account/ManagerSignInGate";
 import { SignInGate } from "../components/account/SignInGate";
 
@@ -43,9 +42,9 @@ export function AppRouter() {
             <Route path="link-sleeper" element={<LinkSleeperPage />} />
             <Route path="my-leagues" element={<MyLeaguesPage />} />
             <Route path="account" element={<AccountPage />} />
-            <Route path="billing/success" element={<SubscribeSuccessPage />} />
+            <Route path="billing/success" element={<ConfirmingPaymentPage />} />
           </Route>
-          <Route path="tools" element={<ToolsPage />} />
+          <Route path="tools" element={<Navigate to="/tools/lineup" replace />} />
           <Route element={<ProGate />}>
             <Route path="tools/lineup" element={<LineupPlaceholderPage />} />
           </Route>

@@ -13,6 +13,7 @@ describe("shellPageTitle", () => {
     expect(shellPageTitle("/link-sleeper")).toBe("Link Sleeper");
     expect(shellPageTitle("/my-leagues")).toBe("My leagues");
     expect(shellPageTitle("/account")).toBe("Account");
+    expect(shellPageTitle("/billing/success")).toBe("Pro");
     expect(shellPageTitle("/users/123")).toBe("Leagues");
     expect(shellPageTitle("/technical-status")).toBe("Status");
     expect(shellPageTitle("/technical-status/details")).toBe("Status");
