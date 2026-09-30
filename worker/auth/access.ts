@@ -32,8 +32,7 @@ export async function withSession(
   return withSetCookie(response, session.setCookie, "private, no-store");
 }
 
-/** @public Phase E calls this gate. */
-export async function requirePro(
+async function requirePro(
   request: Request,
   env: Env,
   now = Date.now(),
@@ -53,11 +52,11 @@ export async function requirePro(
 export async function withPro(
   request: Request,
   env: Env,
-  handler: () => Promise<Response>,
+  handler: (session: SessionUser) => Promise<Response>,
   now = Date.now(),
 ): Promise<Response> {
   const session = await requirePro(request, env, now);
   if (session instanceof Response) return session;
-  const response = await handler();
+  const response = await handler(session);
   return withSetCookie(response, session.setCookie, "private, no-store");
 }

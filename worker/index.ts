@@ -15,7 +15,8 @@ import { handleUserPortfolio } from "./routes/portfolio";
 import { routeAccountApi } from "./routes/accountRouter";
 import { routeBillingApi } from "./routes/billingRouter";
 import { withPro, withSession } from "./auth/access";
-import { json, methodNotAllowed } from "./routes/jsonResponse";
+import { handleLineup } from "./routes/lineup";
+import { methodNotAllowed } from "./routes/jsonResponse";
 import { enforceApiRateLimits } from "./http/rateLimit";
 import { safeInternalErrorResponse, withSecurityHeaders } from "./http/securityHeaders";
 
@@ -46,7 +47,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   if (url.pathname === "/api/tools/lineup") {
     const method = methodNotAllowed(request, "GET");
     if (method) return method;
-    return withPro(request, env, () => Promise.resolve(json({ status: "coming_soon" })));
+    return withPro(request, env, (session) => handleLineup(env, session));
   }
 
   if (url.pathname === "/api/health") {

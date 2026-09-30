@@ -29,6 +29,9 @@ Live-checked with username `fredkamm` (`user_id` `439262217636933632`) against c
 | `getLeagueTransactions` | `GET /league/{league_id}/transactions/{round}` | Yes |
 | `getNflState` | `GET /state/nfl` | Yes |
 | `getNflPlayers` | `GET /players/nfl` | Yes (large ~14MB payload — call sparingly) |
+| `getWeekScores` | `GET /scores/nfl/regular/{season}/{week}` | Phase E. Schedule: opponent, kickoff, started. Origin cache 60s |
+| `getWeekProjections` | `GET /projections/nfl/regular/{season}/{week}` | Phase E. Player id to stat line. Origin cache 6h |
+| `getWeekStats` | `GET /stats/nfl/regular/{season}/{week}` | Phase E. Completed-week usage and defense vs position. Origin cache 12h |
 
 ### Intentionally not wrapped in Phase 03
 
