@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDownUp, Check, CircleAlert, ExternalLink } from "lucide-react";
 import type {
+  LineupGame,
   LineupIdea,
   LineupLeague,
   LineupPlayer,
@@ -52,12 +53,15 @@ function flexSentence(slot: string): string {
   return "FLEX";
 }
 
+function opponentLabel(game: LineupGame | null | undefined): string {
+  if (!game) return "";
+  return game.home ? `vs ${game.opponent}` : `@ ${game.opponent}`;
+}
+
 function matchupLine(player: LineupPlayer): string {
-  if (!player.game) return "";
-  const where = player.game.home
-    ? `vs ${player.game.opponent}`
-    : `@ ${player.game.opponent}`;
-  const when = formatKickoff(player.game.kickoff);
+  const where = opponentLabel(player.game);
+  if (!where) return "";
+  const when = formatKickoff(player.game?.kickoff ?? null);
   return when ? `${where} · ${when}` : where;
 }
 
@@ -181,7 +185,6 @@ function ProblemBlock({ problem }: { problem: LineupProblem }) {
 }
 
 function TimingBlock({ row }: { row: LineupTiming }) {
-  const laterId = row.regular.playerId;
   return (
     <div className="space-y-3 px-4 py-4">
       <p className="text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
@@ -195,11 +198,7 @@ function TimingBlock({ row }: { row: LineupTiming }) {
         <ArrowDownUp aria-hidden className="size-4" />
         Swap with
       </p>
-      <TimingPlayer
-        rowSlot={row.regularSlot}
-        player={row.regular}
-        emphasize={row.regular.playerId === laterId}
-      />
+      <TimingPlayer rowSlot={row.regularSlot} player={row.regular} emphasize />
     </div>
   );
 }
@@ -214,11 +213,7 @@ function TimingPlayer({
   emphasize: boolean;
 }) {
   const when = formatKickoff(player.game?.kickoff ?? null);
-  const opp = player.game
-    ? player.game.home
-      ? `vs ${player.game.opponent}`
-      : `@ ${player.game.opponent}`
-    : "";
+  const opp = opponentLabel(player.game);
   return (
     <div className="flex items-start gap-3">
       <SlotChip slot={rowSlot} />
