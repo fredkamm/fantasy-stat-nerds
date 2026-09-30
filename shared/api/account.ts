@@ -1,3 +1,5 @@
+import type { ProPlanKey } from "./billing";
+
 /** Magic-link lifetime. UI copy and the Worker both read this. */
 export const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;
 
@@ -15,6 +17,7 @@ export type BillingSummary = {
   status: "active" | "past_due" | "ended";
   periodEnd: number | null;
   cancelAtPeriodEnd: boolean;
+  interval: ProPlanKey | null;
 };
 
 export type MeResponse = {

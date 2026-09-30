@@ -3,6 +3,7 @@ import {
   type BillingSummary,
   type MeResponse,
 } from "../../shared/api/account";
+import type { ProPlanKey } from "../../shared/api/billing";
 import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { clearSessionCookie, readSessionCookie, sessionCookie } from "./cookies";
 import { createToken, hashToken } from "./tokens";
@@ -41,12 +42,19 @@ type SessionJoin = {
   billing_status: string | null;
   billing_period_end: number | null;
   billing_cancel_at_period_end: number | null;
+  billing_plan_interval: string | null;
 };
+
+function asPlanKey(value: string | null): ProPlanKey | null {
+  if (value === "monthly" || value === "six_month" || value === "yearly") return value;
+  return null;
+}
 
 export function toBillingSummary(
   status: string | null,
   periodEnd: number | null,
   cancelAtPeriodEnd: number | null,
+  planInterval: string | null,
 ): BillingSummary | null {
   if (!status) return null;
   const mapped =
@@ -59,6 +67,7 @@ export function toBillingSummary(
     status: mapped,
     periodEnd,
     cancelAtPeriodEnd: cancelAtPeriodEnd === 1,
+    interval: asPlanKey(planInterval),
   };
 }
 
@@ -104,7 +113,8 @@ export async function resolveSession(
       `SELECT u.id AS user_id, u.email, u.plan, s.expires_at, s.last_seen_at,
               l.sleeper_user_id, l.sleeper_username, l.sleeper_avatar,
               b.status AS billing_status, b.current_period_end AS billing_period_end,
-              b.cancel_at_period_end AS billing_cancel_at_period_end
+              b.cancel_at_period_end AS billing_cancel_at_period_end,
+              b.plan_interval AS billing_plan_interval
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        LEFT JOIN sleeper_links l ON l.user_id = u.id
@@ -147,6 +157,7 @@ export async function resolveSession(
       row.billing_status,
       row.billing_period_end,
       row.billing_cancel_at_period_end,
+      row.billing_plan_interval,
     ),
     expiresAt,
     setCookie,

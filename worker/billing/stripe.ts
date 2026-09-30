@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import type { ProPlanKey } from "../../shared/api/billing";
 
 /** Version shipped with the installed `stripe` package. */
 const STRIPE_API_VERSION = "2026-08-26.dahlia";
@@ -20,6 +21,17 @@ function customerId(customer: Stripe.Subscription["customer"]): string {
 
 function planForStatus(status: Stripe.Subscription.Status): "free" | "pro" {
   return status === "active" || status === "trialing" ? "pro" : "free";
+}
+
+function planInterval(subscription: Stripe.Subscription): ProPlanKey | null {
+  const price = subscription.items.data[0]?.price;
+  if (!price || typeof price === "string") return null;
+  const recurring = price.recurring;
+  if (!recurring) return null;
+  if (recurring.interval === "month" && recurring.interval_count === 1) return "monthly";
+  if (recurring.interval === "month" && recurring.interval_count === 6) return "six_month";
+  if (recurring.interval === "year" && recurring.interval_count === 1) return "yearly";
+  return null;
 }
 
 /**
@@ -60,14 +72,16 @@ export async function syncSubscription(
              status = ?2,
              current_period_end = ?3,
              cancel_at_period_end = ?4,
-             updated_at = ?5
-         WHERE user_id = ?6`,
+             plan_interval = ?5,
+             updated_at = ?6
+         WHERE user_id = ?7`,
       )
       .bind(
         subscription.id,
         subscription.status,
         periodEndMs,
         scheduledCancel ? 1 : 0,
+        planInterval(subscription),
         now,
         row.user_id,
       ),
