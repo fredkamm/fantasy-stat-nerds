@@ -9,7 +9,6 @@ import { MyLeaguesNav } from "./MyLeaguesNav";
 import { SignedOutCard } from "./SignedOutCard";
 
 const SOON_TOOLS = [
-  { id: "injuries", label: "Injuries" },
   { id: "scores", label: "Scores" },
   { id: "gameday", label: "Gameday" },
   { id: "waivers", label: "Waivers" },
@@ -97,6 +96,21 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
             <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
               PRO
             </span>
+          </NavLink>
+          <NavLink
+            to="/tools/injuries"
+            onClick={onNavigate}
+            className="min-h-touch flex items-center rounded-md pr-3 pl-8 text-sm"
+          >
+            {({ isActive }) => (
+              <span
+                className={
+                  isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
+                }
+              >
+                Injuries
+              </span>
+            )}
           </NavLink>
           {SOON_TOOLS.map((tool) => (
             <button

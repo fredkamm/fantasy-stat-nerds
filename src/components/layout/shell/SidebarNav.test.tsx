@@ -147,7 +147,10 @@ describe("SidebarNav", () => {
       "href",
       "/tools/lineup",
     );
-    expect(screen.getByRole("button", { name: /Injuries/i })).toBeDisabled();
+    expect(screen.getByRole("link", { name: /Injuries/i })).toHaveAttribute(
+      "href",
+      "/tools/injuries",
+    );
     expect(screen.getAllByText("SOON").length).toBeGreaterThan(0);
   });
 

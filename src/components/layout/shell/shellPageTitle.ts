@@ -9,6 +9,8 @@ export function shellPageTitle(pathname: string): string | null {
   if (pathname === "/billing/success") return "Pro";
   if (pathname === "/tools/lineup" || pathname.startsWith("/tools/lineup/"))
     return "Lineup";
+  if (pathname === "/tools/injuries" || pathname.startsWith("/tools/injuries/"))
+    return "Injuries";
   if (pathname === "/tools" || pathname.startsWith("/tools/")) return "Tools";
   if (pathname.startsWith("/users/")) return "Leagues";
   if (pathname === "/technical-status" || pathname.startsWith("/technical-status/"))

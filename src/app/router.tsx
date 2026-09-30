@@ -15,6 +15,7 @@ import { PlayersIndexPage } from "../pages/league/PlayersIndexPage";
 import { DraftPage } from "../pages/league/DraftPage";
 import { TechnicalStatusPage } from "../pages/technical/TechnicalStatusPage";
 import { LineupPage } from "../pages/tools/LineupPage";
+import { InjuriesPage } from "../pages/tools/InjuriesPage";
 import { SignInPage } from "../pages/account/SignInPage";
 import { CheckEmailPage } from "../pages/account/CheckEmailPage";
 import { VerifySignInPage } from "../pages/account/VerifySignInPage";
@@ -47,6 +48,7 @@ export function AppRouter() {
           <Route path="tools" element={<Navigate to="/tools/lineup" replace />} />
           <Route element={<ProGate />}>
             <Route path="tools/lineup" element={<LineupPage />} />
+            <Route path="tools/injuries" element={<InjuriesPage />} />
           </Route>
           <Route path="users/:userId" element={<UserProfilePage />} />
           <Route path="leagues/:leagueId" element={<LeagueShell />}>

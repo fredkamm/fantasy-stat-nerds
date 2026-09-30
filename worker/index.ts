@@ -16,6 +16,7 @@ import { routeAccountApi } from "./routes/accountRouter";
 import { routeBillingApi } from "./routes/billingRouter";
 import { withPro, withSession } from "./auth/access";
 import { handleLineup } from "./routes/lineup";
+import { handleInjuries } from "./routes/injuries";
 import { methodNotAllowed } from "./routes/jsonResponse";
 import { enforceApiRateLimits } from "./http/rateLimit";
 import { safeInternalErrorResponse, withSecurityHeaders } from "./http/securityHeaders";
@@ -48,6 +49,12 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     const method = methodNotAllowed(request, "GET");
     if (method) return method;
     return withPro(request, env, handleLineup);
+  }
+
+  if (url.pathname === "/api/tools/injuries") {
+    const method = methodNotAllowed(request, "GET");
+    if (method) return method;
+    return withPro(request, env, handleInjuries);
   }
 
   if (url.pathname === "/api/health") {
