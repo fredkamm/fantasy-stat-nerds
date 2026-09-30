@@ -32,6 +32,7 @@ export async function withSession(
   return withSetCookie(response, session.setCookie, "private, no-store");
 }
 
+/** @public Phase E calls this gate. */
 export async function requirePro(
   request: Request,
   env: Env,

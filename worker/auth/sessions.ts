@@ -50,7 +50,7 @@ function asPlanKey(value: string | null): ProPlanKey | null {
   return null;
 }
 
-export function toBillingSummary(
+function toBillingSummary(
   status: string | null,
   periodEnd: number | null,
   cancelAtPeriodEnd: number | null,
