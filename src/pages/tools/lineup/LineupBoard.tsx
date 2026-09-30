@@ -459,7 +459,7 @@ export function LineupBoard({ data }: { data: LineupResponse }) {
     value: league.leagueId,
     label: league.name,
     group,
-    muted: league.status === "no_roster",
+    muted: league.status === "all_set" || league.status === "no_roster",
     trailing: <StatusMark league={league} />,
   }));
   const hiddenReady = ready.length - ALL_SET_PREVIEW;
