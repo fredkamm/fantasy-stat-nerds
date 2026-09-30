@@ -1,14 +1,15 @@
+import { CircleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { SESSION_TTL_DAYS } from "../../../shared/api/account";
+import { PRO_PLANS } from "../../../shared/api/billing";
 import { PlanBadge } from "../../components/account/PlanBadge";
 import { ManagerAvatar } from "../../components/league/ManagerAvatar";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { Button } from "../../components/ui/Button";
-import { openBillingPortal, startCheckout } from "../../lib/api/billing";
+import { openBillingPortal } from "../../lib/api/billing";
 import { ApiError } from "../../lib/api/parseApiJson";
 import { accountDisplayName } from "../../lib/auth/accountLabel";
-import { rememberReturnTo } from "../../lib/auth/returnTo";
 import { useAuth } from "../../lib/auth/useAuth";
 import { useMyLeagues } from "../../lib/auth/useMyLeagues";
 import { countLabel } from "../../lib/format/count";
@@ -18,7 +19,7 @@ import { formatPageTitle } from "../../lib/seo/site";
 export function AccountPage() {
   useDocumentTitle(formatPageTitle("Account"));
   const navigate = useNavigate();
-  const { me, signOut, clearLocal, refresh } = useAuth();
+  const { me, signOut, clearLocal } = useAuth();
   const { leagues, clear: clearLeagues } = useMyLeagues();
   const [billingError, setBillingError] = useState<string | null>(null);
   const [billingPending, setBillingPending] = useState(false);
@@ -26,25 +27,6 @@ export function AccountPage() {
 
   const name = accountDisplayName(me);
   const billing = me.billing;
-
-  async function onUpgrade() {
-    setBillingPending(true);
-    setBillingError(null);
-    try {
-      const result = await startCheckout();
-      if (result === "already_pro") {
-        await refresh();
-        setBillingPending(false);
-      }
-    } catch (caught) {
-      setBillingError(
-        caught instanceof ApiError
-          ? caught.message
-          : "Billing couldn't be started. Try again.",
-      );
-      setBillingPending(false);
-    }
-  }
 
   async function onManage() {
     setBillingPending(true);
@@ -61,14 +43,13 @@ export function AccountPage() {
     }
   }
 
-  const planLine =
-    billing?.status === "past_due"
-      ? "Payment failed. Update your card to keep Pro."
-      : billing?.status === "active" && billing.cancelAtPeriodEnd
-        ? `Pro · Ends ${formatPlanDate(billing.periodEnd)}`
-        : billing?.status === "active"
-          ? `Pro · Renews ${formatPlanDate(billing.periodEnd)}`
-          : "Free";
+  const isPastDue = billing?.status === "past_due";
+  const isPro = billing?.status === "active";
+  const planName = billing?.interval ? PRO_PLANS[billing.interval].name : null;
+  const planWhen =
+    billing?.status === "active"
+      ? `${billing.cancelAtPeriodEnd ? "Ends" : "Renews"} ${formatPlanDate(billing.periodEnd)}`
+      : null;
 
   async function onSignOut() {
     // Move off the signed-in route before the session clears so home stays put.
@@ -135,42 +116,50 @@ export function AccountPage() {
         <h2 className="text-[11px] font-extrabold tracking-[0.08em] text-(--text-secondary) uppercase">
           Plan
         </h2>
-        <div className="mt-2 overflow-hidden rounded-xl border border-(--border) bg-(--surface)">
-          <div className="flex items-center justify-between gap-3 p-3.5">
-            <p className="font-semibold text-(--text-primary)">{planLine}</p>
-            {billing?.status === "active" || billing?.status === "past_due" ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={billingPending}
-                onClick={() => void onManage()}
-              >
-                Manage billing
-              </Button>
-            ) : me.sleeper ? (
-              <Button
-                type="button"
-                size="sm"
-                disabled={billingPending}
-                onClick={() => void onUpgrade()}
-              >
-                Upgrade to Pro
-              </Button>
-            ) : (
-              <Link
-                to="/link-sleeper"
-                className="text-sm font-bold text-(--accent)"
-                onClick={() => rememberReturnTo("/account")}
-              >
-                Upgrade to Pro
-              </Link>
-            )}
-          </div>
-          {billingError ? (
-            <p className="px-3.5 pb-3.5 text-sm text-(--danger)">{billingError}</p>
-          ) : null}
+        <div
+          className={
+            isPastDue
+              ? "mt-2 flex items-center gap-3 rounded-xl border border-(--warning)/35 bg-[rgb(224_177_85/0.10)] p-3.5"
+              : "mt-2 flex items-center gap-3 rounded-xl border border-(--border) bg-(--surface) p-3.5"
+          }
+        >
+          {isPastDue ? (
+            <p className="flex min-w-0 flex-1 items-start gap-2 text-[13px] text-[#f5c26b]">
+              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <span>Payment failed. Update your card to keep Pro.</span>
+            </p>
+          ) : isPro ? (
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-(--text-primary)">
+                <span className="text-(--pro)">Pro</span>
+                {planName ? ` · ${planName}` : null}
+              </p>
+              <p className="text-[13px] text-(--text-secondary)">{planWhen}</p>
+            </div>
+          ) : (
+            <p className="min-w-0 flex-1 font-semibold text-(--text-primary)">Free</p>
+          )}
+          {isPro || isPastDue ? (
+            <button
+              type="button"
+              className="shrink-0 text-sm font-bold text-(--accent) disabled:opacity-45"
+              disabled={billingPending}
+              onClick={() => void onManage()}
+            >
+              Manage billing
+            </button>
+          ) : (
+            <Link
+              to={me.sleeper ? "/tools/lineup" : "/link-sleeper"}
+              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md bg-(--accent) px-3 text-sm font-bold text-(--accent-contrast)"
+            >
+              Upgrade to Pro
+            </Link>
+          )}
         </div>
+        {billingError ? (
+          <p className="mt-2 text-sm text-(--danger)">{billingError}</p>
+        ) : null}
       </section>
 
       <section className="mt-5">
