@@ -1,3 +1,4 @@
+import type { ProPlanKey } from "../../../shared/api/billing";
 import { ApiError, parseApiJson } from "./parseApiJson";
 
 type CheckoutUrl = { url: string };
@@ -10,15 +11,19 @@ function isUrl(value: unknown): value is CheckoutUrl {
   );
 }
 
-async function postBilling(path: string): Promise<CheckoutUrl> {
-  const response = await fetch(path, { method: "POST" });
+async function postBilling(path: string, body?: unknown): Promise<CheckoutUrl> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   return parseApiJson(response, isUrl);
 }
 
 /** Sends the browser to Stripe Checkout. `already_pro` means refresh `/api/me`. */
-export async function startCheckout(): Promise<"redirect" | "already_pro"> {
+export async function startCheckout(plan: ProPlanKey): Promise<"redirect" | "already_pro"> {
   try {
-    const { url } = await postBilling("/api/billing/checkout");
+    const { url } = await postBilling("/api/billing/checkout", { plan });
     window.location.assign(url);
     return "redirect";
   } catch (error) {
