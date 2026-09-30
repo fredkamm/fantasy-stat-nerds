@@ -1,3 +1,5 @@
+import { FLEX_ELIGIBLE, SKIP_SLOTS } from "./slots";
+
 /** Build public Sleeper CDN avatar URLs from avatar hash when present. */
 export function sleeperAvatarUrl(
   avatar: string | null | undefined,
@@ -75,7 +77,6 @@ export function mapSuperflex(
 }
 
 const DEPTH_CHART_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF", "DL", "LB", "DB", "IDP"];
-const SKIP_SLOTS = new Set(["BN", "IR", "TAXI"]);
 
 /**
  * Depth-chart columns from Sleeper roster_positions.
@@ -90,22 +91,9 @@ export function depthChartColumns(
   for (const raw of rosterPositions) {
     const slot = raw.toUpperCase();
     if (SKIP_SLOTS.has(slot)) continue;
-    if (slot === "SUPER_FLEX") {
-      present.add("QB");
-      present.add("RB");
-      present.add("WR");
-      present.add("TE");
-      continue;
-    }
-    if (slot === "FLEX") {
-      present.add("RB");
-      present.add("WR");
-      present.add("TE");
-      continue;
-    }
-    if (slot === "REC_FLEX") {
-      present.add("WR");
-      present.add("TE");
+    const flex = FLEX_ELIGIBLE[slot];
+    if (flex) {
+      for (const position of flex) present.add(position);
       continue;
     }
     if (slot === "DEF" || slot === "DST") {
