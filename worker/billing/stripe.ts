@@ -20,7 +20,7 @@ function customerId(customer: Stripe.Subscription["customer"]): string {
 }
 
 function planForStatus(status: Stripe.Subscription.Status): "free" | "pro" {
-  return status === "active" || status === "trialing" ? "pro" : "free";
+  return status === "active" || status === "trialing" || status === "past_due" ? "pro" : "free";
 }
 
 function planInterval(subscription: Stripe.Subscription): ProPlanKey | null {
