@@ -10,7 +10,7 @@ export function LineupPlaceholderPage() {
       <section className="rounded-lg border border-(--border) bg-(--surface) p-5">
         <p className="text-xs font-semibold tracking-wide text-(--warning)">PRO</p>
         <h1 className="font-display mt-2 text-2xl font-semibold tracking-tight">
-          Pro tool — Phase E
+          Lineup
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-(--text-secondary)">
           Lineup will flag bad starters across your linked Sleeper leagues. The checker is

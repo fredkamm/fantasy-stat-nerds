@@ -1,4 +1,8 @@
-import { SESSION_TTL_MS, type MeResponse } from "../../shared/api/account";
+import {
+  SESSION_TTL_MS,
+  type BillingSummary,
+  type MeResponse,
+} from "../../shared/api/account";
 import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { clearSessionCookie, readSessionCookie, sessionCookie } from "./cookies";
 import { createToken, hashToken } from "./tokens";
@@ -20,6 +24,7 @@ type SleeperLinkRow = {
 type ResolvedSession = {
   user: AccountUser;
   sleeper: SleeperLinkRow | null;
+  billing: BillingSummary | null;
   expiresAt: number;
   setCookie: string | null;
 };
@@ -33,7 +38,29 @@ type SessionJoin = {
   sleeper_user_id: string | null;
   sleeper_username: string | null;
   sleeper_avatar: string | null;
+  billing_status: string | null;
+  billing_period_end: number | null;
+  billing_cancel_at_period_end: number | null;
 };
+
+export function toBillingSummary(
+  status: string | null,
+  periodEnd: number | null,
+  cancelAtPeriodEnd: number | null,
+): BillingSummary | null {
+  if (!status) return null;
+  const mapped =
+    status === "active" || status === "trialing"
+      ? "active"
+      : status === "past_due" || status === "unpaid"
+        ? "past_due"
+        : "ended";
+  return {
+    status: mapped,
+    periodEnd,
+    cancelAtPeriodEnd: cancelAtPeriodEnd === 1,
+  };
+}
 
 export async function createSession(
   db: D1Database,
@@ -75,10 +102,13 @@ export async function resolveSession(
   const row = await db
     .prepare(
       `SELECT u.id AS user_id, u.email, u.plan, s.expires_at, s.last_seen_at,
-              l.sleeper_user_id, l.sleeper_username, l.sleeper_avatar
+              l.sleeper_user_id, l.sleeper_username, l.sleeper_avatar,
+              b.status AS billing_status, b.current_period_end AS billing_period_end,
+              b.cancel_at_period_end AS billing_cancel_at_period_end
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        LEFT JOIN sleeper_links l ON l.user_id = u.id
+       LEFT JOIN billing b ON b.user_id = u.id
        WHERE s.id_hash = ?1`,
     )
     .bind(idHash)
@@ -113,6 +143,11 @@ export async function resolveSession(
             avatar: row.sleeper_avatar,
           }
         : null,
+    billing: toBillingSummary(
+      row.billing_status,
+      row.billing_period_end,
+      row.billing_cancel_at_period_end,
+    ),
     expiresAt,
     setCookie,
   };
@@ -128,6 +163,7 @@ export function toMeResponse(session: ResolvedSession): MeResponse {
           avatarUrl: sleeperAvatarUrl(session.sleeper.avatar, "thumb"),
         }
       : null,
+    billing: session.billing,
     session: { expiresAt: session.expiresAt },
   };
 }

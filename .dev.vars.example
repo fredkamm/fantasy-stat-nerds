@@ -4,3 +4,7 @@
 # Development prints the magic link to the Worker console instead of sending email.
 ENVIRONMENT=development
 # RESEND_API_KEY=
+# STRIPE_SECRET_KEY=
+# STRIPE_WEBHOOK_SECRET=
+# STRIPE_PRICE_ID=
+

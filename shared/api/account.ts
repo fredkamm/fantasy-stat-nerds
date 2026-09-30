@@ -11,9 +11,16 @@ export const RATE_LIMIT_MESSAGE = "Too many link requests. Try again in about an
 
 type AccountPlan = "free" | "pro";
 
+export type BillingSummary = {
+  status: "active" | "past_due" | "ended";
+  periodEnd: number | null;
+  cancelAtPeriodEnd: boolean;
+};
+
 export type MeResponse = {
   user: { id: string; email: string; plan: AccountPlan };
   sleeper: { userId: string; username: string; avatarUrl: string | null } | null;
+  billing: BillingSummary | null;
   session: { expiresAt: number };
 };
 

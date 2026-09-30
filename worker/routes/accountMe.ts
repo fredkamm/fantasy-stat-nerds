@@ -49,6 +49,7 @@ export async function handleSleeperLink(
         username: canonical,
         avatarUrl: sleeperAvatarUrl(sleeper.avatar, "thumb"),
       },
+      billing: session.billing,
       session: { expiresAt: session.expiresAt },
     };
     return me;

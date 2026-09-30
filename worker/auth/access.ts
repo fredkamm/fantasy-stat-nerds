@@ -31,3 +31,32 @@ export async function withSession(
   const response = await handler();
   return withSetCookie(response, session.setCookie, "private, no-store");
 }
+
+export async function requirePro(
+  request: Request,
+  env: Env,
+  now = Date.now(),
+): Promise<SessionUser | Response> {
+  const session = await requireSession(request, env, now);
+  if (session instanceof Response) return session;
+  if (session.user.plan !== "pro") {
+    return withSetCookie(
+      json({ error: "pro_required", message: "Pro is required for this tool." }, 403),
+      session.setCookie,
+      "private, no-store",
+    );
+  }
+  return session;
+}
+
+export async function withPro(
+  request: Request,
+  env: Env,
+  handler: () => Promise<Response>,
+  now = Date.now(),
+): Promise<Response> {
+  const session = await requirePro(request, env, now);
+  if (session instanceof Response) return session;
+  const response = await handler();
+  return withSetCookie(response, session.setCookie, "private, no-store");
+}

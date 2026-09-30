@@ -42,6 +42,7 @@ function me(linked: boolean): MeResponse {
   return {
     user: { id: "user-1", email: "ada@example.com", plan: "free" },
     sleeper: linked ? { userId: "99", username: "ada", avatarUrl: null } : null,
+    billing: null,
     session: { expiresAt: 1 },
   };
 }

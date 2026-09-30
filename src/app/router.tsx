@@ -24,6 +24,8 @@ import { LinkSleeperPage } from "../pages/account/LinkSleeperPage";
 import { MyLeaguesPage } from "../pages/account/MyLeaguesPage";
 import { AccountPage } from "../pages/account/AccountPage";
 import { RequireSignedIn } from "../components/account/RequireSignedIn";
+import { ProGate } from "../components/account/ProGate";
+import { SubscribeSuccessPage } from "../pages/billing/SubscribeSuccessPage";
 import { ManagerSignInGate } from "../components/account/ManagerSignInGate";
 import { SignInGate } from "../components/account/SignInGate";
 
@@ -41,9 +43,12 @@ export function AppRouter() {
             <Route path="link-sleeper" element={<LinkSleeperPage />} />
             <Route path="my-leagues" element={<MyLeaguesPage />} />
             <Route path="account" element={<AccountPage />} />
+            <Route path="billing/success" element={<SubscribeSuccessPage />} />
           </Route>
           <Route path="tools" element={<ToolsPage />} />
-          <Route path="tools/lineup" element={<LineupPlaceholderPage />} />
+          <Route element={<ProGate />}>
+            <Route path="tools/lineup" element={<LineupPlaceholderPage />} />
+          </Route>
           <Route path="users/:userId" element={<UserProfilePage />} />
           <Route path="leagues/:leagueId" element={<LeagueShell />}>
             <Route index element={<LeagueOverviewPage />} />

@@ -13,8 +13,9 @@ import { handlePlayoffImplications } from "./routes/playoffImplications";
 import { handleDraftsHub } from "./routes/draft";
 import { handleUserPortfolio } from "./routes/portfolio";
 import { routeAccountApi } from "./routes/accountRouter";
-import { withSession } from "./auth/access";
-import { methodNotAllowed } from "./routes/jsonResponse";
+import { routeBillingApi } from "./routes/billingRouter";
+import { withPro, withSession } from "./auth/access";
+import { json, methodNotAllowed } from "./routes/jsonResponse";
 import { enforceApiRateLimits } from "./http/rateLimit";
 import { safeInternalErrorResponse, withSecurityHeaders } from "./http/securityHeaders";
 
@@ -38,6 +39,15 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 
   const account = await routeAccountApi(request, env, url);
   if (account) return account;
+
+  const billing = await routeBillingApi(request, env, url);
+  if (billing) return billing;
+
+  if (url.pathname === "/api/tools/lineup") {
+    const method = methodNotAllowed(request, "GET");
+    if (method) return method;
+    return withPro(request, env, () => Promise.resolve(json({ status: "coming_soon" })));
+  }
 
   if (url.pathname === "/api/health") {
     const method = methodNotAllowed(request, "GET", "HEAD");

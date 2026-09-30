@@ -23,6 +23,21 @@ export function readAuthEnv(env: Env): AuthRuntimeEnv {
   };
 }
 
+export type BillingRuntimeEnv = {
+  secretKey: string;
+  webhookSecret: string;
+  priceId: string;
+};
+
+/** Null when any Stripe secret is missing. Callers answer 503. */
+export function readBillingEnv(env: Env): BillingRuntimeEnv | null {
+  const secretKey = env.STRIPE_SECRET_KEY?.trim() ?? "";
+  const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim() ?? "";
+  const priceId = env.STRIPE_PRICE_ID?.trim() ?? "";
+  if (!secretKey || !webhookSecret || !priceId) return null;
+  return { secretKey, webhookSecret, priceId };
+}
+
 export function readWorkerEnv(env: Env): WorkerRuntimeEnv {
   const appName = env.APP_NAME?.trim();
 

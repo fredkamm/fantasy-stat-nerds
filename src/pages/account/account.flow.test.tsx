@@ -30,6 +30,7 @@ function me(linked: boolean): MeResponse {
     sleeper: linked
       ? { userId: "99", username: "ada", avatarUrl: "https://example.test/a.png" }
       : null,
+    billing: null,
     session: { expiresAt: 1 },
   };
 }

@@ -23,8 +23,11 @@ Never put secrets in `VITE_*`.
 | Secret | Purpose |
 |---|---|
 | `RESEND_API_KEY` | Resend API key for sign-in email outside development |
+| `STRIPE_SECRET_KEY` | Stripe secret key for Checkout and the Customer Portal |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `STRIPE_PRICE_ID` | Monthly Pro price id |
 
-Never put `RESEND_API_KEY` in `wrangler.jsonc`, source, or `.dev.vars.example`.
+Never put these secrets in `wrangler.jsonc`, source, or `.dev.vars.example`.
 
 Local Worker-only files: copy `.dev.vars.example` → `.dev.vars` (gitignored) and set `ENVIRONMENT=development`. Production: `npx wrangler secret put RESEND_API_KEY`.
 
