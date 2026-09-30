@@ -14,6 +14,10 @@ export type SelectOption = {
   label: string;
   /** Consecutive options with a different group render a labeled divider. */
   group?: string;
+  /** Replaces the selected check on the right. */
+  trailing?: ReactNode;
+  /** Muted row, used for leagues that could not be checked. */
+  muted?: boolean;
 };
 
 type SelectProps = {
@@ -30,6 +34,12 @@ type SelectProps = {
   children?: ReactNode;
   triggerClassName?: string;
   menuAlign?: "start" | "end";
+  /** Shown in the closed trigger, before the chevron. */
+  triggerTrailing?: ReactNode;
+  /** Extra row under the options, such as "Show N more". */
+  footer?: ReactNode;
+  /** Inline keeps the menu in the page flow. Overlay floats over what follows. */
+  menuPlacement?: "overlay" | "inline";
 };
 
 export function Select({
@@ -44,6 +54,9 @@ export function Select({
   children,
   triggerClassName,
   menuAlign = "start",
+  triggerTrailing,
+  footer,
+  menuPlacement = "overlay",
 }: SelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
@@ -209,13 +222,16 @@ export function Select({
         {children ?? (
           <>
             <span className="min-w-0 truncate">{selected?.label ?? "Select"}</span>
-            <ChevronDown
-              aria-hidden
-              className={cn(
-                "size-4 shrink-0 text-(--text-secondary) transition-transform",
-                open && "rotate-180 text-(--accent)",
-              )}
-            />
+            <span className="ml-auto flex shrink-0 items-center gap-2">
+              {triggerTrailing}
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  "size-4 shrink-0 text-(--text-secondary) transition-transform",
+                  open && "rotate-180 text-(--accent)",
+                )}
+              />
+            </span>
           </>
         )}
       </button>
@@ -227,9 +243,13 @@ export function Select({
           tabIndex={-1}
           aria-labelledby={`${selectId}-label`}
           className={cn(
-            "absolute top-full z-30 mt-2 max-h-72 min-w-56 overflow-y-auto rounded-lg border border-(--border)",
+            "z-30 max-h-72 min-w-56 overflow-y-auto rounded-lg border border-(--border)",
             "shadow-soft bg-(--surface) p-1",
-            menuAlign === "end" ? "right-0 w-[min(18rem,85vw)]" : "w-full",
+            menuPlacement === "inline"
+              ? "relative mt-2 w-full"
+              : "absolute top-full mt-2",
+            menuPlacement === "overlay" &&
+              (menuAlign === "end" ? "right-0 w-[min(18rem,85vw)]" : "w-full"),
           )}
           onKeyDown={onListKeyDown}
         >
@@ -238,6 +258,7 @@ export function Select({
             const isActive = index === activeIndex;
             const prevGroup = options[index - 1]?.group;
             const showGroup = Boolean(option.group) && option.group !== prevGroup;
+            const hasTrailing = option.trailing != null;
             return (
               <li key={option.value} role="presentation">
                 {showGroup ? (
@@ -256,20 +277,32 @@ export function Select({
                   aria-selected={isSelected}
                   className={cn(
                     "min-h-touch flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 text-sm",
-                    isSelected
-                      ? "bg-(--accent-soft) font-medium text-(--accent)"
-                      : "text-(--text-primary)",
+                    isSelected && hasTrailing && "bg-(--surface-elevated) font-medium",
+                    isSelected &&
+                      !hasTrailing &&
+                      "bg-(--accent-soft) font-medium text-(--accent)",
+                    !isSelected && "text-(--text-primary)",
+                    option.muted && "text-(--text-secondary)",
                     isActive && !isSelected && "bg-(--surface-elevated)",
                   )}
                   onMouseEnter={() => setHighlight(index)}
                   onClick={() => choose(option.value)}
                 >
                   <span className="min-w-0 truncate">{option.label}</span>
-                  {isSelected ? <Check aria-hidden className="size-4 shrink-0" /> : null}
+                  {hasTrailing ? (
+                    option.trailing
+                  ) : isSelected ? (
+                    <Check aria-hidden className="size-4 shrink-0" />
+                  ) : null}
                 </div>
               </li>
             );
           })}
+          {footer ? (
+            <li className="border-t border-(--border) px-3 py-2" role="presentation">
+              {footer}
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </div>
