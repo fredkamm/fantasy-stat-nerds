@@ -20,7 +20,7 @@ Browser MVP on Cloudflare Workers + SPA. League history is still fetched from Sl
 - Cross-league portfolio
 - Playoff race when the format is supported
 - Production cache, Workers Caching, API rate limits
-- Phase D adds Stripe Checkout, the Customer Portal and a verified webhook that sets `users.plan`. Tools need Pro.
+- Phase D adds Stripe Checkout, the Customer Portal and a verified webhook that sets `users.plan`. Lineup needs Pro (monthly, 6-month or yearly).
 
 ## Current known limitations
 
