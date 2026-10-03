@@ -17,4 +17,3 @@ export {
   inferFranchisesFromRosterContinuity,
   managerTenuresOnFranchise,
 } from "./franchise";
-export { buildUserPortfolio } from "./portfolio";

@@ -2,7 +2,7 @@
  * Central Sleeper origin-cache TTLs. Cache expires; Sleeper stays source of truth.
  * Never treat these entries as a historical store.
  */
-export const SLEEPER_CACHE_TTL_SECONDS = {
+const SLEEPER_CACHE_TTL_SECONDS = {
   live: 60,
   historical: 86_400,
   nflState: 60,

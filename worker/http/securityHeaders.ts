@@ -10,10 +10,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 const API_CSP =
   "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
-export function applySecurityHeaders(
-  headers: Headers,
-  options?: { api?: boolean },
-): void {
+function applySecurityHeaders(headers: Headers, options?: { api?: boolean }): void {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     if (!headers.has(name)) headers.set(name, value);
   }

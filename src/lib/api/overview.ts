@@ -72,16 +72,6 @@ async function fetchLeagueOverviewNetwork(
   }
 }
 
-export function clearLeagueOverviewCache(leagueId?: string): void {
-  if (leagueId) {
-    overviewInflight.delete(leagueId);
-    overviewCompleted.delete(leagueId);
-    return;
-  }
-  overviewInflight.clear();
-  overviewCompleted.clear();
-}
-
 export async function fetchLeagueOverview(
   leagueId: string,
   options?: { force?: boolean },

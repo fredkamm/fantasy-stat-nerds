@@ -34,14 +34,3 @@ export function managerSubtitle(input: ManagerIdentityInput): string | null {
   const parts = [handle, team].filter((part): part is string => Boolean(part));
   return parts.length > 0 ? parts.join(" · ") : null;
 }
-
-/** Team name for a season row. Sleeper league users often omit username and team_name. */
-export function seasonTeamLabel(input: {
-  teamName?: string | null;
-  username?: string | null;
-  displayName?: string | null;
-}): string | null {
-  return (
-    normalize(input.teamName) ?? normalize(input.username) ?? normalize(input.displayName)
-  );
-}
