@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { ChartColumn, Link2, TrendingUp, X, type LucideIcon } from "lucide-react";
+import {
+  ChartColumn,
+  ChevronDown,
+  Link2,
+  TrendingUp,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import type {
   WaiverAdd,
+  WaiverAvailability,
   WaiverIcon,
   WaiverMate,
+  WaiverStyle,
   WaiversResponse,
 } from "../../../../shared/api/waivers";
+import { sleeperAvatarUrl } from "../../../../shared/sleeper/display";
+import { ManagerAvatar } from "../../../components/league/ManagerAvatar";
 import { OpenInSleeper } from "../../../components/tools/ToolLeagueCard";
 import { ToolEmpty } from "../../../components/tools/ToolStatus";
 import { Select } from "../../../components/ui/Select";
@@ -63,58 +74,226 @@ function IconTile({
   );
 }
 
-function NeedsModal({ mates, onClose }: { mates: WaiverMate[]; onClose: () => void }) {
+const STYLE_PILL: Record<WaiverStyle, string> = {
+  Aggressive: "bg-[rgb(240_163_94/0.13)] text-[#f0a35e]",
+  Active: "bg-[rgb(69_199_184/0.13)] text-[#45c7b8]",
+  Steady: "bg-[rgb(147_161_179/0.13)] text-(--text-secondary)",
+  Conservative: "bg-[rgb(111_168_255/0.13)] text-[#6fa8ff]",
+  Quiet: "bg-[rgb(109_123_141/0.13)] text-[#6d7b8d]",
+};
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs text-(--text-secondary)">{label}</p>
+      <p className="text-xl font-semibold text-(--text-primary) tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function AvailabilityList({ rows }: { rows: WaiverAvailability[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? rows : rows.slice(0, 2);
+  const hidden = rows.length - visible.length;
+  return (
+    <div className="border-t border-(--border) px-4 py-3">
+      <p className="text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
+        Out or on bye
+      </p>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-sm text-(--text-secondary)">Everyone is playing</p>
+      ) : (
+        <ul className="mt-2">
+          {visible.map((row) => (
+            <li
+              key={`${row.name}-${row.tag}-${row.team ?? ""}`}
+              className="flex items-center gap-3 py-2"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-(--text-primary)">{row.name}</p>
+                <p className="text-sm text-(--text-secondary)">
+                  {row.team ? `${row.pos} · ${row.team}` : row.pos}
+                </p>
+              </div>
+              <span
+                className={
+                  row.tag === "Bye"
+                    ? "shrink-0 rounded-full bg-(--surface-elevated) px-2 py-0.5 text-xs text-(--text-secondary)"
+                    : "shrink-0 rounded-full bg-(--danger-soft) px-2 py-0.5 text-xs font-semibold text-(--danger)"
+                }
+              >
+                {row.tag}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {hidden > 0 ? (
+        <button
+          type="button"
+          className="mt-1 text-sm font-semibold text-(--accent)"
+          onClick={() => setExpanded(true)}
+        >
+          Show {hidden} more
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function MateDetails({ mate }: { mate: WaiverMate }) {
+  if (mate.faabLeft == null) return <AvailabilityList rows={mate.outOrBye} />;
+  return (
+    <>
+      {mate.avgBid == null ? (
+        <p className="px-4 pb-3 text-sm text-(--text-secondary)">No bids yet</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 pb-3">
+            <Stat label="Avg bid" value={`$${mate.avgBid}`} />
+            <Stat label="Bids won" value={String(mate.bidsWon ?? 0)} />
+            <Stat label="Max bid" value={`$${mate.maxBid ?? 0}`} />
+            <Stat label="% bids won" value={mate.winPct == null ? "—" : `${mate.winPct}%`} />
+          </div>
+          <div className="border-t border-(--border) px-4 py-3">
+            <p className="text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
+              Spends most FAAB on
+            </p>
+            <ul className="mt-3 space-y-2.5">
+              {(mate.spentByPos ?? []).map((row) => (
+                <li key={row.pos} className="flex items-center gap-3">
+                  <span className="w-6 text-xs font-semibold text-(--text-primary)">
+                    {row.pos}
+                  </span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-(--border)">
+                    <span
+                      className="block h-full rounded-full bg-(--accent)"
+                      style={{ width: `${Math.min(100, Math.max(0, row.pct))}%` }}
+                    />
+                  </span>
+                  <span className="w-10 text-right text-xs text-(--text-secondary) tabular-nums">
+                    {row.pct}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+      <AvailabilityList rows={mate.outOrBye} />
+    </>
+  );
+}
+
+function NeedsModal({
+  leagueName,
+  mates,
+  onClose,
+}: {
+  leagueName: string;
+  mates: WaiverMate[];
+  onClose: () => void;
+}) {
   const panelRef = useRef<HTMLElement>(null);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   useFocusTrap(true, panelRef, onClose);
 
   return (
-    <section
-      ref={panelRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="leaguemate-needs-title"
-      className="fixed inset-0 z-40 flex h-dvh w-full flex-col overflow-hidden bg-(--surface) pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] outline-none"
-    >
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-4 pb-2">
-        <h2
-          id="leaguemate-needs-title"
-          className="text-sm font-semibold text-(--text-primary)"
-        >
-          Leaguemates' needs
-        </h2>
-        <button
-          type="button"
-          aria-label="Close"
-          className="inline-flex size-7 items-center justify-center rounded-md text-(--text-secondary)"
-          onClick={onClose}
-        >
-          <X aria-hidden className="size-4" />
-        </button>
-      </div>
-      <ul className="min-h-0 flex-1 divide-y divide-(--border) overflow-y-auto">
-        {mates.map((mate) => (
-          <li
-            key={`${mate.name}-${mate.need}`}
-            className="flex items-center justify-between gap-3 px-4 py-3"
+    <div className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pt-6 pb-3 top-[calc(3.25rem+env(safe-area-inset-top))] sm:inset-0 sm:items-center sm:p-6">
+      <button
+        type="button"
+        aria-label="Close leaguemates' needs"
+        className="absolute inset-0 bg-black/60"
+        onClick={onClose}
+      />
+      <section
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="leaguemate-needs-title"
+        className="shadow-soft relative z-10 flex h-full min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-xl border border-(--border) bg-(--surface) sm:h-auto sm:max-h-[min(40rem,85dvh)]"
+      >
+        <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-4 pb-3">
+          <div className="min-w-0">
+            <h2
+              id="leaguemate-needs-title"
+              className="text-base font-semibold text-(--text-primary)"
+            >
+              Leaguemates' needs
+            </h2>
+            <p className="text-sm text-(--text-secondary)">
+              {leagueName} · Bid history, last 3 seasons
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-(--border) text-(--text-secondary)"
+            onClick={onClose}
           >
-            <div className="min-w-0">
-              <p className="truncate font-semibold text-(--text-primary)">{mate.name}</p>
-              <p className="text-sm text-(--text-secondary)">Needs {mate.need}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-3">
-              {mate.faabLeft != null ? (
-                <span className="font-semibold text-(--text-primary) tabular-nums">
-                  ${mate.faabLeft}
-                </span>
-              ) : null}
-              {mate.style ? (
-                <span className="text-sm text-(--text-secondary)">{mate.style}</span>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
+            <X aria-hidden className="size-4" />
+          </button>
+        </div>
+        <ul className="min-h-0 flex-1 divide-y divide-(--border) overflow-y-auto border-t border-(--border)">
+          {mates.map((mate, index) => {
+            const open = openIndex === index;
+            return (
+              <li key={`${mate.name}-${index}`}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left"
+                  onClick={() => setOpenIndex(open ? null : index)}
+                >
+                  <ManagerAvatar
+                    url={sleeperAvatarUrl(mate.avatar)}
+                    displayName={mate.name}
+                    username={null}
+                    size="xs"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-(--text-primary)">
+                      {mate.name}
+                      {mate.self ? (
+                        <span className="ml-1.5 font-normal text-(--text-secondary)">
+                          You
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="block truncate text-sm text-(--text-secondary)">
+                      Needs{" "}
+                      <span className="font-semibold text-(--text-primary)">
+                        {mate.needs.join(", ")}
+                      </span>
+                    </span>
+                    {mate.faabLeft != null ? (
+                      <span className="block text-sm text-(--text-secondary)">
+                        <span className="font-semibold text-(--text-primary) tabular-nums">
+                          ${mate.faabLeft}
+                        </span>
+                        {" left"}
+                      </span>
+                    ) : null}
+                  </span>
+                  {mate.style ? (
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STYLE_PILL[mate.style]}`}
+                    >
+                      {mate.style}
+                    </span>
+                  ) : null}
+                  <ChevronDown
+                    aria-hidden
+                    className={`size-4 shrink-0 text-(--text-secondary) ${open ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {open ? <MateDetails mate={mate} /> : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
   );
 }
 
@@ -274,7 +453,11 @@ export function WaiversBoard({
       </div>
 
       {needsOpen ? (
-        <NeedsModal mates={selected.leaguemates} onClose={() => setNeedsFor(null)} />
+        <NeedsModal
+          leagueName={selected.name}
+          mates={selected.leaguemates}
+          onClose={() => setNeedsFor(null)}
+        />
       ) : null}
 
       <section className="overflow-hidden rounded-lg border border-(--border) bg-(--surface)">

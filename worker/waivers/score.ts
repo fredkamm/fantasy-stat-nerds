@@ -1,11 +1,19 @@
 import type {
   WaiverAdd,
+  WaiverAvailability,
   WaiverIcon,
   WaiverLeague,
+  WaiverMate,
+  WaiverSpend,
   WaiverStyle,
 } from "../../shared/api/waivers";
 import type { Player } from "../../shared/domain/player";
-import { FLEX_ELIGIBLE, SKIP_SLOTS, playerName } from "../../shared/sleeper/slots";
+import {
+  FLEX_ELIGIBLE,
+  SKIP_SLOTS,
+  injuryToken,
+  playerName,
+} from "../../shared/sleeper/slots";
 import { projectedPoints, roundPoints } from "../lineup/projection";
 import type { SleeperLeagueUser, SleeperRoster } from "../sleeper/schemas/league";
 import type { BidProfile } from "./history";
@@ -144,8 +152,10 @@ function tendencyLabel(
 
 function bidStyle(label: string | null): WaiverStyle | null {
   if (label === "whale") return "Aggressive";
-  if (label === "steady" || label === "busy") return "Average";
-  if (label === "frugal" || label === "quiet") return "Conservative";
+  if (label === "busy") return "Active";
+  if (label === "steady") return "Steady";
+  if (label === "frugal") return "Conservative";
+  if (label === "quiet") return "Quiet";
   return null;
 }
 
@@ -273,12 +283,120 @@ function openRosterSlots(positions: string[], roster: SleeperRoster): number {
   return Math.max(0, capacity - active.length);
 }
 
+function topNeeds(need: Record<string, number>): string[] {
+  return [...SKILL].sort((a, b) => (need[b] ?? 0) - (need[a] ?? 0)).slice(0, 2);
+}
+
+function spendShares(profile: BidProfile): WaiverSpend[] {
+  return (["QB", "RB", "WR", "TE"] as const)
+    .map((pos) => ({
+      pos,
+      pct:
+        profile.spent > 0
+          ? Math.round((100 * (profile.spentByPos[pos] ?? 0)) / profile.spent)
+          : 0,
+    }))
+    .sort((a, b) => b.pct - a.pct || a.pos.localeCompare(b.pos));
+}
+
+function availabilityTag(
+  player: Player,
+  playing: ReadonlySet<string>,
+): WaiverAvailability["tag"] | null {
+  const injury = injuryToken(player);
+  if (injury === "out") return "Out";
+  if (injury === "ir") return "IR";
+  if (injury === "sus") return "Sus";
+  if (injury === "pup") return "PUP";
+  const team = player.team?.trim().toUpperCase();
+  if (playing.size > 0 && team && !playing.has(team)) return "Bye";
+  return null;
+}
+
+function outOrBye(
+  playerIds: readonly string[] | null | undefined,
+  catalog: ReadonlyMap<string, Player>,
+  playing: ReadonlySet<string>,
+): WaiverAvailability[] {
+  const rows: WaiverAvailability[] = [];
+  for (const playerId of playerIds ?? []) {
+    if (!playerId || playerId === "0") continue;
+    const player = catalog.get(playerId);
+    if (!player) continue;
+    const tag = availabilityTag(player, playing);
+    if (!tag) continue;
+    rows.push({
+      name: playerName(player, playerId),
+      pos: player.position ?? "",
+      team: player.team,
+      tag,
+    });
+  }
+  const order = { Out: 0, IR: 1, Sus: 2, PUP: 3, Bye: 4 };
+  rows.sort((a, b) => order[a.tag] - order[b.tag] || a.name.localeCompare(b.name));
+  return rows;
+}
+
+function mateBid(profile: BidProfile | undefined): {
+  avgBid: number | null;
+  bidsWon: number | null;
+  maxBid: number | null;
+  winPct: number | null;
+  spentByPos: WaiverSpend[] | null;
+} {
+  if (!profile || profile.count <= 0) {
+    return { avgBid: null, bidsWon: null, maxBid: null, winPct: null, spentByPos: null };
+  }
+  const decided = profile.wins + profile.fails;
+  return {
+    avgBid: Math.round(profile.avg),
+    bidsWon: profile.wins,
+    maxBid: profile.max,
+    winPct: decided > 0 ? Math.round((100 * profile.wins) / decided) : null,
+    spentByPos: spendShares(profile),
+  };
+}
+
 function findRoster(rosters: SleeperRoster[], userId: string): SleeperRoster | null {
   return (
     rosters.find(
       (roster) => roster.owner_id === userId || (roster.co_owners ?? []).includes(userId),
     ) ?? null
   );
+}
+
+function toMate(ctx: WaiverContext, roster: SleeperRoster, self: boolean): WaiverMate {
+  const userId = self ? ctx.userId : roster.owner_id;
+  const user =
+    ctx.users.find((row) => row.user_id === userId) ??
+    ctx.users.find((row) => row.user_id === roster.owner_id);
+  const need = rosterNeedByPosition(
+    ctx.league.roster_positions ?? [],
+    roster.players,
+    ctx.catalog,
+    ctx.projections,
+    ctx.league.scoring_settings ?? null,
+  );
+  const ownerId = roster.owner_id ?? "";
+  const profile = ownerId ? ctx.history?.byOwner[ownerId] : undefined;
+  return {
+    name: shortName(user),
+    avatar: user?.avatar ?? null,
+    self,
+    needs: topNeeds(need),
+    faabLeft: faabRemaining(ctx.league.settings ?? null, roster),
+    style: bidStyle(tendencyLabel(profile, ctx.history?.leagueAvg ?? null)),
+    ...mateBid(profile),
+    outOrBye: outOrBye(roster.players, ctx.catalog, ctx.playingTeams),
+  };
+}
+
+function byFaabLeft(a: WaiverMate, b: WaiverMate): number {
+  if (a.self !== b.self) return a.self ? 1 : -1;
+  const left = a.faabLeft ?? Number.NEGATIVE_INFINITY;
+  const right = b.faabLeft ?? Number.NEGATIVE_INFINITY;
+  if (left !== right) return right - left;
+  return a.name.localeCompare(b.name);
 }
 
 export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
@@ -291,26 +409,8 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
   const name = (ctx.league.name ?? ctx.league.league_id).trim();
 
   const mates = ctx.rosters
-    .filter((roster) => roster !== mine)
-    .map((roster) => {
-      const user = ctx.users.find((row) => row.user_id === roster.owner_id);
-      const need = rosterNeedByPosition(
-        positions,
-        roster.players,
-        ctx.catalog,
-        ctx.projections,
-        scoring,
-      );
-      const ownerId = roster.owner_id ?? "";
-      return {
-        name: shortName(user),
-        need: needLabel(need, roster.players, ctx.catalog),
-        faabLeft: faabRemaining(settings, roster),
-        style: bidStyle(
-          tendencyLabel(ctx.history?.byOwner[ownerId], ctx.history?.leagueAvg ?? null),
-        ),
-      };
-    });
+    .map((roster) => toMate(ctx, roster, roster === mine))
+    .sort(byFaabLeft);
 
   if (!mine) {
     return {

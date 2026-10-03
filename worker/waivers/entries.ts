@@ -47,6 +47,7 @@ export type WaiverContext = {
   owned: ReadonlyMap<string, number>;
   usePpg: boolean;
   history: FaabHistory | null;
+  playingTeams: ReadonlySet<string>;
   ranks: DailyRanks;
   users: SleeperLeagueUser[];
 };

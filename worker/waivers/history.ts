@@ -1,3 +1,4 @@
+import type { Player } from "../../shared/domain/player";
 import type { SleeperClient } from "../sleeper/client";
 import type { SleeperLeague, SleeperRoster } from "../sleeper/schemas/league";
 import type { SleeperTransaction } from "../sleeper/schemas/transaction";
@@ -8,6 +9,8 @@ const PAST_SEASON_TTL_SECONDS = 86_400;
 const HISTORY_WEEKS = 18;
 const MAX_SEASONS = 3;
 
+type SpendPosition = "QB" | "RB" | "WR" | "TE";
+
 export type BidProfile = {
   count: number;
   avg: number;
@@ -16,6 +19,7 @@ export type BidProfile = {
   fails: number;
   spent: number;
   median: number;
+  spentByPos: Record<SpendPosition, number>;
 };
 
 export type FaabHistory = {
@@ -53,10 +57,36 @@ function ownerMap(rosters: SleeperRoster[]): Map<number, string> {
   return owners;
 }
 
+type BidBucket = {
+  bids: number[];
+  wins: number;
+  fails: number;
+  spent: number;
+  spentByPos: Record<SpendPosition, number>;
+};
+
+function emptyBucket(): BidBucket {
+  return {
+    bids: [],
+    wins: 0,
+    fails: 0,
+    spent: 0,
+    spentByPos: { QB: 0, RB: 0, WR: 0, TE: 0 },
+  };
+}
+
+function spendPosition(position: string | null | undefined): SpendPosition | null {
+  if (position === "QB" || position === "RB" || position === "WR" || position === "TE") {
+    return position;
+  }
+  return null;
+}
+
 function collectBids(
   transactions: SleeperTransaction[],
   owners: Map<number, string>,
-  bucket: Map<string, { bids: number[]; wins: number; fails: number; spent: number }>,
+  catalog: ReadonlyMap<string, Player>,
+  bucket: Map<string, BidBucket>,
 ) {
   for (const tx of transactions) {
     if (tx.type !== "waiver") continue;
@@ -65,11 +95,17 @@ function collectBids(
     if (bid == null || rosterId == null) continue;
     const ownerId = owners.get(rosterId);
     if (!ownerId) continue;
-    const profile = bucket.get(ownerId) ?? { bids: [], wins: 0, fails: 0, spent: 0 };
+    const profile = bucket.get(ownerId) ?? emptyBucket();
     profile.bids.push(bid);
     if (tx.status === "complete") {
       profile.wins += 1;
       profile.spent += bid;
+      for (const playerId of Object.keys(tx.adds ?? {})) {
+        const position = spendPosition(catalog.get(playerId)?.position);
+        if (!position) continue;
+        profile.spentByPos[position] += bid;
+        break;
+      }
     } else {
       profile.fails += 1;
     }
@@ -97,10 +133,7 @@ async function transactionsFor(
   return rows.flat();
 }
 
-function summarize(
-  bucket: Map<string, { bids: number[]; wins: number; fails: number; spent: number }>,
-  budget: number | null,
-): FaabHistory {
+function summarize(bucket: Map<string, BidBucket>, budget: number | null): FaabHistory {
   const byOwner: Record<string, BidProfile> = {};
   const allBids: number[] = [];
   for (const [ownerId, profile] of bucket) {
@@ -111,6 +144,7 @@ function summarize(
       wins: profile.wins,
       fails: profile.fails,
       spent: profile.spent,
+      spentByPos: profile.spentByPos,
       avg: profile.bids.reduce((sum, bid) => sum + bid, 0) / profile.bids.length,
       median: median(profile.bids),
       max: Math.max(...profile.bids),
@@ -133,6 +167,7 @@ async function buildHistory(
   league: SleeperLeague,
   currentRosters: SleeperRoster[],
   currentSeason: string,
+  catalog: ReadonlyMap<string, Player>,
   budget: FetchBudget,
 ): Promise<FaabHistory | null> {
   if (budget.spent) return null;
@@ -153,10 +188,7 @@ async function buildHistory(
     }
   }
 
-  const bucket = new Map<
-    string,
-    { bids: number[]; wins: number; fails: number; spent: number }
-  >();
+  const bucket = new Map<string, BidBucket>();
   for (const meta of chain) {
     if (budget.spent) break;
     const past = (meta.season ?? "") !== currentSeason;
@@ -172,7 +204,7 @@ async function buildHistory(
       }
     }
     const transactions = await transactionsFor(client, meta.league_id, past, budget);
-    collectBids(transactions, ownerMap(rosters), bucket);
+    collectBids(transactions, ownerMap(rosters), catalog, bucket);
   }
   if (budget.spent && bucket.size === 0) return null;
   return summarize(bucket, faabBudget(league.settings));
@@ -183,16 +215,24 @@ export async function loadFaabHistory(
   league: SleeperLeague,
   rosters: SleeperRoster[],
   currentSeason: string,
+  catalog: ReadonlyMap<string, Player>,
   budget: FetchBudget,
   now = Date.now(),
 ): Promise<FaabHistory | null> {
   if (!isFaabLeague(league.settings)) return null;
-  const key = `faab/${league.league_id}`;
+  const key = `faab2/${league.league_id}`;
   const cached = await readDailyCache<FaabHistory>(key, now);
   if (cached?.faab) return cached;
   if (budget.spent) return null;
   try {
-    const history = await buildHistory(client, league, rosters, currentSeason, budget);
+    const history = await buildHistory(
+      client,
+      league,
+      rosters,
+      currentSeason,
+      catalog,
+      budget,
+    );
     if (history && !budget.spent) await writeDailyCache(key, history, now);
     return history;
   } catch (error) {

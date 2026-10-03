@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "../../lib/cn";
 import { initials } from "../../lib/format/managerLabel";
 
@@ -25,7 +26,8 @@ export function ManagerAvatar({
   className?: string;
 }) {
   const spec = sizes[size];
-  if (url) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (url && failedUrl !== url) {
     return (
       <img
         src={url}
@@ -37,6 +39,7 @@ export function ManagerAvatar({
         )}
         width={spec.dim}
         height={spec.dim}
+        onError={() => setFailedUrl(url)}
       />
     );
   }

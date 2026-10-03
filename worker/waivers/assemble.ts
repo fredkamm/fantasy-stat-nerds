@@ -1,5 +1,6 @@
 import type { WaiversResponse } from "../../shared/api/waivers";
 import type { SleeperClient } from "../sleeper/client";
+import { buildTeamSchedule } from "../lineup/schedule";
 import { loadToolBoards, readNflWeek } from "../tools/context";
 import { loadFaabHistory, type FetchBudget } from "./history";
 import { isDynastyLeague } from "./leagueFacts";
@@ -78,6 +79,7 @@ export async function assembleWaivers(
     ownedRaw,
     recentRows,
     ranks,
+    scores,
   ] = await Promise.all([
     client.getWeekProjections(nfl.season, week).catch(() => ({})),
     client.getTrendingAdds(24, 100).catch(() => []),
@@ -97,6 +99,7 @@ export async function assembleWaivers(
     loadDailyRanks(client, loaded.catalog, nfl.season, week, budget, now).catch(
       () => EMPTY_RANKS,
     ),
+    client.getWeekScores(nfl.season, week).catch(() => []),
   ]);
 
   const recentStats = new Map<number, Record<string, Record<string, unknown>>>();
@@ -118,6 +121,7 @@ export async function assembleWaivers(
       board.league,
       board.rosters,
       nfl.season,
+      loaded.catalog,
       budget,
       now,
     );
@@ -138,6 +142,7 @@ export async function assembleWaivers(
         owned,
         usePpg,
         history,
+        playingTeams: new Set(buildTeamSchedule(scores, now).keys()),
         ranks,
         users,
       }),
