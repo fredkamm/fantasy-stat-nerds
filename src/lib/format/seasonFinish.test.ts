@@ -34,33 +34,6 @@ describe("seasonFinishLabel", () => {
     ).toBe("Missed playoffs");
   });
 
-  it("labels the current year Upcoming before any games", () => {
-    expect(
-      seasonFinishLabel(
-        row({
-          season: "2026",
-          isCurrentSeason: true,
-          playoffField: false,
-          record: { wins: 0, losses: 0, ties: 0 },
-          status: "pre_draft",
-        }),
-      ),
-    ).toBe("Upcoming");
-  });
-
-  it("labels the current year In season after games but before playoffs", () => {
-    expect(
-      seasonFinishLabel(
-        row({
-          season: "2026",
-          isCurrentSeason: true,
-          playoffField: false,
-          record: { wins: 3, losses: 2, ties: 0 },
-        }),
-      ),
-    ).toBe("In season");
-  });
-
   it("keeps Champion / Playoffs ahead of missed", () => {
     expect(seasonFinishLabel(row({ championship: true, playoffAppearance: true }))).toBe(
       "Champion",

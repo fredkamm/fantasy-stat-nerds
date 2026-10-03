@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import type {
   InjuryAction,
@@ -239,7 +239,13 @@ function defaultLeagueId(leagues: InjuryLeague[]): string {
   );
 }
 
-export function InjuriesBoard({ data }: { data: InjuriesResponse }) {
+export function InjuriesBoard({
+  data,
+  onSelect,
+}: {
+  data: InjuriesResponse;
+  onSelect?: (leagueId: string) => void;
+}) {
   const checked = data.leagues.filter((league) => league.status !== "no_roster");
   const needs = data.leagues.filter((league) => league.status === "needs_attention");
   const watching = data.leagues.filter((league) => league.status === "watch");
@@ -249,6 +255,10 @@ export function InjuriesBoard({ data }: { data: InjuriesResponse }) {
   const [showAllReady, setShowAllReady] = useState(false);
   const selected =
     data.leagues.find((league) => league.leagueId === leagueId) ?? data.leagues[0];
+
+  useEffect(() => {
+    if (selected?.leagueId) onSelect?.(selected.leagueId);
+  }, [onSelect, selected?.leagueId]);
 
   const options = useMemo(() => {
     const visibleReady = showAllReady ? ready : ready.slice(0, ALL_SET_PREVIEW);

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowDownUp, Check, CircleAlert, ExternalLink } from "lucide-react";
 import type {
   LineupGame,
@@ -63,7 +63,7 @@ function matchupLine(player: LineupPlayer): string {
 }
 
 function ideaCount(league: LineupLeague): number {
-  return league.timing.length + league.ideas.length;
+  return league.ideas.length;
 }
 
 function ideaLabel(count: number): string {
@@ -74,7 +74,7 @@ function StatusMark({ league }: { league: LineupLeague }) {
   if (league.status === "needs_attention") {
     return (
       <span className="inline-flex size-6 items-center justify-center rounded-full bg-(--warning) text-xs font-bold text-(--background)">
-        {league.problems.length}
+        {league.problems.length + league.timing.length}
       </span>
     );
   }
@@ -391,7 +391,13 @@ function defaultLeagueId(leagues: LineupLeague[]): string {
   );
 }
 
-export function LineupBoard({ data }: { data: LineupResponse }) {
+export function LineupBoard({
+  data,
+  onSelect,
+}: {
+  data: LineupResponse;
+  onSelect?: (leagueId: string) => void;
+}) {
   const checked = data.leagues.filter((league) => league.status !== "no_roster");
   const needs = data.leagues.filter((league) => league.status === "needs_attention");
   const close = data.leagues.filter((league) => league.status === "close_call");
@@ -401,6 +407,10 @@ export function LineupBoard({ data }: { data: LineupResponse }) {
   const [showAllReady, setShowAllReady] = useState(false);
   const selected =
     data.leagues.find((league) => league.leagueId === leagueId) ?? data.leagues[0];
+
+  useEffect(() => {
+    if (selected?.leagueId) onSelect?.(selected.leagueId);
+  }, [onSelect, selected?.leagueId]);
 
   const options = useMemo(() => {
     const visibleReady = showAllReady ? ready : ready.slice(0, ALL_SET_PREVIEW);
@@ -440,9 +450,6 @@ export function LineupBoard({ data }: { data: LineupResponse }) {
         <h1 className="font-display text-2xl font-semibold tracking-tight text-(--text-primary)">
           {attention} of {checked.length} leagues need attention
         </h1>
-        <p className="mt-1 text-sm text-(--text-secondary)">
-          Checked {checkedAt}. Players already playing are skipped.
-        </p>
       </>
     );
   } else {

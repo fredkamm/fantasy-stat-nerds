@@ -22,8 +22,10 @@ import { VerifySignInPage } from "../pages/account/VerifySignInPage";
 import { LinkExpiredPage } from "../pages/account/LinkExpiredPage";
 import { LinkSleeperPage } from "../pages/account/LinkSleeperPage";
 import { MyLeaguesPage } from "../pages/account/MyLeaguesPage";
+import { PortfolioPage } from "../pages/account/PortfolioPage";
 import { AccountPage } from "../pages/account/AccountPage";
 import { RequireSignedIn } from "../components/account/RequireSignedIn";
+import { SessionGate, SignInPrompt } from "../components/account/SignInPrompt";
 import { ProGate } from "../components/account/ProGate";
 import { ConfirmingPaymentPage } from "../pages/billing/ConfirmingPaymentPage";
 import { ManagerSignInGate } from "../components/account/ManagerSignInGate";
@@ -41,9 +43,12 @@ export function AppRouter() {
           <Route path="sign-in/expired" element={<LinkExpiredPage />} />
           <Route element={<RequireSignedIn />}>
             <Route path="link-sleeper" element={<LinkSleeperPage />} />
-            <Route path="my-leagues" element={<MyLeaguesPage />} />
             <Route path="account" element={<AccountPage />} />
             <Route path="billing/success" element={<ConfirmingPaymentPage />} />
+          </Route>
+          <Route element={<SessionGate locked={<SignInPrompt />} />}>
+            <Route path="my-leagues" element={<MyLeaguesPage />} />
+            <Route path="portfolio" element={<PortfolioPage />} />
           </Route>
           <Route path="tools" element={<Navigate to="/tools/lineup" replace />} />
           <Route element={<ProGate />}>

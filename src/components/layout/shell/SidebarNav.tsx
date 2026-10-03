@@ -9,9 +9,8 @@ import { MyLeaguesNav } from "./MyLeaguesNav";
 import { SignedOutCard } from "./SignedOutCard";
 
 const SOON_TOOLS = [
-  { id: "scores", label: "Scores" },
-  { id: "gameday", label: "Gameday" },
   { id: "waivers", label: "Waivers" },
+  { id: "gameday", label: "Gameday" },
 ] as const;
 
 type SidebarNavProps = {
@@ -74,7 +73,32 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
               />
             ) : null}
           </>
-        ) : null}
+        ) : (
+          <SignedOutNavItem
+            to="/my-leagues"
+            label="My leagues"
+            active={pathname === "/my-leagues"}
+            pending={status === "loading"}
+            onClick={onNavigate}
+          />
+        )}
+        {signedIn ? (
+          <SidebarLink
+            to="/portfolio"
+            active={pathname === "/portfolio"}
+            onClick={onNavigate}
+          >
+            Portfolio
+          </SidebarLink>
+        ) : (
+          <SignedOutNavItem
+            to="/portfolio"
+            label="Portfolio"
+            active={pathname === "/portfolio"}
+            pending={status === "loading"}
+            onClick={onNavigate}
+          />
+        )}
         <div className="mt-3">
           <SidebarLink to="/tools/lineup" active={onTools} onClick={onNavigate}>
             Tools
@@ -139,6 +163,48 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
         )}
       </div>
     </div>
+  );
+}
+
+function SignedOutNavItem({
+  to,
+  label,
+  active,
+  pending,
+  onClick,
+}: {
+  to: string;
+  label: string;
+  active: boolean;
+  pending: boolean;
+  onClick?: () => void;
+}) {
+  if (pending) {
+    return (
+      <NavLink
+        to={to}
+        onClick={onClick}
+        className="min-h-touch flex items-center rounded-md px-3 text-sm font-medium text-(--text-secondary)"
+      >
+        {label}
+      </NavLink>
+    );
+  }
+  return (
+    <NavLink
+      to={to}
+      onClick={onClick}
+      className={cn(
+        "min-h-touch flex items-center justify-between rounded-md px-3 text-sm font-medium",
+        active
+          ? "bg-(--accent-soft) text-(--accent)"
+          : "text-(--text-secondary) hover:bg-(--surface-elevated)",
+      )}
+      aria-current={active ? "page" : undefined}
+    >
+      {label}
+      <span className="text-[0.65rem] font-semibold tracking-wide">SIGN IN</span>
+    </NavLink>
   );
 }
 

@@ -1,10 +1,10 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { PortfolioShare } from "../../../shared/api/portfolio";
 import { cn } from "../../lib/cn";
+import { centerTabScrollLeft } from "../layout/centerTabScrollLeft";
 import { Badge } from "../ui/Badge";
-import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { EmptyState } from "../ui/EmptyState";
 import { Pagination } from "../ui/Pagination";
 import { Select } from "../ui/Select";
@@ -40,6 +40,111 @@ const POSITION_TONE_CLASS: Record<string, string> = {
   TE: "bg-(--warning-soft) text-(--warning)",
   neutral: "bg-(--surface-elevated) text-(--text-secondary)",
 };
+
+type PositionOption = {
+  value: string;
+  label: string;
+  count: number;
+};
+
+type EdgeFade = { start: boolean; end: boolean };
+
+function PositionTabs({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: PositionOption[];
+}) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const landed = useRef(true);
+  const [edges, setEdges] = useState<EdgeFade>({ start: false, end: false });
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+
+    const updateEdges = () => {
+      const max = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+      setEdges({
+        start: scroller.scrollLeft > 2,
+        end: max - scroller.scrollLeft > 2,
+      });
+    };
+
+    scroller.addEventListener("scroll", updateEdges, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateEdges);
+    observer?.observe(scroller);
+
+    const active = scroller.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (active) {
+      const left = centerTabScrollLeft(scroller, active);
+      const reduceMotion =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const behavior: ScrollBehavior =
+        landed.current || reduceMotion ? "auto" : "smooth";
+      landed.current = false;
+      if (typeof scroller.scrollTo === "function") {
+        scroller.scrollTo({ left, behavior });
+      } else {
+        scroller.scrollLeft = left;
+      }
+    }
+    updateEdges();
+
+    return () => {
+      scroller.removeEventListener("scroll", updateEdges);
+      observer?.disconnect();
+    };
+  }, [value, options]);
+
+  return (
+    <nav aria-label="Position" className="relative -mx-4 border-b border-(--border)">
+      <div
+        ref={scrollerRef}
+        className="flex touch-manipulation scrollbar-none gap-5.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4"
+      >
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={selected}
+              className={cn(
+                "min-h-touch inline-flex shrink-0 items-center gap-1.5 border-b-2 px-0 text-sm font-semibold whitespace-nowrap",
+                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--focus-ring)",
+                selected
+                  ? "border-(--accent) text-(--text-primary)"
+                  : "border-transparent text-(--text-secondary)",
+              )}
+              onClick={() => onChange(option.value)}
+            >
+              {option.label}
+              <span className="font-stat text-xs">{option.count}</span>
+            </button>
+          );
+        })}
+      </div>
+      {edges.start ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r from-(--background) to-transparent"
+        />
+      ) : null}
+      {edges.end ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-(--background) to-transparent"
+        />
+      ) : null}
+    </nav>
+  );
+}
 
 type PortfolioPanelProps = {
   leaguesDiscovered: number;
@@ -167,10 +272,7 @@ export function PortfolioPanel({
       </div>
 
       <div className="space-y-2">
-        <ChipToggleGroup
-          label="Position"
-          variant="pills"
-          edgeFade
+        <PositionTabs
           value={position}
           onChange={(value) => {
             setPosition(value);

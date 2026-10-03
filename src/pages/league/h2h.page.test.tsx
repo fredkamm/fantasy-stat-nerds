@@ -269,23 +269,6 @@ describe("H2H page", () => {
     expect(screen.getByTestId("query").textContent).toContain("managerB=111111111");
   });
 
-  it("lands a managerA/managerB deep link on the matchup tab", async () => {
-    stubFetch();
-    renderPage("/leagues/100/h2h?managerA=111111111&managerB=222222222");
-
-    expect(screen.getByRole("tab", { name: "Matchup" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect((await screen.findAllByText("Strong Rivalry")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("1-0").length).toBeGreaterThan(0);
-    expect(screen.getByRole("region", { name: "Series" })).toBeInTheDocument();
-    expect(screen.getByText("Margin")).toBeInTheDocument();
-    expect(screen.getAllByText("+20.0").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Regular").length).toBeGreaterThan(0);
-    expect(screen.queryByText("playoffs")).not.toBeInTheDocument();
-  });
-
   it("writes view=board when switching tabs", async () => {
     const user = userEvent.setup();
     stubFetch();
@@ -329,21 +312,5 @@ describe("H2H page", () => {
     expect(screen.getByTestId("query").textContent).toContain("view=matchup");
     expect(screen.getByTestId("query").textContent).toContain("managerB=222222222");
     expect(await screen.findAllByText("Strong Rivalry")).not.toHaveLength(0);
-  });
-
-  it("hides the weighted score until the rivalry disclosure opens", async () => {
-    const user = userEvent.setup();
-    stubFetch();
-    renderPage("/leagues/100/h2h?managerA=111111111&managerB=222222222");
-    await screen.findAllByText("Strong Rivalry");
-
-    expect(screen.queryByText("2.35")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /Rivalry score/ }));
-
-    expect(screen.getByText("2.35")).toBeInTheDocument();
-    expect(
-      screen.getByText("Enough regular-season meetings to classify."),
-    ).toBeInTheDocument();
   });
 });

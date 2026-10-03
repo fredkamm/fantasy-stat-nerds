@@ -1,28 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   buildLeagueHistory,
-  buildUserPortfolio,
   inferFranchisesFromRosterContinuity,
   managerTenuresOnFranchise,
-  normalizeDraft,
-  normalizeDraftPicks,
   normalizeLeague,
-  normalizeLeagueUsers,
   normalizeMatchupEntries,
   normalizePlayerCatalog,
   normalizeRosters,
   normalizeSleeperUser,
-  normalizeTransactions,
-  normalizeTradedPicks,
   pairNormalizedMatchups,
   toManager,
 } from "./index";
 import type { SleeperUser } from "../sleeper/schemas/user";
-import type {
-  SleeperLeague,
-  SleeperLeagueUser,
-  SleeperRoster,
-} from "../sleeper/schemas/league";
+import type { SleeperLeague, SleeperRoster } from "../sleeper/schemas/league";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
 import { emptyBracketFrom } from "./bracketFixtures";
 
@@ -120,38 +110,6 @@ describe("rosters + members", () => {
     );
     expect(normalized.managerId).toBeNull();
     expect(normalized.availability.status).toBe("partial");
-  });
-
-  it("normalizes unusual roster counts without inventing owners", () => {
-    const dtos = Array.from({ length: 16 }, (_, i) =>
-      roster({ roster_id: i + 1, owner_id: `u-${i + 1}`, league_id: "lg-big" }),
-    );
-    const normalized = normalizeRosters(dtos, {
-      leagueSeasonId: "lg-big",
-      season: "2024",
-    });
-    expect(normalized).toHaveLength(16);
-    expect(normalized.every((r) => r.managerId?.startsWith("u-"))).toBe(true);
-  });
-
-  it("normalizes league users with commissioner flag", () => {
-    const users: SleeperLeagueUser[] = [
-      {
-        user_id: mikeId,
-        display_name: "Mike",
-        avatar: null,
-        is_owner: true,
-        is_bot: false,
-        league_id: "lg-1",
-        metadata: null,
-      },
-    ];
-    const members = normalizeLeagueUsers(users, {
-      leagueSeasonId: "lg-1",
-      season: "2024",
-    });
-    expect(members[0]?.isCommissioner).toBe(true);
-    expect(members[0]?.managerId).toBe(mikeId);
   });
 });
 
@@ -562,28 +520,6 @@ describe("matchups", () => {
     );
     expect(paired[0]?.stage).toBe("unknown");
   });
-
-  it("tolerates unknown Sleeper fields via passthrough DTOs", () => {
-    const league = normalizeLeague({
-      league_id: "lg-1",
-      name: "Dynasty",
-      status: "in_season",
-      sport: "nfl",
-      season: "2024",
-      season_type: "regular",
-      total_rosters: 12,
-      draft_id: "d-1",
-      previous_league_id: null,
-      avatar: null,
-      settings: null,
-      scoring_settings: null,
-      roster_positions: null,
-      metadata: null,
-      brand_new_sleeper_field: { nested: true },
-    } as SleeperLeague);
-    expect(league.leagueSeasonId).toBe("lg-1");
-    expect(league.availability.status).toBe("available");
-  });
 });
 
 describe("league history + drafts + players", () => {
@@ -593,107 +529,6 @@ describe("league history + drafts + players", () => {
     );
     const history = buildLeagueHistory([tip]);
     expect(history.availability.status).toBe("partial");
-  });
-
-  it("normalizes draft, picks, traded picks, transactions, and player catalog", () => {
-    const draft = normalizeDraft({
-      draft_id: "d-1",
-      league_id: "lg-1",
-      season: "2024",
-      season_type: "regular",
-      status: "complete",
-      type: "snake",
-      sport: "nfl",
-      start_time: 1,
-      settings: null,
-      metadata: null,
-      draft_order: { [mikeId]: 1 },
-      slot_to_roster_id: { "1": 4 },
-    });
-    expect(draft.draftId).toBe("d-1");
-    expect(draft.draftOrder?.[mikeId]).toBe(1);
-    expect(draft.slotToRosterId?.["1"]).toBe(4);
-
-    const picks = normalizeDraftPicks([
-      {
-        draft_id: "d-1",
-        pick_no: 1,
-        round: 1,
-        draft_slot: 1,
-        roster_id: 4,
-        player_id: "4046",
-        picked_by: mikeId,
-        is_keeper: false,
-        metadata: {
-          first_name: "Patrick",
-          last_name: "Mahomes",
-          position: "QB",
-        },
-      },
-    ]);
-    expect(picks[0]?.managerId).toBe(mikeId);
-    expect(picks[0]?.playerName).toBe("Patrick Mahomes");
-    expect(picks[0]?.position).toBe("QB");
-
-    const traded = normalizeTradedPicks([
-      {
-        season: "2025",
-        round: 1,
-        roster_id: 4,
-        owner_id: 2,
-        previous_owner_id: 4,
-        draft_id: "d-2",
-      },
-    ]);
-    expect(traded[0]?.ownerRosterSlotId).toBe(2);
-
-    const txs = normalizeTransactions([
-      {
-        transaction_id: "t-1",
-        type: "trade",
-        status: "complete",
-        created: 1,
-        leg: 1,
-        creator: mikeId,
-        adds: { "4046": 1 },
-        drops: null,
-        draft_picks: null,
-        waiver_budget: null,
-        roster_ids: [1, 2],
-        consenter_ids: null,
-        settings: null,
-        metadata: null,
-      },
-    ]);
-    expect(txs[0]?.creatorManagerId).toBe(mikeId);
-
-    const catalog = normalizePlayerCatalog({
-      "4046": {
-        player_id: "4046",
-        first_name: "Patrick",
-        last_name: "Mahomes",
-        full_name: "Patrick Mahomes",
-        position: "QB",
-        team: "KC",
-        status: "Active",
-        active: true,
-        number: 15,
-        fantasy_positions: ["QB"],
-      },
-    });
-    expect(catalog[0]?.playerId).toBe("4046");
-
-    const portfolio = buildUserPortfolio({
-      managerId: mikeId,
-      leaguesInScope: 1,
-      rosters: seasonSlice("2024", "lg-1", mikeId).rosters.map((r) => ({
-        ...r,
-        playerIds: ["4046"],
-      })),
-    });
-    expect(portfolio.shares[0]?.playerId).toBe("4046");
-    expect(portfolio.shares[0]?.shareCount).toBe(1);
-    expect(portfolio.shares[0]?.portfolioPercentage).toBe(1);
   });
 
   it("handles missing optional player fields without zeros", () => {

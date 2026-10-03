@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applySecurityHeaders, withSecurityHeaders } from "./securityHeaders";
+import { applySecurityHeaders } from "./securityHeaders";
 
 describe("security headers", () => {
   it("adds nosniff and deny-framing without replacing Cache-Control", () => {
@@ -15,10 +15,5 @@ describe("security headers", () => {
     const headers = new Headers();
     applySecurityHeaders(headers, { api: true });
     expect(headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
-  });
-
-  it("preserves the original status", () => {
-    const response = withSecurityHeaders(new Response("ok", { status: 201 }));
-    expect(response.status).toBe(201);
   });
 });

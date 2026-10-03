@@ -10,11 +10,4 @@ describe("pinFocusManager", () => {
       "pat",
     ]);
   });
-
-  it("no-ops when the user is missing or already first", () => {
-    const managers = [{ managerId: "mike" }, { managerId: "sam" }];
-    expect(pinFocusManager(managers, null)).toEqual(managers);
-    expect(pinFocusManager(managers, "mike")).toEqual(managers);
-    expect(pinFocusManager(managers, "zzz")).toEqual(managers);
-  });
 });

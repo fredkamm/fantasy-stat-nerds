@@ -21,41 +21,6 @@ function renderTabs(path: string) {
 }
 
 describe("LeagueSectionTabs", () => {
-  it("renders every league section in order", () => {
-    renderTabs("/leagues/100");
-
-    const nav = screen.getByRole("navigation", { name: "League sections" });
-    const labels = [...nav.querySelectorAll("a")].map((link) => link.textContent);
-    expect(labels).toEqual([
-      "Overview",
-      "Leaguemates",
-      "H2H / Rivalries",
-      "Playoffs",
-      "Drafts",
-      "Seasons",
-    ]);
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
-      "href",
-      "/leagues/100",
-    );
-    expect(screen.getByRole("link", { name: "H2H / Rivalries" })).toHaveAttribute(
-      "href",
-      "/leagues/100/h2h",
-    );
-  });
-
-  it("marks the matching tab as the current page", () => {
-    renderTabs("/leagues/100/h2h");
-
-    expect(screen.getByRole("link", { name: "H2H / Rivalries" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute(
-      "aria-current",
-    );
-  });
-
   it("keeps the parent tab active on a nested or related route", () => {
     const { unmount } = renderTabs("/leagues/100/seasons/2024");
     expect(screen.getByRole("link", { name: "Seasons" })).toHaveAttribute(

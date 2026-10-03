@@ -8,6 +8,7 @@ import { buildTeamSchedule } from "./schedule";
 import { USAGE_LOOKBACK_WEEKS, usageShares, type PriorWeek } from "./signals";
 
 const ROSTER_CONCURRENCY = 4;
+const FRESH = { skipCache: true } as const;
 
 function currentWeek(state: {
   display_week?: number | null;
@@ -56,6 +57,7 @@ export async function assembleLineup(
   client: SleeperClient,
   userId: string,
   now = Date.now(),
+  focusLeagueId: string | null = null,
 ): Promise<LineupResponse> {
   const state = await client.getNflState();
   const week = currentWeek(state);
@@ -94,13 +96,18 @@ export async function assembleLineup(
     }))
     .sort(compareLeagueOrder);
 
+  const scoped = focusLeagueId
+    ? active.filter(({ league }) => league.league_id === focusLeagueId)
+    : active;
+  const rosterOptions = focusLeagueId ? FRESH : undefined;
+
   const checked = await client.mapWithConcurrency(
-    active,
+    scoped,
     ROSTER_CONCURRENCY,
     async ({ league }) => {
       const [rosters, matchups] = await Promise.all([
-        client.getLeagueRosters(league.league_id),
-        client.getLeagueMatchups(league.league_id, week),
+        client.getLeagueRosters(league.league_id, rosterOptions),
+        client.getLeagueMatchups(league.league_id, week, rosterOptions),
       ]);
       const roster = rosters.find(
         (row) => row.owner_id === userId || (row.co_owners ?? []).includes(userId),

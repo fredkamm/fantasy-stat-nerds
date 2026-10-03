@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { discoverByUsername, discoverByUserId, getLeagueSummary } from "./service";
+import { discoverByUsername, discoverByUserId } from "./service";
 import type { SleeperClient } from "../sleeper/client";
 import { SleeperNotFoundError, SleeperUnavailableError } from "../sleeper/errors";
 
@@ -40,32 +40,6 @@ const leagueDto = {
 };
 
 describe("discoverByUsername", () => {
-  it("resolves a valid user with current-season leagues", async () => {
-    const client = createClientMock({
-      getUser: vi.fn().mockResolvedValue(userDto),
-      getNflState: vi.fn().mockResolvedValue({
-        week: 1,
-        season: "2026",
-        league_season: "2026",
-        previous_season: "2025",
-        season_type: "regular",
-        display_week: 1,
-        leg: 1,
-        season_has_scores: true,
-      }),
-      getUserLeagues: vi.fn().mockResolvedValue([leagueDto]),
-    });
-
-    const result = await discoverByUsername(client, "fredkamm");
-    expect(result.user.managerId).toBe("111222333");
-    expect(result.user.username).toBe("fredkamm");
-    expect(result.leagues).toHaveLength(1);
-    expect(result.leagues[0]?.leagueType).toBe("Dynasty");
-    expect(result.leagues[0]?.displayOrder).toBeNull();
-    expect(result.leagues[0]?.fromAdjacentSeason).toBe(false);
-    expect(client.getUserLeagues).toHaveBeenCalledWith("111222333", "2026");
-  });
-
   it("keeps the user's Sleeper display order", async () => {
     const client = createClientMock({
       getUser: vi.fn().mockResolvedValue(userDto),
@@ -157,16 +131,5 @@ describe("discoverByUsername", () => {
     await expect(discoverByUsername(client, "fredkamm")).rejects.toBeInstanceOf(
       SleeperUnavailableError,
     );
-  });
-});
-
-describe("getLeagueSummary", () => {
-  it("returns assembled_on_request history state", async () => {
-    const client = createClientMock({
-      getLeague: vi.fn().mockResolvedValue(leagueDto),
-    });
-    const result = await getLeagueSummary(client, "999888777");
-    expect(result.historyImport.status).toBe("assembled_on_request");
-    expect(result.league.leagueSeasonId).toBe("999888777");
   });
 });

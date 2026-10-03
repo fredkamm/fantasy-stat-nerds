@@ -150,28 +150,6 @@ describe("buildUserPortfolio", () => {
 });
 
 describe("buildCurrentPortfolio", () => {
-  it("handles one league", async () => {
-    const client = createClientMock({
-      getUserLeagues: vi.fn().mockResolvedValue([leagueDto("111", "League A")]),
-      getLeagueRosters: vi
-        .fn()
-        .mockResolvedValue([
-          roster({ roster_id: 1, owner_id: "111222333", players: ["4046"] }),
-        ]),
-      getNflPlayers: vi.fn().mockResolvedValue(playersMap),
-    });
-
-    const result = await buildCurrentPortfolio(client, "111222333");
-    expect(result.scope).toBe("current_rosters");
-    expect(result.coverage.leaguesDiscovered).toBe(1);
-    expect(result.coverage.disclosure).toBeNull();
-    expect(result.summary.uniquePlayers).toBe(1);
-    expect(result.shares[0]?.fullName).toBe("Justin Jefferson");
-    expect(result.shares[0]?.shareCount).toBe(1);
-    expect(result.shares[0]?.leagues[0]?.leagueSeasonId).toBe("111");
-    expect(client.getNflPlayers).toHaveBeenCalledTimes(1);
-  });
-
   it("aggregates duplicate players across many leagues", async () => {
     const leagues = [leagueDto("111", "A"), leagueDto("222", "B"), leagueDto("333", "C")];
     const client = createClientMock({

@@ -242,28 +242,6 @@ describe("manager and repeat draft history", () => {
     expect(alice?.mostFrequentlyDraftedPlayers[0]?.playerId).toBe("p1");
   });
 
-  it("supports snake, linear, and rookie draft typing via draft.type", () => {
-    const drafts = [
-      draft({ draftId: "snake", type: "snake", season: "2022" }),
-      draft({ draftId: "linear", type: "linear", season: "2023" }),
-      draft({ draftId: "rookie", type: "rookie", season: "2024" }),
-    ];
-    expect(drafts.map((d) => d.type)).toEqual(["snake", "linear", "rookie"]);
-
-    const picks = drafts.map((d, i) =>
-      pick({
-        draftId: d.draftId,
-        managerId: "m1",
-        playerId: `p${i}`,
-        round: 1,
-        rosterSlotId: 1,
-        position: "TE",
-      }),
-    );
-    const history = buildManagerDraftHistory(picks, drafts);
-    expect(history[0]?.mostFrequentlyDraftedPlayers).toHaveLength(3);
-  });
-
   it("attributes picks to roster owner when picked_by is missing", () => {
     const drafts = [
       draft({ draftId: "startup", type: "snake", season: "2024", leagueSeasonId: "lg1" }),

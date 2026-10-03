@@ -1,23 +1,16 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
 import type { DiscoveryLeagueCard, DiscoveryUser } from "../../../shared/api/discovery";
-import type { PortfolioResponse } from "../../../shared/api/portfolio";
 import { LeaguesPanel } from "../../components/discovery/LeaguesPanel";
-import { PortfolioPanel } from "../../components/portfolio/PortfolioPanel";
 import { MainContainer } from "../../components/layout/MainContainer";
-import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { Tabs } from "../../components/ui/Tabs";
 import { fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
-import { PortfolioApiError, fetchUserPortfolio } from "../../lib/api/portfolio";
 import { initials } from "../../lib/format/managerLabel";
 import { rememberFocusUserId } from "../../lib/discovery/focusUser";
 import { formatPageTitle } from "../../lib/seo/site";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
-
-type ProfileTab = "leagues" | "portfolio";
 
 type ProfileShell = {
   user: DiscoveryUser;
@@ -25,10 +18,6 @@ type ProfileShell = {
   leagues: DiscoveryLeagueCard[];
   notes: string[];
 };
-
-function parseProfileTab(raw: string | null): ProfileTab {
-  return raw === "portfolio" ? "portfolio" : "leagues";
-}
 
 function sumChampionships(leagues: DiscoveryLeagueCard[]): number {
   let total = 0;
@@ -71,7 +60,7 @@ function ProfileStat({ label, value }: { label: string; value: string }) {
 }
 
 function mapLoadError(err: unknown): { title: string; message: string } {
-  if (err instanceof ApiError || err instanceof PortfolioApiError) {
+  if (err instanceof ApiError) {
     if (err.code === "not_found") {
       return {
         title: "User not found",
@@ -110,13 +99,7 @@ export function UserProfilePage() {
 }
 
 function UserProfileLoaded({ userId }: { userId: string }) {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = parseProfileTab(searchParams.get("tab"));
-
   const [shell, setShell] = useState<ProfileShell | null>(null);
-  const [portfolio, setPortfolio] = useState<PortfolioResponse | null>(null);
-  const [portfolioLoading, setPortfolioLoading] = useState(true);
-  const [portfolioError, setPortfolioError] = useState<string | null>(null);
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
@@ -138,15 +121,9 @@ function UserProfileLoaded({ userId }: { userId: string }) {
       setLoading(true);
       setError(null);
       setShell(null);
-      setPortfolio(null);
-      setPortfolioError(null);
-      setPortfolioLoading(true);
-
-      const discoveryPromise = fetchDiscoveryByUserId(userId);
-      const portfolioPromise = fetchUserPortfolio(userId);
 
       try {
-        const discovery = await discoveryPromise;
+        const discovery = await fetchDiscoveryByUserId(userId);
         if (cancelled) return;
         setShell({
           user: discovery.user,
@@ -154,36 +131,12 @@ function UserProfileLoaded({ userId }: { userId: string }) {
           leagues: discovery.leagues,
           notes: discovery.notes,
         });
-        setLoading(false);
       } catch (err) {
         if (cancelled) return;
-        // Discovery failed — still settle the parallel portfolio request so it
-        // does not surface as an unhandled rejection.
-        void portfolioPromise.catch(() => undefined);
         setError(mapLoadError(err));
         setShell(null);
-        setLoading(false);
-        setPortfolioLoading(false);
-        return;
-      }
-
-      try {
-        const nextPortfolio = await portfolioPromise;
-        if (cancelled) return;
-        setPortfolio(nextPortfolio);
-        setShell({
-          user: nextPortfolio.user,
-          nflSeason: nextPortfolio.nflSeason,
-          leagues: nextPortfolio.leagues,
-          notes: nextPortfolio.notes,
-        });
-        setPortfolioError(null);
-      } catch (err) {
-        if (cancelled) return;
-        const mapped = mapLoadError(err);
-        setPortfolioError(mapped.message);
       } finally {
-        if (!cancelled) setPortfolioLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -192,22 +145,6 @@ function UserProfileLoaded({ userId }: { userId: string }) {
       cancelled = true;
     };
   }, [userId, reloadKey]);
-
-  function setTab(id: string) {
-    const next = parseProfileTab(id);
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        if (next === "leagues") {
-          params.delete("tab");
-        } else {
-          params.set("tab", next);
-        }
-        return params;
-      },
-      { replace: true },
-    );
-  }
 
   if (loading) {
     return (
@@ -241,36 +178,6 @@ function UserProfileLoaded({ userId }: { userId: string }) {
   const titles = sumChampionships(shell.leagues);
   const years = countParticipationYears(shell.leagues);
   const runnerUps = sumRunnerUps(shell.leagues);
-
-  const leaguesPanel = <LeaguesPanel leagues={shell.leagues} notes={shell.notes} />;
-
-  let portfolioPanel: ReactNode;
-  if (portfolioLoading) {
-    portfolioPanel = <LoadingState label="Loading portfolio" />;
-  } else if (portfolioError) {
-    portfolioPanel = (
-      <ErrorState
-        title="Portfolio unavailable"
-        message={portfolioError}
-        onRetry={() => setReloadKey((value) => value + 1)}
-      />
-    );
-  } else if (portfolio && portfolio.leagues.length > 0) {
-    portfolioPanel = (
-      <PortfolioPanel
-        leaguesDiscovered={portfolio.coverage.leaguesDiscovered}
-        coverageDisclosure={portfolio.coverage.disclosure}
-        shares={portfolio.shares}
-      />
-    );
-  } else {
-    portfolioPanel = (
-      <EmptyState
-        title="Portfolio unavailable"
-        description="Portfolio needs at least one current league."
-      />
-    );
-  }
 
   return (
     <MainContainer>
@@ -308,15 +215,7 @@ function UserProfileLoaded({ userId }: { userId: string }) {
         </div>
       </section>
 
-      <Tabs
-        label="User profile sections"
-        value={activeTab}
-        onChange={setTab}
-        items={[
-          { id: "leagues", label: "Leagues", panel: leaguesPanel },
-          { id: "portfolio", label: "Portfolio", panel: portfolioPanel },
-        ]}
-      />
+      <LeaguesPanel leagues={shell.leagues} notes={shell.notes} />
     </MainContainer>
   );
 }

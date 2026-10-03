@@ -261,9 +261,9 @@ export function checkLeague(input: LeagueCheckInput): LineupLeague {
     : [];
 
   const status =
-    problems.length > 0
+    problems.length > 0 || timing.length > 0
       ? "needs_attention"
-      : timing.length > 0 || ideas.length > 0
+      : ideas.length > 0
         ? "close_call"
         : "all_set";
 
@@ -335,6 +335,11 @@ function swapGain(
   return gain > 0 ? gain : null;
 }
 
+/** Questionable and doubtful players are still starting, so kickoff order still applies. */
+function blocksTiming(reason: LineupReason | null): boolean {
+  return reason != null && reason !== "questionable" && reason !== "doubtful";
+}
+
 function checkTiming(
   slots: readonly SlotStarter[],
   schedule: ReadonlyMap<string, TeamGame>,
@@ -342,9 +347,24 @@ function checkTiming(
   const flexSlots = new Set<string>(TIMING_FLEX_SLOTS);
   const used = new Set<string>();
   const timing: LineupTiming[] = [];
-  for (const flex of slots) {
-    if (!flexSlots.has(flex.slot.toUpperCase()) || flex.reason || !flex.playerId)
-      continue;
+  const flexCandidates = slots
+    .map((flex, index) => ({ flex, index }))
+    .filter(
+      ({ flex }) =>
+        flexSlots.has(flex.slot.toUpperCase()) &&
+        !blocksTiming(flex.reason) &&
+        flex.playerId,
+    )
+    .sort((a, b) => {
+      const aKick = gameForTeam(schedule, a.flex.player?.team)?.kickoff ?? null;
+      const bKick = gameForTeam(schedule, b.flex.player?.team)?.kickoff ?? null;
+      if (aKick == null && bKick == null) return a.index - b.index;
+      if (aKick == null) return 1;
+      if (bKick == null) return -1;
+      if (aKick !== bKick) return aKick - bKick;
+      return a.index - b.index;
+    });
+  for (const { flex } of flexCandidates) {
     const flexKick = gameForTeam(schedule, flex.player?.team)?.kickoff ?? null;
     if (flexKick == null) continue;
     let best: SlotStarter | null = null;
@@ -356,7 +376,7 @@ function checkTiming(
         flexSlots.has(regular.slot.toUpperCase())
       )
         continue;
-      if (regular.reason || regular.playerId === flex.playerId) continue;
+      if (blocksTiming(regular.reason) || regular.playerId === flex.playerId) continue;
       const kick = gameForTeam(schedule, regular.player?.team)?.kickoff ?? null;
       if (kick == null || !(flexKick < kick) || kick < bestKick) continue;
       if (!slotEligible(regular.slot, playerPositions(flex.player))) continue;

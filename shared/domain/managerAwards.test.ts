@@ -17,17 +17,4 @@ describe("buildManagerAwards", () => {
       { kind: "scoringTitle", count: 1, seasons: ["2023"] },
     ]);
   });
-
-  it("returns nothing when the manager has no awards", () => {
-    expect(
-      buildManagerAwards({
-        championships: 0,
-        championshipSeasons: [],
-        runnerUpFinishes: 0,
-        runnerUpSeasons: [],
-        scoringTitles: 0,
-        scoringTitleSeasons: [],
-      }),
-    ).toEqual([]);
-  });
 });

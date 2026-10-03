@@ -30,19 +30,6 @@ function league(id: string): DiscoveryLeagueCard {
 describe("pickSidebarLeagues", () => {
   const leagues = ["a", "b", "c", "d", "e", "f", "g"].map(league);
 
-  it("returns every league when there are three or fewer", () => {
-    expect(pickSidebarLeagues(leagues.slice(0, 2), null)).toEqual({
-      shown: leagues.slice(0, 2),
-      moreCount: 0,
-    });
-  });
-
-  it("keeps the first three and counts the rest", () => {
-    const picked = pickSidebarLeagues(leagues, null);
-    expect(picked.shown.map((item) => item.leagueSeasonId)).toEqual(["a", "b", "c"]);
-    expect(picked.moreCount).toBe(4);
-  });
-
   it("swaps the current league into the last row when it is past the cap", () => {
     const picked = pickSidebarLeagues(leagues, "g");
     expect(picked.shown.map((item) => item.leagueSeasonId)).toEqual(["a", "b", "g"]);

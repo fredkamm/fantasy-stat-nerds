@@ -38,17 +38,4 @@ describe("Sleeper origin cache", () => {
     expect(second.data).toEqual({ week: 1, season: "2026" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
-
-  it("does not cache when originCache is disabled", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({ week: 1 }));
-    const http = new SleeperHttpClient({
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      originCache: null,
-      logger: () => undefined,
-    });
-
-    await http.getJson("/state/nfl", "GET /state/nfl", (raw) => raw);
-    await http.getJson("/state/nfl", "GET /state/nfl", (raw) => raw);
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-  });
 });

@@ -24,6 +24,7 @@ export async function assembleInjuries(
   client: SleeperClient,
   userId: string,
   now = Date.now(),
+  focusLeagueId: string | null = null,
 ): Promise<InjuriesResponse> {
   const state = await client.getNflState();
   const week = currentWeek(state);
@@ -46,13 +47,18 @@ export async function assembleInjuries(
     }))
     .sort(compareLeagueOrder);
 
+  const scoped = focusLeagueId
+    ? active.filter(({ league }) => league.league_id === focusLeagueId)
+    : active;
+  const rosterOptions = focusLeagueId ? FRESH : undefined;
+
   const checked = await client.mapWithConcurrency(
-    active,
+    scoped,
     ROSTER_CONCURRENCY,
     async ({ league }) => {
       const [rosters, matchups] = await Promise.all([
-        client.getLeagueRosters(league.league_id, FRESH),
-        client.getLeagueMatchups(league.league_id, week, FRESH),
+        client.getLeagueRosters(league.league_id, rosterOptions),
+        client.getLeagueMatchups(league.league_id, week, rosterOptions),
       ]);
       const roster = rosters.find(
         (row) => row.owner_id === userId || (row.co_owners ?? []).includes(userId),

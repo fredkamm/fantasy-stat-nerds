@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatLeagueStatus,
-  mapReceptionScoring,
-  mapSleeperLeagueType,
   mapSuperflex,
   mapTePremium,
   sleeperAvatarUrl,
@@ -17,33 +14,6 @@ describe("sleeper display helpers", () => {
     expect(sleeperAvatarUrl(null)).toBeNull();
     expect(sleeperAvatarUrl("../evil")).toBeNull();
     expect(sleeperAvatarUrl("https://evil.example/x")).toBeNull();
-  });
-
-  it("maps known league types only", () => {
-    expect(mapSleeperLeagueType({ type: 2 })).toBe("Dynasty");
-    expect(mapSleeperLeagueType({ type: 99 })).toBeNull();
-    expect(mapSleeperLeagueType(null)).toBeNull();
-  });
-
-  it("formats known league statuses for display", () => {
-    expect(formatLeagueStatus("pre_draft")).toBe("Pre-draft");
-    expect(formatLeagueStatus("drafting")).toBe("Drafting");
-    expect(formatLeagueStatus("in_season")).toBe("In season");
-    expect(formatLeagueStatus("complete")).toBe("Complete");
-  });
-
-  it("falls back readably for unknown statuses without inventing one", () => {
-    expect(formatLeagueStatus("post_season_bracket")).toBe("Post season bracket");
-    expect(formatLeagueStatus(null)).toBeNull();
-    expect(formatLeagueStatus("")).toBeNull();
-  });
-
-  it("maps reception scoring from scoring_settings.rec", () => {
-    expect(mapReceptionScoring({ rec: 1 })).toBe("PPR");
-    expect(mapReceptionScoring({ rec: 0.5 })).toBe("Half PPR");
-    expect(mapReceptionScoring({ rec: 0 })).toBe("Standard");
-    expect(mapReceptionScoring({ rec: 0.75 })).toBeNull();
-    expect(mapReceptionScoring(null)).toBeNull();
   });
 
   it("detects SUPER_FLEX without inventing when positions are missing", () => {

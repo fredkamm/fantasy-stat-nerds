@@ -5,6 +5,7 @@ export function shellPageTitle(pathname: string): string | null {
   if (pathname === "/sign-in" || pathname.startsWith("/sign-in/")) return "Sign in";
   if (pathname === "/link-sleeper") return "Link Sleeper";
   if (pathname === "/my-leagues") return "My leagues";
+  if (pathname === "/portfolio") return "Portfolio";
   if (pathname === "/account") return "Account";
   if (pathname === "/billing/success") return "Pro";
   if (pathname === "/tools/lineup" || pathname.startsWith("/tools/lineup/"))
