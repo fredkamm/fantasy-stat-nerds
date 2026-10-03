@@ -63,12 +63,13 @@ export function useOpenLeagueRefresh<T extends LeagueBody>(
 
   useEffect(() => {
     if (!leagueId) return;
+    const openLeagueId = leagueId;
     let cancelled = false;
 
     async function refresh() {
       if (document.visibilityState !== "visible") return;
       try {
-        const result = await fetchOne(leagueId);
+        const result = await fetchOne(openLeagueId);
         if (cancelled) return;
         const next = result.leagues[0];
         if (!next) return;

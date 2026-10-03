@@ -85,8 +85,7 @@ function PositionTabs({
       const reduceMotion =
         typeof window.matchMedia === "function" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const behavior: ScrollBehavior =
-        landed.current || reduceMotion ? "auto" : "smooth";
+      const behavior: ScrollBehavior = landed.current || reduceMotion ? "auto" : "smooth";
       landed.current = false;
       if (typeof scroller.scrollTo === "function") {
         scroller.scrollTo({ left, behavior });

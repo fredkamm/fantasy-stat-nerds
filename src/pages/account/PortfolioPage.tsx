@@ -26,13 +26,14 @@ export function PortfolioPage() {
   useEffect(() => {
     const userId = sleeperUserId;
     if (!userId) return;
+    const portfolioUserId = userId;
     let cancelled = false;
 
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        const next = await fetchUserPortfolio(userId);
+        const next = await fetchUserPortfolio(portfolioUserId);
         if (!cancelled) setPortfolio(next);
       } catch (err) {
         if (!cancelled) {

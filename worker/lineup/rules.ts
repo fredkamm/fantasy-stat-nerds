@@ -384,13 +384,21 @@ function checkTiming(
       best = regular;
       bestKick = kick;
     }
-    if (!best?.playerId) continue;
-    used.add(best.playerId);
+    const chosen = best;
+    const flexPlayerId = flex.playerId;
+    const regularPlayerId = chosen?.playerId;
+    if (!chosen || !flexPlayerId || !regularPlayerId) continue;
+    used.add(regularPlayerId);
     timing.push({
       flexSlot: flex.slot,
-      flex: toLineupPlayer(flex.playerId, flex.player, flex.projection, schedule),
-      regularSlot: best.slot,
-      regular: toLineupPlayer(best.playerId, best.player, best.projection, schedule),
+      flex: toLineupPlayer(flexPlayerId, flex.player, flex.projection, schedule),
+      regularSlot: chosen.slot,
+      regular: toLineupPlayer(
+        regularPlayerId,
+        chosen.player,
+        chosen.projection,
+        schedule,
+      ),
     });
   }
   return timing;
