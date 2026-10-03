@@ -153,7 +153,10 @@ function MateDetails({ mate }: { mate: WaiverMate }) {
             <Stat label="Avg bid" value={`$${mate.avgBid}`} />
             <Stat label="Bids won" value={String(mate.bidsWon ?? 0)} />
             <Stat label="Max bid" value={`$${mate.maxBid ?? 0}`} />
-            <Stat label="% bids won" value={mate.winPct == null ? "—" : `${mate.winPct}%`} />
+            <Stat
+              label="% bids won"
+              value={mate.winPct == null ? "—" : `${mate.winPct}%`}
+            />
           </div>
           <div className="border-t border-(--border) px-4 py-3">
             <p className="text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
@@ -199,7 +202,7 @@ function NeedsModal({
   useFocusTrap(true, panelRef, onClose);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pt-6 pb-3 top-[calc(3.25rem+env(safe-area-inset-top))] sm:inset-0 sm:items-center sm:p-6">
+    <div className="fixed inset-x-0 top-[calc(3.25rem+env(safe-area-inset-top))] bottom-0 z-40 flex justify-center px-3 pt-6 pb-3 sm:inset-0 sm:items-center sm:p-6">
       <button
         type="button"
         aria-label="Close leaguemates' needs"
@@ -262,9 +265,13 @@ function NeedsModal({
                     </span>
                     <span className="block truncate text-sm text-(--text-secondary)">
                       Needs{" "}
-                      <span className="font-semibold text-(--text-primary)">
-                        {mate.needs.join(", ")}
-                      </span>
+                      {mate.needs.length > 0 ? (
+                        <span className="font-semibold text-(--text-primary)">
+                          {mate.needs.join(", ")}
+                        </span>
+                      ) : (
+                        "Set"
+                      )}
                     </span>
                     {mate.faabLeft != null ? (
                       <span className="block text-sm text-(--text-secondary)">

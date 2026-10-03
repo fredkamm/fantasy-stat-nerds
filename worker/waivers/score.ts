@@ -283,8 +283,256 @@ function openRosterSlots(positions: string[], roster: SleeperRoster): number {
   return Math.max(0, capacity - active.length);
 }
 
-function topNeeds(need: Record<string, number>): string[] {
-  return [...SKILL].sort((a, b) => (need[b] ?? 0) - (need[a] ?? 0)).slice(0, 2);
+const STARTER_FLOOR: Record<string, number> = { QB: 12.0, RB: 8.0, WR: 8.0, TE: 5.0 };
+const FA_FLOOR: Record<string, number> = { QB: 8.0, RB: 5.0, WR: 5.0, TE: 4.0 };
+const NEED_THRESHOLD = 0.35;
+const SOFT_LEAN_FLOOR = 0.18;
+const SOFT_INJURY = new Set(["doubtful", "questionable"]);
+const SOFT_INJURY_WEIGHT: Record<string, number> = { doubtful: 1.2, questionable: 0.45 };
+
+function pyRound(value: number): number {
+  const floor = Math.floor(value);
+  const fraction = value - floor;
+  if (fraction > 0.5) return floor + 1;
+  if (fraction < 0.5) return floor;
+  return floor % 2 === 0 ? floor : floor + 1;
+}
+
+function onBye(
+  player: Player | null | undefined,
+  schedule: ReadonlySet<string>,
+): boolean {
+  const team = player?.team?.trim();
+  return Boolean(team && schedule.size > 0 && !schedule.has(team.toUpperCase()));
+}
+
+function faQualityByPosition(
+  rosters: readonly SleeperRoster[],
+  players: ReadonlyMap<string, Player>,
+  projections: StatMap,
+  scoring: Record<string, unknown> | null,
+): Record<string, number> {
+  const taken = new Set<string>();
+  for (const roster of rosters) {
+    for (const playerId of roster.players ?? []) {
+      if (playerId && playerId !== "0") taken.add(playerId);
+    }
+  }
+  const best: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+  for (const [playerId, player] of players) {
+    if (taken.has(playerId)) continue;
+    const pos = player.position;
+    if (!pos || !SKILL_SET.has(pos) || isUnplayable(player)) continue;
+    const points = projectedPoints(projections[playerId], scoring, pos) ?? 0;
+    if (points > (best[pos] ?? 0)) best[pos] = points;
+  }
+  return best;
+}
+
+function attributeSlotNeed(
+  scores: Record<string, number>,
+  slot: string,
+  player: Player | null,
+  weight: number,
+): void {
+  if (player?.position && SKILL_SET.has(player.position)) {
+    scores[player.position] = (scores[player.position] ?? 0) + weight;
+    return;
+  }
+  if (SKILL_SET.has(slot)) {
+    scores[slot] = (scores[slot] ?? 0) + weight;
+    return;
+  }
+  const eligible = (FLEX_ELIGIBLE[slot] ?? []).filter((pos) => SKILL_SET.has(pos));
+  if (eligible.length === 0) return;
+  const share = weight / eligible.length;
+  for (const pos of eligible) scores[pos] = (scores[pos] ?? 0) + share;
+}
+
+function softInjuryWeight(player: Player): number {
+  const injury = (player.injuryStatus ?? "").trim().toLowerCase();
+  if (!SOFT_INJURY.has(injury)) return 0;
+  return SOFT_INJURY_WEIGHT[injury] ?? 0;
+}
+
+function starterHoleWeight(
+  playerId: string | null | undefined,
+  player: Player | null,
+  schedule: ReadonlySet<string>,
+  projections: StatMap,
+  scoring: Record<string, unknown> | null,
+): number {
+  if (!playerId || playerId === "0" || !player) return 2.2;
+  if (isUnplayable(player)) return 2.6;
+  if (onBye(player, schedule)) return 2.0;
+  const soft = softInjuryWeight(player);
+  const points = projectedPoints(projections[playerId], scoring, player.position);
+  if (points == null) return Math.max(1.0, soft);
+  const floor = STARTER_FLOOR[player.position ?? ""] ?? 6.0;
+  const mild = player.position === "TE" ? 0.55 : 1.0;
+  if (points < floor * 0.55) return 1.1 + soft;
+  if (points < floor * 0.75) return 0.7 + soft;
+  if (points < floor) return 0.35 * mild + soft;
+  if (points < floor * 1.15) return 0.2 * mild + soft;
+  return soft;
+}
+
+function depthNeed(
+  rosterPositions: string[],
+  roster: SleeperRoster,
+  players: ReadonlyMap<string, Player>,
+  projections: StatMap,
+  scoring: Record<string, unknown> | null,
+  schedule: ReadonlySet<string>,
+): Record<string, number> {
+  const demand = positionDemand(rosterPositions);
+  const scores: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+  for (const pos of SKILL) {
+    const usable: number[] = [];
+    let hurtOrBye = 0;
+    for (const playerId of roster.players ?? []) {
+      if (!playerId || playerId === "0") continue;
+      const player = players.get(playerId);
+      if (player?.position !== pos) continue;
+      if (isUnplayable(player) || onBye(player, schedule)) {
+        hurtOrBye += 1;
+        continue;
+      }
+      usable.push(projectedPoints(projections[playerId], scoring, pos) ?? 0);
+    }
+    usable.sort((a, b) => b - a);
+    const slots = Math.max(1, pyRound(demand[pos] || 0.5));
+    const softScale = pos === "TE" ? 0.55 : 1.0;
+    if (usable.length < slots)
+      scores[pos] = (scores[pos] ?? 0) + (slots - usable.length) * 1.6;
+    else if (usable.length < slots + 1)
+      scores[pos] = (scores[pos] ?? 0) + 0.85 * softScale;
+    else if (usable.length < slots + 2)
+      scores[pos] = (scores[pos] ?? 0) + 0.35 * softScale;
+    if (hurtOrBye) scores[pos] = (scores[pos] ?? 0) + Math.min(hurtOrBye, 3) * 0.4;
+    const spare = usable.slice(slots);
+    if (spare.length > 0) {
+      const floor = STARTER_FLOOR[pos] ?? 6.0;
+      const weak = spare.slice(0, 2).filter((pts) => pts < floor * 0.7).length;
+      scores[pos] = (scores[pos] ?? 0) + weak * 0.25 * softScale;
+    }
+  }
+  return scores;
+}
+
+function upgradePressure(
+  rosterPositions: string[],
+  roster: SleeperRoster,
+  players: ReadonlyMap<string, Player>,
+  projections: StatMap,
+  scoring: Record<string, unknown> | null,
+  faQuality: Record<string, number>,
+): Record<string, number> {
+  const demand = positionDemand(rosterPositions);
+  const scores: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+  const byPos: Record<string, number[]> = {};
+  for (const playerId of roster.players ?? []) {
+    if (!playerId || playerId === "0") continue;
+    const player = players.get(playerId);
+    const pos = player?.position;
+    if (!player || !pos || !SKILL_SET.has(pos) || isUnplayable(player)) continue;
+    const points = projectedPoints(projections[playerId], scoring, pos) ?? 0;
+    (byPos[pos] ??= []).push(points);
+  }
+  for (const pos of SKILL) {
+    const owned = [...(byPos[pos] ?? [])].sort((a, b) => b - a);
+    const slots = Math.max(1, pyRound(demand[pos] || 0.5));
+    if (owned.length === 0) {
+      scores[pos] = (scores[pos] ?? 0) + 0.9;
+      continue;
+    }
+    const worstStarter = owned[Math.min(slots, owned.length) - 1] ?? 0;
+    const bestFa = faQuality[pos] ?? 0;
+    const floor = FA_FLOOR[pos] ?? 4.0;
+    if (bestFa < floor) continue;
+    const teScale = pos === "TE" ? 0.5 : 1.0;
+    if (bestFa >= worstStarter * 0.85) {
+      const gap = Math.max(0, bestFa - worstStarter);
+      scores[pos] =
+        (scores[pos] ?? 0) +
+        (0.45 + Math.min(gap / Math.max(floor, 1.0), 1.0) * 0.55) * teScale;
+    } else if (bestFa >= floor * 1.4 && worstStarter < (STARTER_FLOOR[pos] ?? 6.0)) {
+      scores[pos] = (scores[pos] ?? 0) + 0.3 * teScale;
+    }
+  }
+  return scores;
+}
+
+function applyFaAvailability(
+  scores: Record<string, number>,
+  faQuality: Record<string, number>,
+): Record<string, number> {
+  const adjusted: Record<string, number> = {};
+  for (const [pos, score] of Object.entries(scores)) {
+    if (score <= 0) {
+      adjusted[pos] = 0;
+      continue;
+    }
+    const best = faQuality[pos] ?? 0;
+    const floor = FA_FLOOR[pos] ?? 4.0;
+    if (best < floor * 0.6) adjusted[pos] = score * 0.35;
+    else if (best < floor) adjusted[pos] = score * 0.65;
+    else adjusted[pos] = score * (0.7 + 0.3 * Math.min(best / (floor * 2.5), 1.0));
+  }
+  return adjusted;
+}
+
+function rosterChaseScores(
+  rosterPositions: string[],
+  roster: SleeperRoster,
+  players: ReadonlyMap<string, Player>,
+  projections: StatMap,
+  scoring: Record<string, unknown> | null,
+  schedule: ReadonlySet<string>,
+  faQuality: Record<string, number>,
+): Record<string, number> {
+  const scores: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+  for (const [slot, playerId] of startingSlots(rosterPositions, [
+    ...(roster.starters ?? []),
+  ])) {
+    if (SKIP_SLOTS.has(slot)) continue;
+    const player = playerId && playerId !== "0" ? (players.get(playerId) ?? null) : null;
+    const weight = starterHoleWeight(playerId, player, schedule, projections, scoring);
+    if (weight) attributeSlotNeed(scores, slot, player, weight);
+  }
+  const depth = depthNeed(
+    rosterPositions,
+    roster,
+    players,
+    projections,
+    scoring,
+    schedule,
+  );
+  const upgrades = upgradePressure(
+    rosterPositions,
+    roster,
+    players,
+    projections,
+    scoring,
+    faQuality,
+  );
+  for (const pos of SKILL)
+    scores[pos] = (scores[pos] ?? 0) + (depth[pos] ?? 0) + (upgrades[pos] ?? 0);
+  return applyFaAvailability(scores, faQuality);
+}
+
+function rankedNeeds(
+  needByPos: Record<string, number>,
+  limit = 3,
+): Array<[string, number]> {
+  const ordered = Object.entries(needByPos).sort(
+    (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+  );
+  const strong = ordered.filter(([, score]) => score >= NEED_THRESHOLD);
+  if (strong.length > 0) return strong.slice(0, limit);
+  if (ordered.length > 0 && (ordered[0]?.[1] ?? 0) >= SOFT_LEAN_FLOOR)
+    return ordered.slice(0, 1);
+  return [];
 }
 
 function spendShares(profile: BidProfile): WaiverSpend[] {
@@ -365,17 +613,26 @@ function findRoster(rosters: SleeperRoster[], userId: string): SleeperRoster | n
   );
 }
 
-function toMate(ctx: WaiverContext, roster: SleeperRoster, self: boolean): WaiverMate {
+function toMate(
+  ctx: WaiverContext,
+  roster: SleeperRoster,
+  self: boolean,
+  faQuality: Record<string, number>,
+): WaiverMate {
   const userId = self ? ctx.userId : roster.owner_id;
   const user =
     ctx.users.find((row) => row.user_id === userId) ??
     ctx.users.find((row) => row.user_id === roster.owner_id);
-  const need = rosterNeedByPosition(
-    ctx.league.roster_positions ?? [],
-    roster.players,
+  const positions = ctx.league.roster_positions ?? [];
+  const scoring = ctx.league.scoring_settings ?? null;
+  const scores = rosterChaseScores(
+    positions,
+    roster,
     ctx.catalog,
     ctx.projections,
-    ctx.league.scoring_settings ?? null,
+    scoring,
+    ctx.playingTeams,
+    faQuality,
   );
   const ownerId = roster.owner_id ?? "";
   const profile = ownerId ? ctx.history?.byOwner[ownerId] : undefined;
@@ -383,7 +640,9 @@ function toMate(ctx: WaiverContext, roster: SleeperRoster, self: boolean): Waive
     name: shortName(user),
     avatar: user?.avatar ?? null,
     self,
-    needs: topNeeds(need),
+    needs: rankedNeeds(scores)
+      .slice(0, 2)
+      .map(([pos]) => pos),
     faabLeft: faabRemaining(ctx.league.settings ?? null, roster),
     style: bidStyle(tendencyLabel(profile, ctx.history?.leagueAvg ?? null)),
     ...mateBid(profile),
@@ -408,8 +667,14 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
   const superflex = isSuperflex(positions);
   const name = (ctx.league.name ?? ctx.league.league_id).trim();
 
+  const faQuality = faQualityByPosition(
+    ctx.rosters,
+    ctx.catalog,
+    ctx.projections,
+    scoring,
+  );
   const mates = ctx.rosters
-    .map((roster) => toMate(ctx, roster, roster === mine))
+    .map((roster) => toMate(ctx, roster, roster === mine, faQuality))
     .sort(byFaabLeft);
 
   if (!mine) {
