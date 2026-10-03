@@ -40,6 +40,4 @@ export const sleeperTrendingSchema = z.array(
     .passthrough(),
 );
 
-export type SleeperTrendingRow = z.infer<typeof sleeperTrendingSchema>[number];
-
 export const sleeperResearchSchema = z.record(z.string(), z.unknown());

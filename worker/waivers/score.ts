@@ -7,83 +7,32 @@ import type {
 import type { Player } from "../../shared/domain/player";
 import { FLEX_ELIGIBLE, SKIP_SLOTS, playerName } from "../../shared/sleeper/slots";
 import { projectedPoints, roundPoints } from "../lineup/projection";
-import type {
-  SleeperLeague,
-  SleeperLeagueUser,
-  SleeperRoster,
-} from "../sleeper/schemas/league";
-import type { BidProfile, FaabHistory } from "./history";
+import type { SleeperLeagueUser, SleeperRoster } from "../sleeper/schemas/league";
+import type { BidProfile } from "./history";
 import { faabBudget, isDynastyLeague, isFaabLeague } from "./leagueFacts";
 import type { DailyRanks } from "./ranks";
+import { bidForAdd, suggestFaabBid } from "./bid";
+import { pickDrop } from "./drops";
+import {
+  type Entry,
+  MIN_PROJ_KEEP,
+  SKILL,
+  SKILL_SET,
+  type StatMap,
+  type WaiverContext,
+  asNumber,
+  buildEntry,
+  isUnplayable,
+  keepAvailable,
+  seasonHasPpg,
+  takeTop,
+} from "./entries";
+import { minmax, scoreEntries } from "./scoring";
 
-const SKILL = ["QB", "RB", "WR", "TE"] as const;
-const SKILL_SET = new Set<string>(SKILL);
-const MAX_ADDS = 5;
-const MIN_PROJ_KEEP = 3;
-const SEARCH_RANK_KEEP = 400;
-const SF_QB_BONUS = 0.2;
-const HARD_INJURY = new Set(["out", "ir", "pup", "sus", "na", "cov", "dnr"]);
+export type { WaiverContext };
+export { seasonHasPpg };
+
 const FLEX_SLOTS = new Set(["FLEX", "REC_FLEX", "WRRB_FLEX", "SUPER_FLEX"]);
-const WEIGHTS: Record<string, number> = {
-  snap: 0.36,
-  proj: 0.34,
-  need: 0.14,
-  usage: 0.14,
-  trend72: 0.12,
-  trend24: 0.08,
-  rank: 0.12,
-  owned: 0.12,
-  ppg: 0.1,
-};
-
-type StatMap = Record<string, Record<string, unknown>>;
-
-type Entry = {
-  playerId: string;
-  player: Player;
-  proj: number | null;
-  trend24: number;
-  trend72: number;
-  rank: number | null;
-  owned: number | null;
-  ppg: number | null;
-  usage: number | null;
-  snap: number | null;
-  need: number;
-  score: number;
-};
-
-export type WaiverContext = {
-  league: SleeperLeague;
-  rosters: SleeperRoster[];
-  userId: string;
-  userStarters: string[];
-  catalog: ReadonlyMap<string, Player>;
-  projections: StatMap;
-  trending24: ReadonlyMap<string, number>;
-  trending72: ReadonlyMap<string, number>;
-  trendingIcon: ReadonlySet<string>;
-  seasonStats: StatMap;
-  recentStats: Map<number, StatMap>;
-  owned: ReadonlyMap<string, number>;
-  usePpg: boolean;
-  history: FaabHistory | null;
-  ranks: DailyRanks;
-  users: SleeperLeagueUser[];
-};
-
-function asNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim()) {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-}
-
-function num(value: unknown): number {
-  return asNumber(value) ?? 0;
-}
 
 function faabRemaining(
   settings: Record<string, unknown> | null | undefined,
@@ -103,27 +52,6 @@ function isSuperflex(positions: string[]): boolean {
   );
 }
 
-function isUnplayable(player: Player): boolean {
-  if (!player.team || player.active === false) return true;
-  const injury = (player.injuryStatus ?? "").trim().toLowerCase();
-  if (HARD_INJURY.has(injury)) return true;
-  const status = (player.status ?? "").trim().toLowerCase();
-  return (
-    status === "inactive" ||
-    status === "injured reserve" ||
-    status === "non football injury"
-  );
-}
-
-function isQb(player: Player): boolean {
-  return player.position === "QB" || player.fantasyPositions.includes("QB");
-}
-
-function skillPositions(player: Player): boolean {
-  if (player.position && SKILL_SET.has(player.position)) return true;
-  return player.fantasyPositions.some((position) => SKILL_SET.has(position));
-}
-
 function positionDemand(rosterPositions: string[]): Record<string, number> {
   const demand: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
   for (const slot of rosterPositions) {
@@ -141,24 +69,7 @@ function positionDemand(rosterPositions: string[]): Record<string, number> {
   return demand;
 }
 
-function minmax(values: Array<number | null | undefined>, reverse = false): number[] {
-  const present = values.filter(
-    (value): value is number => value != null && Number.isFinite(value),
-  );
-  if (present.length === 0) return values.map(() => 0);
-  const low = Math.min(...present);
-  const high = Math.max(...present);
-  if (high === low) {
-    return values.map((value) => (value != null && Number.isFinite(value) ? 1 : 0));
-  }
-  return values.map((value) => {
-    if (value == null || !Number.isFinite(value)) return 0;
-    const score = (value - low) / (high - low);
-    return reverse ? 1 - score : score;
-  });
-}
-
-export function rosterNeedByPosition(
+function rosterNeedByPosition(
   rosterPositions: string[],
   playerIds: readonly string[] | null | undefined,
   catalog: ReadonlyMap<string, Player>,
@@ -214,365 +125,6 @@ function needLabel(
     if (hasQb) return "QB depth";
   }
   return best;
-}
-
-function weekUsage(
-  row: Record<string, unknown> | undefined,
-  position: string | null,
-): number {
-  if (!row) return 0;
-  if (position === "QB") return num(row.pass_att);
-  if (position === "RB") return num(row.rush_att) + 0.5 * num(row.rec_tgt);
-  if (position === "WR" || position === "TE") return num(row.rec_tgt);
-  return 0;
-}
-
-function snapPct(row: Record<string, unknown> | undefined): number | null {
-  if (!row) return null;
-  const team = asNumber(row.tm_off_snp);
-  if (team == null || team <= 0) return null;
-  const snaps = asNumber(row.off_snp) ?? 0;
-  return Math.max(0, Math.min(1, snaps / team));
-}
-
-function recentSnap(playerId: string, recent: Map<number, StatMap>): number | null {
-  const weeks = [...recent.keys()].sort((a, b) => b - a);
-  for (const week of weeks) {
-    const pct = snapPct(recent.get(week)?.[playerId]);
-    if (pct != null) return pct;
-  }
-  return null;
-}
-
-function recentUsage(
-  playerId: string,
-  player: Player,
-  recent: Map<number, StatMap>,
-): number | null {
-  if (recent.size === 0) return null;
-  if (!player.position || !SKILL_SET.has(player.position)) return null;
-  const samples: number[] = [];
-  for (const stats of recent.values()) {
-    const row = stats[playerId];
-    if (!row) continue;
-    samples.push(weekUsage(row, player.position));
-  }
-  if (samples.length === 0) return null;
-  return samples.reduce((sum, value) => sum + value, 0) / samples.length;
-}
-
-function seasonPpg(
-  playerId: string,
-  player: Player,
-  seasonStats: StatMap,
-  scoring: Record<string, unknown> | null,
-): number | null {
-  const row = seasonStats[playerId];
-  if (!row) return null;
-  const games = asNumber(row.gp) ?? asNumber(row.gms_active);
-  if (!games) return null;
-  const points = projectedPoints(row, scoring, player.position) ?? asNumber(row.pts_ppr);
-  if (points == null) return null;
-  return points / games;
-}
-
-export function seasonHasPpg(seasonStats: StatMap): boolean {
-  return Object.values(seasonStats).some(
-    (row) => row && (asNumber(row.gp) != null || asNumber(row.pts_ppr) != null),
-  );
-}
-
-function snapRole(entry: Entry): number | null {
-  if (entry.snap == null) return null;
-  if (entry.proj == null || entry.proj < MIN_PROJ_KEEP) return entry.snap * 0.25;
-  return entry.snap;
-}
-
-function minmaxByPosition(entries: Entry[], key: "snap"): number[] {
-  const grouped = new Map<string, number[]>();
-  entries.forEach((entry, index) => {
-    const position = entry.player.position ?? "?";
-    const bucket = grouped.get(position) ?? [];
-    bucket.push(index);
-    grouped.set(position, bucket);
-  });
-  const scaled = entries.map(() => 0);
-  for (const indexes of grouped.values()) {
-    const local = minmax(indexes.map((index) => entries[index]?.[key]));
-    indexes.forEach((index, localIndex) => {
-      scaled[index] = local[localIndex] ?? 0;
-    });
-  }
-  return scaled;
-}
-
-function activeWeights(
-  usePpg: boolean,
-  useOwned: boolean,
-  useUsage: boolean,
-  useSnap: boolean,
-) {
-  const weights = { ...WEIGHTS };
-  if (!usePpg) delete weights.ppg;
-  if (!useOwned) delete weights.owned;
-  if (!useUsage) delete weights.usage;
-  if (!useSnap) delete weights.snap;
-  const total = Object.values(weights).reduce((sum, value) => sum + value, 0) || 1;
-  return Object.fromEntries(
-    Object.entries(weights).map(([key, value]) => [key, value / total]),
-  );
-}
-
-function scoreEntries(
-  entries: Entry[],
-  usePpg: boolean,
-  useOwned: boolean,
-  useUsage: boolean,
-  useSnap: boolean,
-  superflex: boolean,
-): Entry[] {
-  const weights = activeWeights(usePpg, useOwned, useUsage, useSnap);
-  const snapped = entries.map((entry) => ({ ...entry, snap: snapRole(entry) }));
-  const scaled: Record<string, number[]> = {
-    proj: minmax(entries.map((entry) => entry.proj)),
-    need: minmax(entries.map((entry) => entry.need)),
-    usage: minmax(entries.map((entry) => entry.usage)),
-    snap: useSnap ? minmaxByPosition(snapped, "snap") : entries.map(() => 0),
-    trend72: minmax(entries.map((entry) => entry.trend72)),
-    trend24: minmax(entries.map((entry) => entry.trend24)),
-    rank: minmax(
-      entries.map((entry) => entry.rank),
-      true,
-    ),
-    owned: useOwned ? minmax(entries.map((entry) => entry.owned)) : entries.map(() => 0),
-    ppg: usePpg ? minmax(entries.map((entry) => entry.ppg)) : entries.map(() => 0),
-  };
-  const scored = entries.map((entry, index) => {
-    let score = 0;
-    for (const [key, weight] of Object.entries(weights)) {
-      score += weight * (scaled[key]?.[index] ?? 0);
-    }
-    if (superflex && isQb(entry.player)) score += SF_QB_BONUS;
-    return { ...entry, score };
-  });
-  scored.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    return playerName(a.player, a.playerId).localeCompare(
-      playerName(b.player, b.playerId),
-    );
-  });
-  return scored;
-}
-
-function keepAvailable(
-  player: Player,
-  taken: Set<string>,
-  points: number | null,
-  trend24: number,
-  trend72: number,
-): boolean {
-  if (taken.has(player.playerId) || !skillPositions(player) || isUnplayable(player))
-    return false;
-  const trending = trend24 + trend72;
-  if (!trending && points == null) return false;
-  if (!trending && points != null && points < MIN_PROJ_KEEP) {
-    if (player.searchRank == null || player.searchRank > SEARCH_RANK_KEEP) return false;
-  }
-  return true;
-}
-
-function buildEntry(
-  player: Player,
-  ctx: WaiverContext,
-  scoring: Record<string, unknown> | null,
-  points: number | null,
-  need: number,
-  usePpg: boolean,
-  useOwned: boolean,
-): Entry {
-  const proj =
-    points ?? projectedPoints(ctx.projections[player.playerId], scoring, player.position);
-  return {
-    playerId: player.playerId,
-    player,
-    proj,
-    trend24: ctx.trending24.get(player.playerId) ?? 0,
-    trend72: ctx.trending72.get(player.playerId) ?? 0,
-    rank: player.searchRank ?? null,
-    owned: useOwned ? (ctx.owned.get(player.playerId) ?? null) : null,
-    ppg: usePpg ? seasonPpg(player.playerId, player, ctx.seasonStats, scoring) : null,
-    usage: recentUsage(player.playerId, player, ctx.recentStats),
-    snap: recentSnap(player.playerId, ctx.recentStats),
-    need,
-    score: 0,
-  };
-}
-
-function takeTop(ranked: Entry[]): Entry[] {
-  const picked: Entry[] = [];
-  const overflow: Entry[] = [];
-  const counts = new Map<string, number>();
-  for (const entry of ranked) {
-    const position = entry.player.position ?? "?";
-    if ((counts.get(position) ?? 0) < 2) {
-      picked.push(entry);
-      counts.set(position, (counts.get(position) ?? 0) + 1);
-    } else {
-      overflow.push(entry);
-    }
-    if (picked.length >= MAX_ADDS) return picked;
-  }
-  for (const entry of overflow) {
-    picked.push(entry);
-    if (picked.length >= MAX_ADDS) break;
-  }
-  return picked;
-}
-
-function withinReason(add: Entry, drop: Entry): boolean {
-  if (add.proj != null && drop.proj != null) return drop.proj <= add.proj + 3;
-  if (drop.proj == null) return true;
-  if (add.proj == null) return drop.proj <= 3;
-  return add.score + 0.05 >= drop.score;
-}
-
-function isDropProtected(entry: Entry, superflex: boolean): boolean {
-  const owned = entry.owned;
-  if (owned != null) {
-    if (owned >= 25) return true;
-    if (isQb(entry.player) && owned >= 18) return true;
-    if (!isQb(entry.player) && owned >= 20) return true;
-    return false;
-  }
-  if (isQb(entry.player) && superflex) return true;
-  const rank = entry.player.searchRank;
-  if (rank != null && rank <= 120) return true;
-  if (isQb(entry.player) && rank != null && rank <= 250) return true;
-  return false;
-}
-
-function dropSortKey(
-  entry: Entry,
-  bench: Set<string>,
-): [number, number, number, number, number, number] {
-  const onBench = bench.has(entry.playerId) ? 0 : 1;
-  return [
-    entry.proj != null ? 1 : 0,
-    entry.proj ?? 0,
-    entry.owned ?? 12,
-    onBench,
-    -(entry.player.searchRank ?? 9999),
-    entry.score,
-  ];
-}
-
-function compareDrop(a: Entry, b: Entry, bench: Set<string>): number {
-  const left = dropSortKey(a, bench);
-  const right = dropSortKey(b, bench);
-  for (let index = 0; index < left.length; index += 1) {
-    const delta = (left[index] ?? 0) - (right[index] ?? 0);
-    if (delta !== 0) return delta;
-  }
-  return 0;
-}
-
-function pickDrop(
-  add: Entry,
-  rosterEntries: Entry[],
-  bench: Set<string>,
-  rosterFull: boolean,
-  superflex: boolean,
-): Entry | null {
-  if (!rosterFull || rosterEntries.length === 0) return null;
-  const pool = rosterEntries.filter((entry) => !isDropProtected(entry, superflex));
-  if (pool.length === 0) return null;
-  const position = add.player.position ?? "?";
-  const same = pool.filter((entry) => (entry.player.position ?? "?") === position);
-  const source = same.length > 0 ? same : pool;
-  const reasonable = same.filter((entry) => withinReason(add, entry));
-  const cands = reasonable.length > 0 ? reasonable : source;
-  return cands.reduce((best, entry) =>
-    compareDrop(entry, best, bench) < 0 ? entry : best,
-  );
-}
-
-function startingSlots(positions: string[], starters: string[]): Array<[string, string]> {
-  const slots = positions.filter((slot) => !SKIP_SLOTS.has(slot));
-  const filled = [...starters];
-  while (filled.length < slots.length) filled.push("0");
-  return slots.map((slot, index) => [slot, filled[index] ?? "0"]);
-}
-
-function benchIds(roster: SleeperRoster, starterIds: Set<string>): string[] {
-  const reserve = new Set(roster.reserve ?? []);
-  const taxi = new Set(roster.taxi ?? []);
-  const out: string[] = [];
-  for (const playerId of roster.players ?? []) {
-    if (
-      !playerId ||
-      playerId === "0" ||
-      starterIds.has(playerId) ||
-      reserve.has(playerId) ||
-      taxi.has(playerId)
-    ) {
-      continue;
-    }
-    out.push(playerId);
-  }
-  return out;
-}
-
-function openRosterSlots(positions: string[], roster: SleeperRoster): number {
-  const capacity = positions.filter((slot) => slot !== "IR" && slot !== "TAXI").length;
-  const reserve = new Set(roster.reserve ?? []);
-  const taxi = new Set(roster.taxi ?? []);
-  const active = (roster.players ?? []).filter(
-    (playerId) =>
-      playerId && playerId !== "0" && !reserve.has(playerId) && !taxi.has(playerId),
-  );
-  return Math.max(0, capacity - active.length);
-}
-
-function suggestFaabBid(
-  entry: Entry,
-  remaining: number | null,
-  budget: number | null,
-  rankIndex: number,
-): number | null {
-  if (remaining == null || remaining <= 0) return null;
-  const need = entry.need || 0;
-  const score = entry.score || 0;
-  const owned = entry.owned;
-  const proj = entry.proj;
-  const budgetValue = budget ?? remaining;
-  let rate = 0.18 + 0.06 * Math.min(need, 1);
-  if (rankIndex === 0) rate += 0.04;
-  else if (rankIndex === 1) rate += 0.02;
-  const t24 = entry.trend24 || 0;
-  const t72 = entry.trend72 || 0;
-  if (t72 && t24 && t72 >= Math.max(t24 * 2, t24 + 50)) rate += 0.02;
-  rate = Math.min(rate, 0.28);
-
-  let bid100: number;
-  if (owned != null && owned > 0) {
-    bid100 = owned * rate;
-  } else {
-    bid100 = 1.5 + 3 * Math.min(score, 1.2) + 2 * need;
-    if (proj != null) bid100 += Math.min(Math.max(proj, 0), 15) * 0.15;
-    if (rankIndex === 0) bid100 += 1.5;
-    else if (rankIndex === 1) bid100 += 0.75;
-  }
-
-  let scale = 1;
-  if (budgetValue <= 100) scale = budgetValue / 100;
-  else if (budgetValue <= 200) scale = Math.sqrt(budgetValue / 100);
-
-  let bid = Math.trunc(Math.round(bid100 * scale));
-  const capPct = rankIndex === 0 ? 0.15 : 0.12;
-  bid = Math.min(bid, Math.max(1, Math.trunc(remaining * capPct)));
-  bid = Math.max(1, Math.min(bid, remaining));
-  if (bid >= remaining && remaining > 1 && rankIndex > 0) bid = remaining - 1;
-  return bid;
 }
 
 function tendencyLabel(
@@ -684,9 +236,41 @@ function iconsFor(
   return icons.slice(0, 2);
 }
 
-function bidForAdd(suggested: number | null, remaining: number): number | null {
-  if (suggested == null || remaining <= 0) return null;
-  return Math.max(1, Math.min(suggested, remaining));
+function startingSlots(positions: string[], starters: string[]): Array<[string, string]> {
+  const slots = positions.filter((slot) => !SKIP_SLOTS.has(slot));
+  const filled = [...starters];
+  while (filled.length < slots.length) filled.push("0");
+  return slots.map((slot, index) => [slot, filled[index] ?? "0"]);
+}
+
+function benchIds(roster: SleeperRoster, starterIds: Set<string>): string[] {
+  const reserve = new Set(roster.reserve ?? []);
+  const taxi = new Set(roster.taxi ?? []);
+  const out: string[] = [];
+  for (const playerId of roster.players ?? []) {
+    if (
+      !playerId ||
+      playerId === "0" ||
+      starterIds.has(playerId) ||
+      reserve.has(playerId) ||
+      taxi.has(playerId)
+    ) {
+      continue;
+    }
+    out.push(playerId);
+  }
+  return out;
+}
+
+function openRosterSlots(positions: string[], roster: SleeperRoster): number {
+  const capacity = positions.filter((slot) => slot !== "IR" && slot !== "TAXI").length;
+  const reserve = new Set(roster.reserve ?? []);
+  const taxi = new Set(roster.taxi ?? []);
+  const active = (roster.players ?? []).filter(
+    (playerId) =>
+      playerId && playerId !== "0" && !reserve.has(playerId) && !taxi.has(playerId),
+  );
+  return Math.max(0, capacity - active.length);
 }
 
 function findRoster(rosters: SleeperRoster[], userId: string): SleeperRoster | null {

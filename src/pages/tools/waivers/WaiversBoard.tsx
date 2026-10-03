@@ -9,6 +9,7 @@ import type {
 import { OpenInSleeper } from "../../../components/tools/ToolLeagueCard";
 import { ToolEmpty } from "../../../components/tools/ToolStatus";
 import { Select } from "../../../components/ui/Select";
+import { useFocusTrap } from "../../../components/ui/useFocusTrap";
 import { formatKickoff } from "../../../lib/format/kickoff";
 
 const ICONS: Record<WaiverIcon, { label: string; Icon: LucideIcon }> = {
@@ -64,15 +65,7 @@ function IconTile({
 
 function NeedsModal({ mates, onClose }: { mates: WaiverMate[]; onClose: () => void }) {
   const panelRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    panelRef.current?.focus();
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useFocusTrap(true, panelRef, onClose);
 
   return (
     <section
@@ -80,10 +73,6 @@ function NeedsModal({ mates, onClose }: { mates: WaiverMate[]; onClose: () => vo
       role="dialog"
       aria-modal="true"
       aria-labelledby="leaguemate-needs-title"
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
       className="fixed inset-0 z-40 flex h-dvh w-full flex-col overflow-hidden bg-(--surface) pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] outline-none"
     >
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-4 pb-2">

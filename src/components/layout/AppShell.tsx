@@ -5,6 +5,7 @@ import { InstallPromptBanner } from "../pwa/InstallPromptBanner";
 import { LeagueChromeHeader } from "./LeagueChromeHeader";
 import { useLeagueChrome, useLeagueChromePhase } from "./shell/leagueChrome";
 import { Skeleton } from "../ui/Skeleton";
+import { useFocusTrap } from "../ui/useFocusTrap";
 import { LeagueChromeProvider } from "./shell/LeagueChromeProvider";
 import { AuthProvider } from "../../lib/auth/AuthProvider";
 import { MyLeaguesProvider } from "../../lib/auth/MyLeaguesProvider";
@@ -36,38 +37,7 @@ function AppShellFrame() {
   const drawerRef = useRef<HTMLElement>(null);
   const drawerId = useId();
 
-  useEffect(() => {
-    if (!drawerOpen) return;
-
-    const previouslyFocused = document.activeElement;
-    drawerRef.current?.querySelector<HTMLElement>("a, button")?.focus();
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setDrawerPath(null);
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const drawer = drawerRef.current;
-      if (!drawer) return;
-      const items = drawerFocusable(drawer);
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!first || !last) return;
-      const active = document.activeElement;
-      const inside = active instanceof Node && drawer.contains(active);
-      if (event.shiftKey ? !inside || active === first : !inside || active === last) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      }
-    }
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
-    };
-  }, [drawerOpen]);
+  useFocusTrap(drawerOpen, drawerRef, () => setDrawerPath(null));
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -153,11 +123,4 @@ function AppShellFrame() {
       </div>
     </div>
   );
-}
-
-const DRAWER_FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-function drawerFocusable(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(DRAWER_FOCUSABLE)];
 }
