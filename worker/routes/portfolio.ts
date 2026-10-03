@@ -1,12 +1,21 @@
+import type { SessionUser } from "../auth/access";
 import { buildCurrentPortfolio } from "../portfolio/service";
-import { cachedSleeperJson, requireSleeperId } from "./leagueHandler";
+import { json } from "./jsonResponse";
+import { requireSleeperId, uncachedSleeperJson } from "./leagueHandler";
 
 export async function handleUserPortfolio(
-  request: Request,
   userIdRaw: string,
+  session: SessionUser,
 ): Promise<Response> {
   const user = requireSleeperId(userIdRaw, "A valid Sleeper user id is required.");
   if ("response" in user) return user.response;
 
-  return cachedSleeperJson(request, (client) => buildCurrentPortfolio(client, user.id));
+  if (session.sleeperLink?.userId !== user.id) {
+    return json(
+      { error: "forbidden", message: "You can only open your own portfolio." },
+      403,
+    );
+  }
+
+  return uncachedSleeperJson((client) => buildCurrentPortfolio(client, user.id));
 }

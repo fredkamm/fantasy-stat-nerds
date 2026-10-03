@@ -91,9 +91,10 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 
   const userPortfolio = url.pathname.match(/^\/api\/users\/([^/]+)\/portfolio$/);
   if (userPortfolio) {
-    return (
-      methodNotAllowed(request, "GET") ??
-      handleUserPortfolio(request, decodeURIComponent(userPortfolio[1] ?? ""))
+    const method = methodNotAllowed(request, "GET");
+    if (method) return method;
+    return withSession(request, env, (session) =>
+      handleUserPortfolio(decodeURIComponent(userPortfolio[1] ?? ""), session),
     );
   }
 

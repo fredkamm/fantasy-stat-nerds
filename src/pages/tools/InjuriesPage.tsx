@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { MainContainer } from "../../components/layout/MainContainer";
-import { ErrorState } from "../../components/ui/ErrorState";
-import { LoadingState } from "../../components/ui/LoadingState";
+import { ToolResult } from "../../components/tools/ToolResult";
 import { fetchInjuries } from "../../lib/api/injuries";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
@@ -20,9 +19,15 @@ export function InjuriesPage() {
 
   return (
     <MainContainer className="max-w-3xl space-y-4">
-      {loading ? <LoadingState label="Checking injuries" /> : null}
-      {!loading && error ? <ErrorState message={error} onRetry={retry} /> : null}
-      {!loading && data ? <InjuriesBoard data={data} onSelect={onSelect} /> : null}
+      <ToolResult
+        loading={loading}
+        loadingLabel="Checking injuries"
+        error={error}
+        onRetry={retry}
+        data={data}
+      >
+        {(injuries) => <InjuriesBoard data={injuries} onSelect={onSelect} />}
+      </ToolResult>
     </MainContainer>
   );
 }

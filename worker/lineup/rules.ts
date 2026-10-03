@@ -8,7 +8,15 @@ import type {
   LineupSignal,
   LineupTiming,
 } from "../../shared/api/lineup";
-import { SKIP_SLOTS, TIMING_FLEX_SLOTS, slotEligible } from "../../shared/sleeper/slots";
+import {
+  SKIP_SLOTS,
+  TIMING_FLEX_SLOTS,
+  injuryToken,
+  playerName,
+  playerPositions,
+  slotEligible,
+  statusToken,
+} from "../../shared/sleeper/slots";
 import type { SleeperStatMap } from "../sleeper/schemas/week";
 import { projectedPoints, roundPoints } from "./projection";
 import { gameForTeam, type TeamGame } from "./schedule";
@@ -69,23 +77,6 @@ export type LeagueCheckInput = {
   usageShares: ReadonlyMap<string, number>;
 };
 
-function playerPositions(player: Player | null): string[] {
-  if (!player) return [];
-  const positions = [...player.fantasyPositions];
-  if (player.position) positions.push(player.position);
-  return positions;
-}
-
-function playerName(player: Player | null, playerId: string): string {
-  if (player?.fullName) return player.fullName;
-  const combined = `${player?.firstName ?? ""} ${player?.lastName ?? ""}`.trim();
-  if (combined) return combined;
-  if (player?.position === "DEF" || /^[A-Za-z]+$/.test(playerId)) {
-    return `${player?.team ?? playerId} DEF`;
-  }
-  return playerId;
-}
-
 function starterReason(
   playerId: string | null,
   player: Player | null,
@@ -96,10 +87,10 @@ function starterReason(
   const team = player.team?.trim();
   if (!team) return "no_team";
   if (teamsInWeek.size > 0 && !teamsInWeek.has(team.toUpperCase())) return "bye";
-  const injury = (player.injuryStatus ?? "").trim().toLowerCase();
+  const injury = injuryToken(player);
   if (HARD_INJURY[injury]) return HARD_INJURY[injury];
   if (SOFT_INJURY[injury]) return SOFT_INJURY[injury];
-  const status = (player.status ?? "").trim().toLowerCase();
+  const status = statusToken(player);
   if (STATUS_INACTIVE.has(status)) return "inactive";
   if (player.active === false) return "inactive";
   return null;

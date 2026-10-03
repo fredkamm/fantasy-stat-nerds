@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { MainContainer } from "../../components/layout/MainContainer";
-import { ErrorState } from "../../components/ui/ErrorState";
-import { LoadingState } from "../../components/ui/LoadingState";
+import { ToolResult } from "../../components/tools/ToolResult";
 import { fetchLineup } from "../../lib/api/lineup";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
@@ -20,9 +19,15 @@ export function LineupPage() {
 
   return (
     <MainContainer className="max-w-3xl space-y-4">
-      {loading ? <LoadingState label="Checking lineups" /> : null}
-      {!loading && error ? <ErrorState message={error} onRetry={retry} /> : null}
-      {!loading && data ? <LineupBoard data={data} onSelect={onSelect} /> : null}
+      <ToolResult
+        loading={loading}
+        loadingLabel="Checking lineups"
+        error={error}
+        onRetry={retry}
+        data={data}
+      >
+        {(lineup) => <LineupBoard data={lineup} onSelect={onSelect} />}
+      </ToolResult>
     </MainContainer>
   );
 }

@@ -23,12 +23,12 @@ export async function requireSession(
 export async function withSession(
   request: Request,
   env: Env,
-  handler: () => Promise<Response>,
+  handler: (session: SessionUser) => Promise<Response>,
   now = Date.now(),
 ): Promise<Response> {
   const session = await requireSession(request, env, now);
   if (session instanceof Response) return session;
-  const response = await handler();
+  const response = await handler(session);
   return withSetCookie(response, session.setCookie, "private, no-store");
 }
 

@@ -1,4 +1,5 @@
 import type { Player } from "../../shared/domain/player";
+import { injuryToken, playerName, statusToken } from "../../shared/sleeper/slots";
 import type {
   InjuryAction,
   InjuryActionKind,
@@ -80,8 +81,8 @@ function settingOn(settings: Record<string, unknown> | null, key: string): boole
 
 function marks(player: Player): Marks {
   return {
-    injury: (player.injuryStatus ?? "").trim().toLowerCase(),
-    status: (player.status ?? "").trim().toLowerCase(),
+    injury: injuryToken(player),
+    status: statusToken(player),
   };
 }
 
@@ -111,16 +112,6 @@ function outOrDoubtful(player: Player): "Out" | "Doubtful" | null {
   if (injury === "out") return "Out";
   if (injury === "doubtful") return "Doubtful";
   return null;
-}
-
-function playerName(player: Player | null, playerId: string): string {
-  if (player?.fullName) return player.fullName;
-  const combined = `${player?.firstName ?? ""} ${player?.lastName ?? ""}`.trim();
-  if (combined) return combined;
-  if (player?.position === "DEF" || /^[A-Za-z]+$/.test(playerId)) {
-    return `${player?.team ?? playerId} DEF`;
-  }
-  return playerId;
 }
 
 function toPlayer(playerId: string, player: Player | null): InjuryPlayer {

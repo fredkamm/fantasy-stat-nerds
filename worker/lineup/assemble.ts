@@ -1,26 +1,11 @@
 import type { LineupResponse } from "../../shared/api/lineup";
-import { compareLeagueOrder } from "../discovery/service";
 import type { SleeperClient } from "../sleeper/client";
-import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
-import type { SleeperLeague } from "../sleeper/schemas/league";
+import { loadToolBoards, readNflWeek } from "../tools/context";
 import { checkLeague } from "./rules";
 import { buildTeamSchedule } from "./schedule";
 import { USAGE_LOOKBACK_WEEKS, usageShares, type PriorWeek } from "./signals";
 
 const ROSTER_CONCURRENCY = 4;
-const FRESH = { skipCache: true } as const;
-
-function currentWeek(state: {
-  display_week?: number | null;
-  week?: number | null;
-}): number | null {
-  const week = state.display_week || state.week;
-  return week ? week : null;
-}
-
-function isBestBall(league: SleeperLeague): boolean {
-  return Boolean(league.settings?.best_ball);
-}
 
 async function loadPriorWeeks(
   client: SleeperClient,
@@ -59,92 +44,51 @@ export async function assembleLineup(
   now = Date.now(),
   focusLeagueId: string | null = null,
 ): Promise<LineupResponse> {
-  const state = await client.getNflState();
-  const week = currentWeek(state);
-  const season = state.league_season || state.season || null;
-  if (!week || !season) {
+  const nfl = await readNflWeek(client);
+  if (!nfl) {
     return { week: null, checkedAt: now, projectionsAvailable: true, leagues: [] };
   }
 
-  const leaguesPromise = client.getUserLeagues(userId, season);
-  const playersPromise = getCachedPlayerCatalog(client, { now });
-  const scoresPromise = client.getWeekScores(season, week);
-  const projectionsPromise = client.getWeekProjections(season, week).catch(() => null);
-
-  const [leagues, catalog, scores, projections] = await Promise.all([
-    leaguesPromise,
-    playersPromise,
-    scoresPromise,
-    projectionsPromise,
+  const [loaded, scores, projections] = await Promise.all([
+    loadToolBoards(client, userId, nfl.week, nfl.season, now, focusLeagueId),
+    client.getWeekScores(nfl.season, nfl.week),
+    client.getWeekProjections(nfl.season, nfl.week).catch(() => null),
   ]);
 
   const projectionsAvailable = projections != null && Object.keys(projections).length > 0;
   const schedule = buildTeamSchedule(scores, now);
   const priorWeeks = projectionsAvailable
-    ? await loadPriorWeeks(client, season, week, now)
+    ? await loadPriorWeeks(client, nfl.season, nfl.week, now)
     : [];
   const lookback = priorWeeks
-    .filter((row) => row.week >= week - USAGE_LOOKBACK_WEEKS)
+    .filter((row) => row.week >= nfl.week - USAGE_LOOKBACK_WEEKS)
     .map((row) => row.stats);
-  const shares = usageShares(catalog, lookback);
-  const active = leagues
-    .filter((league) => !isBestBall(league))
-    .map((league) => ({
-      league,
-      displayOrder: league.display_order ?? null,
-      name: league.name ?? null,
-    }))
-    .sort(compareLeagueOrder);
+  const shares = usageShares(loaded.catalog, lookback);
 
-  const scoped = focusLeagueId
-    ? active.filter(({ league }) => league.league_id === focusLeagueId)
-    : active;
-  const rosterOptions = focusLeagueId ? FRESH : undefined;
-
-  const checked = await client.mapWithConcurrency(
-    scoped,
-    ROSTER_CONCURRENCY,
-    async ({ league }) => {
-      const [rosters, matchups] = await Promise.all([
-        client.getLeagueRosters(league.league_id, rosterOptions),
-        client.getLeagueMatchups(league.league_id, week, rosterOptions),
-      ]);
-      const roster = rosters.find(
-        (row) => row.owner_id === userId || (row.co_owners ?? []).includes(userId),
-      );
-      const matchup = roster
-        ? matchups.find((row) => row.roster_id === roster.roster_id)
-        : undefined;
-      const matchupStarters = matchup?.starters;
-      const starters =
-        matchupStarters && matchupStarters.length > 0
-          ? matchupStarters
-          : (roster?.starters ?? []);
-
-      return checkLeague({
-        leagueId: league.league_id,
-        name: (league.name ?? league.league_id).trim(),
-        rosterPositions: league.roster_positions,
-        scoring: league.scoring_settings ?? null,
-        starters,
-        players: roster?.players,
-        reserve: roster?.reserve,
-        taxi: roster?.taxi,
-        rosterFound: Boolean(roster),
-        catalog,
-        projections: projectionsAvailable ? projections : null,
-        projectionsAvailable,
-        schedule,
-        priorWeeks,
-        usageShares: shares,
-      });
-    },
+  const leagues = loaded.boards.map((board) =>
+    checkLeague({
+      leagueId: board.league.league_id,
+      name: (board.league.name ?? board.league.league_id).trim(),
+      rosterPositions: board.league.roster_positions,
+      scoring: board.league.scoring_settings ?? null,
+      starters: board.starters,
+      players: board.players,
+      reserve: board.reserve,
+      taxi: board.taxi,
+      rosterFound: board.rosterFound,
+      catalog: loaded.catalog,
+      projections: projectionsAvailable ? projections : null,
+      projectionsAvailable,
+      schedule,
+      priorWeeks,
+      usageShares: shares,
+    }),
   );
 
   return {
-    week,
+    week: nfl.week,
     checkedAt: now,
     projectionsAvailable,
-    leagues: checked,
+    leagues,
   };
 }

@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, ExternalLink } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import type {
   InjuryAction,
   InjuryActionKind,
@@ -7,29 +6,26 @@ import type {
   InjuryPlayer,
   InjuriesResponse,
 } from "../../../../shared/api/injuries";
-import { Select, type SelectOption } from "../../../components/ui/Select";
+import { Badge, type BadgeTone } from "../../../components/ui/Badge";
+import { LeaguePicker } from "../../../components/tools/LeaguePicker";
+import { PlayerName, PlayerRow } from "../../../components/tools/PlayerRow";
+import { ToolLeagueCard } from "../../../components/tools/ToolLeagueCard";
+import {
+  AllSetMark,
+  AttentionCount,
+  CheckedHero,
+  SideStatus,
+  ToolEmpty,
+  WeekLabel,
+} from "../../../components/tools/ToolStatus";
 import { formatKickoff } from "../../../lib/format/kickoff";
 import { cn } from "../../../lib/cn";
 
-const ALL_SET_PREVIEW = 6;
-
-const TAG: Record<InjuryActionKind, { label: string; className: string }> = {
-  move_off_ir: {
-    label: "Move off IR",
-    className: "border-(--warning) text-(--warning)",
-  },
-  move_to_ir: {
-    label: "Move to IR",
-    className: "border-(--accent) text-(--accent)",
-  },
-  bench: {
-    label: "Bench him",
-    className: "border-(--danger) text-(--danger)",
-  },
-  watch: {
-    label: "Watch",
-    className: "border-(--warning) text-(--warning)",
-  },
+const TAG: Record<InjuryActionKind, { label: string; tone: BadgeTone }> = {
+  move_off_ir: { label: "Move off IR", tone: "warning" },
+  move_to_ir: { label: "Move to IR", tone: "accent" },
+  bench: { label: "Bench him", tone: "danger" },
+  watch: { label: "Watch", tone: "warning" },
 };
 
 function attentionCount(league: InjuryLeague): number {
@@ -50,23 +46,13 @@ function irFull(league: InjuryLeague): boolean {
 
 function StatusMark({ league }: { league: InjuryLeague }) {
   if (league.status === "needs_attention") {
-    return (
-      <span className="inline-flex size-6 items-center justify-center rounded-full bg-(--warning) text-xs font-bold text-(--background)">
-        {attentionCount(league)}
-      </span>
-    );
+    return <AttentionCount count={attentionCount(league)} />;
   }
   if (league.status === "watch") {
-    const count = watchCount(league);
-    return (
-      <span className="inline-flex items-center gap-2 text-sm text-(--text-secondary)">
-        {count} to watch
-        <span className="size-2 rounded-full bg-(--accent)" aria-hidden />
-      </span>
-    );
+    return <SideStatus label={`${watchCount(league)} to watch`} />;
   }
   if (league.status === "all_set") {
-    return <Check aria-hidden className="size-4 text-(--accent)" />;
+    return <AllSetMark />;
   }
   return null;
 }
@@ -78,11 +64,11 @@ function IrNote({ league }: { league: InjuryLeague }) {
     <p
       className={cn(
         "px-4 py-3 text-sm",
-        over ? "text-(--warning)" : "text-(--text-secondary)",
+        over ? "bg-(--warning-soft) text-(--warning)" : "text-(--text-secondary)",
       )}
     >
       IR is full:{" "}
-      <span className="font-semibold">
+      <span className="font-semibold text-(--text-primary)">
         {league.ir.used} of {league.ir.slots} slots used.
       </span>
       {over ? " Sleeper won't let you make moves until one comes off." : null}
@@ -92,34 +78,19 @@ function IrNote({ league }: { league: InjuryLeague }) {
 
 function ActionTag({ action, full }: { action: InjuryActionKind; full: boolean }) {
   const tag = TAG[action];
-  const grey = action === "move_to_ir" && full;
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold",
-        grey ? "border-(--border) text-(--text-secondary)" : tag.className,
-      )}
-    >
-      {tag.label}
-    </span>
-  );
+  const tone = action === "move_to_ir" && full ? "neutral" : tag.tone;
+  return <Badge tone={tone}>{tag.label}</Badge>;
 }
 
 function ActionRow({ action, full }: { action: InjuryAction; full: boolean }) {
-  const meta = playerMeta(action);
   return (
-    <div className="flex items-start justify-between gap-3 px-4 py-3">
-      <div className="min-w-0">
-        <p className="font-semibold text-(--text-primary)">
-          {action.name}
-          {meta ? (
-            <span className="font-normal text-(--text-secondary)"> {meta}</span>
-          ) : null}
-        </p>
-        <p className="mt-0.5 text-sm text-(--text-secondary)">{action.reason}</p>
-      </div>
-      <ActionTag action={action.action} full={full} />
-    </div>
+    <PlayerRow
+      variant="injury"
+      name={action.name}
+      meta={playerMeta(action)}
+      detail={action.reason}
+      trailing={<ActionTag action={action.action} full={full} />}
+    />
   );
 }
 
@@ -144,36 +115,14 @@ function OnIrList({ players }: { players: InjuryPlayer[] }) {
       </div>
       {open ? (
         <ul className="mt-3 space-y-3">
-          {players.map((player) => {
-            const meta = playerMeta(player);
-            return (
-              <li key={player.playerId}>
-                <p className="font-semibold text-(--text-primary)">
-                  {player.name}
-                  {meta ? (
-                    <span className="font-normal text-(--text-secondary)"> {meta}</span>
-                  ) : null}
-                </p>
-              </li>
-            );
-          })}
+          {players.map((player) => (
+            <li key={player.playerId}>
+              <PlayerName name={player.name} meta={playerMeta(player)} variant="title" />
+            </li>
+          ))}
         </ul>
       ) : null}
     </div>
-  );
-}
-
-function OpenInSleeper({ leagueId }: { leagueId: string }) {
-  return (
-    <a
-      href={`https://sleeper.com/leagues/${leagueId}`}
-      target="_blank"
-      rel="noreferrer"
-      className="mx-4 mb-4 flex min-h-12 items-center justify-center gap-2 rounded-lg border border-(--accent) text-sm font-semibold text-(--accent)"
-    >
-      Open in Sleeper
-      <ExternalLink aria-hidden className="size-4" />
-    </a>
   );
 }
 
@@ -185,57 +134,21 @@ function clearCopy(league: InjuryLeague): string {
 function LeagueCard({ league }: { league: InjuryLeague }) {
   const full = irFull(league);
   return (
-    <section className="overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
-      {league.status === "no_roster" ? (
-        <p className="px-4 py-4 text-sm text-(--text-secondary)">
-          We couldn&apos;t find your roster in this league.
-        </p>
+    <ToolLeagueCard leagueId={league.leagueId} missing={league.status === "no_roster"}>
+      <IrNote league={league} />
+      {league.actions.length === 0 ? (
+        <p className="px-4 py-4 text-sm text-(--text-secondary)">{clearCopy(league)}</p>
       ) : (
-        <div className="divide-y divide-(--border)">
-          <IrNote league={league} />
-          {league.actions.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-(--text-secondary)">
-              {clearCopy(league)}
-            </p>
-          ) : (
-            league.actions.map((action) => (
-              <ActionRow
-                key={`${action.action}-${action.playerId}`}
-                action={action}
-                full={full}
-              />
-            ))
-          )}
-          <OnIrList players={league.onIr} />
-        </div>
+        league.actions.map((action) => (
+          <ActionRow
+            key={`${action.action}-${action.playerId}`}
+            action={action}
+            full={full}
+          />
+        ))
       )}
-      <OpenInSleeper leagueId={league.leagueId} />
-    </section>
-  );
-}
-
-function EmptyInjuries({ title, detail }: { title: string; detail: string }) {
-  return (
-    <div className="space-y-4">
-      <div className="flex size-12 items-center justify-center rounded-lg bg-(--surface-elevated) text-(--text-secondary)">
-        <Check aria-hidden className="size-5" />
-      </div>
-      <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-(--text-primary)">
-          {title}
-        </h1>
-        <p className="mt-1 text-sm text-(--text-secondary)">{detail}</p>
-      </div>
-    </div>
-  );
-}
-
-function defaultLeagueId(leagues: InjuryLeague[]): string {
-  return (
-    leagues.find((league) => league.status === "needs_attention")?.leagueId ??
-    leagues.find((league) => league.status === "watch")?.leagueId ??
-    leagues[0]?.leagueId ??
-    ""
+      <OnIrList players={league.onIr} />
+    </ToolLeagueCard>
   );
 }
 
@@ -248,35 +161,10 @@ export function InjuriesBoard({
 }) {
   const checked = data.leagues.filter((league) => league.status !== "no_roster");
   const needs = data.leagues.filter((league) => league.status === "needs_attention");
-  const watching = data.leagues.filter((league) => league.status === "watch");
-  const ready = data.leagues.filter((league) => league.status === "all_set");
-  const missed = data.leagues.filter((league) => league.status === "no_roster");
-  const [leagueId, setLeagueId] = useState(() => defaultLeagueId(data.leagues));
-  const [showAllReady, setShowAllReady] = useState(false);
-  const selected =
-    data.leagues.find((league) => league.leagueId === leagueId) ?? data.leagues[0];
-
-  useEffect(() => {
-    if (selected?.leagueId) onSelect?.(selected.leagueId);
-  }, [onSelect, selected?.leagueId]);
-
-  const options = useMemo(() => {
-    const visibleReady = showAllReady ? ready : ready.slice(0, ALL_SET_PREVIEW);
-    const rows: Array<{ league: InjuryLeague; group: string }> = [
-      ...needs.map((league) => ({ league, group: `Needs attention · ${needs.length}` })),
-      ...watching.map((league) => ({ league, group: `To watch · ${watching.length}` })),
-      ...visibleReady.map((league) => ({ league, group: `All set · ${ready.length}` })),
-      ...missed.map((league) => ({
-        league,
-        group: `Couldn't check · ${missed.length}`,
-      })),
-    ];
-    return rows;
-  }, [needs, watching, ready, missed, showAllReady]);
 
   if (data.week == null) {
     return (
-      <EmptyInjuries
+      <ToolEmpty
         title="No games this week"
         detail="Injury checks start again when the NFL season does."
       />
@@ -284,7 +172,7 @@ export function InjuriesBoard({
   }
   if (data.leagues.length === 0) {
     return (
-      <EmptyInjuries
+      <ToolEmpty
         title="No leagues to check"
         detail="Injury checks your Sleeper leagues that aren't best ball."
       />
@@ -307,9 +195,7 @@ export function InjuriesBoard({
   } else {
     summary = (
       <>
-        <div className="mb-3 flex size-12 items-center justify-center rounded-lg bg-(--accent-soft) text-(--accent)">
-          <Check aria-hidden className="size-5" />
-        </div>
+        <CheckedHero />
         <h1 className="font-display text-2xl font-semibold tracking-tight text-(--text-primary)">
           No injury moves needed
         </h1>
@@ -320,48 +206,26 @@ export function InjuriesBoard({
     );
   }
 
-  const selectOptions: SelectOption[] = options.map(({ league, group }) => ({
-    value: league.leagueId,
-    label: league.name,
-    group,
-    muted: league.status === "all_set" || league.status === "no_roster",
-    trailing: <StatusMark league={league} />,
-  }));
-  const hiddenReady = ready.length - ALL_SET_PREVIEW;
-
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
-          Week {data.week}
-        </p>
+        <WeekLabel week={data.week} />
         {summary}
       </div>
-      {selected ? (
-        <>
-          <Select
-            label="League"
-            labelHidden
-            triggerClassName="h-12"
-            value={selected.leagueId}
-            options={selectOptions}
-            onChange={setLeagueId}
-            triggerTrailing={<StatusMark league={selected} />}
-            footer={
-              !showAllReady && hiddenReady > 0 ? (
-                <button
-                  type="button"
-                  className="text-sm font-semibold text-(--accent)"
-                  onClick={() => setShowAllReady(true)}
-                >
-                  Show {hiddenReady} more
-                </button>
-              ) : null
-            }
-          />
-          <LeagueCard league={selected} />
-        </>
-      ) : null}
+      <LeaguePicker
+        leagues={data.leagues}
+        groups={[
+          { status: "needs_attention", title: "Needs attention" },
+          { status: "watch", title: "To watch" },
+          { status: "all_set", title: "All set" },
+          { status: "no_roster", title: "Couldn't check" },
+        ]}
+        priority={["needs_attention", "watch"]}
+        mark={(league) => <StatusMark league={league} />}
+        onSelect={onSelect}
+      >
+        {(league) => <LeagueCard league={league} />}
+      </LeaguePicker>
     </div>
   );
 }
