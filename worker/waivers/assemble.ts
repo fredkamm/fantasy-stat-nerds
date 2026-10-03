@@ -16,7 +16,9 @@ function planningWeek(week: number, now: number): number {
   return weekday === "Tue" ? week + 1 : week;
 }
 
-function countMap(rows: Array<{ player_id?: string | null; count?: number | null }>): Map<string, number> {
+function countMap(
+  rows: Array<{ player_id?: string | null; count?: number | null }>,
+): Map<string, number> {
   const counts = new Map<string, number>();
   for (const row of rows) {
     if (!row.player_id) continue;
@@ -45,11 +47,20 @@ export async function assembleWaivers(
   if (!nfl) return { week: null, checkedAt: now, leagues: [] };
 
   const week = planningWeek(nfl.week, now);
-  const loaded = await loadToolBoards(client, userId, week, nfl.season, now, focusLeagueId);
+  const loaded = await loadToolBoards(
+    client,
+    userId,
+    week,
+    nfl.season,
+    now,
+    focusLeagueId,
+  );
   const budget: FetchBudget = { spent: false };
   const state = await client.getNflState();
   const seasonType = (state.season_type ?? "regular").toLowerCase();
-  const needOwned = loaded.boards.some((board) => !isDynastyLeague(board.league.settings));
+  const needOwned = loaded.boards.some(
+    (board) => !isDynastyLeague(board.league.settings),
+  );
 
   const recentWeeks: number[] = [];
   const last = week - 1;
@@ -58,25 +69,35 @@ export async function assembleWaivers(
     for (let prior = first; prior <= last; prior += 1) recentWeeks.push(prior);
   }
 
-  const [projections, trending24, trending72, trendingIconRows, seasonStats, ownedRaw, recentRows, ranks] =
-    await Promise.all([
-      client.getWeekProjections(nfl.season, week).catch(() => ({})),
-      client.getTrendingAdds(24, 100).catch(() => []),
-      client.getTrendingAdds(72, 100).catch(() => []),
-      client.getTrendingAdds(24, 25).catch(() => []),
-      client.getSeasonStats(nfl.season).catch(() => ({})),
-      needOwned
-        ? client.getResearch(seasonType, nfl.season, week).catch(() => ({}))
-        : Promise.resolve({}),
-      client.mapWithConcurrency(recentWeeks, 3, async (prior) => {
-        try {
-          return { week: prior, stats: await client.getWeekStats(nfl.season, prior) };
-        } catch {
-          return null;
-        }
-      }),
-      loadDailyRanks(client, loaded.catalog, nfl.season, week, budget, now).catch(() => EMPTY_RANKS),
-    ]);
+  const [
+    projections,
+    trending24,
+    trending72,
+    trendingIconRows,
+    seasonStats,
+    ownedRaw,
+    recentRows,
+    ranks,
+  ] = await Promise.all([
+    client.getWeekProjections(nfl.season, week).catch(() => ({})),
+    client.getTrendingAdds(24, 100).catch(() => []),
+    client.getTrendingAdds(72, 100).catch(() => []),
+    client.getTrendingAdds(24, 25).catch(() => []),
+    client.getSeasonStats(nfl.season).catch(() => ({})),
+    needOwned
+      ? client.getResearch(seasonType, nfl.season, week).catch(() => ({}))
+      : Promise.resolve({}),
+    client.mapWithConcurrency(recentWeeks, 3, async (prior) => {
+      try {
+        return { week: prior, stats: await client.getWeekStats(nfl.season, prior) };
+      } catch {
+        return null;
+      }
+    }),
+    loadDailyRanks(client, loaded.catalog, nfl.season, week, budget, now).catch(
+      () => EMPTY_RANKS,
+    ),
+  ]);
 
   const recentStats = new Map<number, Record<string, Record<string, unknown>>>();
   for (const row of recentRows) {
@@ -85,7 +106,9 @@ export async function assembleWaivers(
   const usePpg = seasonHasPpg(seasonStats);
   const owned = ownedMap(ownedRaw);
   const iconIds = new Set(
-    trendingIconRows.map((row) => row.player_id).filter((id): id is string => Boolean(id)),
+    trendingIconRows
+      .map((row) => row.player_id)
+      .filter((id): id is string => Boolean(id)),
   );
 
   const leagues = [];

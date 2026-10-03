@@ -1,3 +1,4 @@
+import { SLEEPER_ROOT } from "./constants";
 import { mapWithConcurrency } from "./concurrency";
 import type { SleeperFetchOptions, SleeperHttpOptions } from "./http";
 import { SleeperHttpClient } from "./http";
@@ -279,7 +280,7 @@ export class SleeperClient {
       ? seasonType
       : "regular";
     const result = await this.http.getJson(
-      `/players/nfl/research/${kind}/${encodeURIComponent(season)}/${week}`,
+      `${SLEEPER_ROOT}/players/nfl/research/${kind}/${encodeURIComponent(season)}/${week}`,
       endpoint,
       (raw) => parseWithSchema(sleeperResearchSchema, raw, endpoint),
       options,

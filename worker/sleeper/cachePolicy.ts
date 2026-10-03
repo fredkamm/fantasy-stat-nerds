@@ -11,7 +11,7 @@ const SLEEPER_CACHE_TTL_SECONDS = {
   projections: 21_600,
   weekStats: 43_200,
   trending: 3_600,
-  research: 1_800,
+  research: 21_600,
   pastSeason: 86_400,
 } as const;
 

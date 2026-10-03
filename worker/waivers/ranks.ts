@@ -60,11 +60,17 @@ function absorb(
     if (touches >= 15) acc.bigGames.set(playerId, (acc.bigGames.get(playerId) ?? 0) + 1);
     if (touches > 0) {
       acc.touches.set(playerId, (acc.touches.get(playerId) ?? 0) + touches);
-      acc.yards.set(playerId, (acc.yards.get(playerId) ?? 0) + num(row.rush_yd) + num(row.rec_yd));
+      acc.yards.set(
+        playerId,
+        (acc.yards.get(playerId) ?? 0) + num(row.rush_yd) + num(row.rec_yd),
+      );
     }
     const player = catalog.get(playerId);
     if (countUsage && player?.position && SKILL.has(player.position)) {
-      acc.usageSum.set(playerId, (acc.usageSum.get(playerId) ?? 0) + weekUsage(row, player.position));
+      acc.usageSum.set(
+        playerId,
+        (acc.usageSum.get(playerId) ?? 0) + weekUsage(row, player.position),
+      );
       acc.usageCount.set(playerId, (acc.usageCount.get(playerId) ?? 0) + 1);
     }
     if (player?.position === "RB" && player.team) {

@@ -17,7 +17,10 @@ function cacheRequest(key: string): Request {
 }
 
 /** Shared 24-hour cache for bid history and proven/offense ranks. */
-export async function readDailyCache<T>(key: string, now = Date.now()): Promise<T | null> {
+export async function readDailyCache<T>(
+  key: string,
+  now = Date.now(),
+): Promise<T | null> {
   const hit = memory.get(key);
   if (hit && hit.expiresAt > now) return hit.value as T;
 
@@ -34,7 +37,11 @@ export async function readDailyCache<T>(key: string, now = Date.now()): Promise<
   }
 }
 
-export async function writeDailyCache(key: string, value: unknown, now = Date.now()): Promise<void> {
+export async function writeDailyCache(
+  key: string,
+  value: unknown,
+  now = Date.now(),
+): Promise<void> {
   memory.set(key, { expiresAt: now + DAILY_TTL_SECONDS * 1000, value });
   const cache = cacheStore();
   if (!cache) return;

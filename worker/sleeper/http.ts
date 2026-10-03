@@ -86,7 +86,9 @@ export class SleeperHttpClient {
     parse: (raw: unknown) => T,
     init?: RequestInit & SleeperFetchOptions,
   ): Promise<SleeperRequestResult<T>> {
-    const url = `${this.baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    const url = path.startsWith("https://")
+      ? path
+      : `${this.baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
     const skipCache = Boolean(init?.skipCache);
     const cacheTtlSeconds = init?.cacheTtlSeconds ?? sleeperTtlFromPath(path);
 

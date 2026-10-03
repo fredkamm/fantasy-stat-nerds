@@ -1,3 +1,4 @@
+export const SLEEPER_ROOT = "https://api.sleeper.app";
 export const SLEEPER_API_BASE = "https://api.sleeper.app/v1";
 
 export const DEFAULT_TIMEOUT_MS = 12_000;

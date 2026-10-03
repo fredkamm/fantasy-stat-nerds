@@ -7,17 +7,23 @@ function asNumber(value: unknown): number | null {
   return null;
 }
 
-export function isDynastyLeague(settings: Record<string, unknown> | null | undefined): boolean {
+export function isDynastyLeague(
+  settings: Record<string, unknown> | null | undefined,
+): boolean {
   const kind = settings?.type;
   return kind === 2 || kind === "2";
 }
 
-export function isFaabLeague(settings: Record<string, unknown> | null | undefined): boolean {
+export function isFaabLeague(
+  settings: Record<string, unknown> | null | undefined,
+): boolean {
   const waiverType = settings?.waiver_type;
   return waiverType === 2 || waiverType === "2";
 }
 
-export function faabBudget(settings: Record<string, unknown> | null | undefined): number | null {
+export function faabBudget(
+  settings: Record<string, unknown> | null | undefined,
+): number | null {
   const budget = asNumber(settings?.waiver_budget);
   return budget == null ? null : Math.trunc(budget);
 }

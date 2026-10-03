@@ -120,7 +120,10 @@ function summarize(
     faab: true,
     budget,
     byOwner,
-    leagueAvg: allBids.length > 0 ? allBids.reduce((sum, bid) => sum + bid, 0) / allBids.length : null,
+    leagueAvg:
+      allBids.length > 0
+        ? allBids.reduce((sum, bid) => sum + bid, 0) / allBids.length
+        : null,
     bidCount: allBids.length,
   };
 }
@@ -139,7 +142,9 @@ async function buildHistory(
   while (previous && !seen.has(previous) && chain.length < MAX_SEASONS && !budget.spent) {
     seen.add(previous);
     try {
-      const meta = await client.getLeague(previous, { cacheTtlSeconds: PAST_SEASON_TTL_SECONDS });
+      const meta = await client.getLeague(previous, {
+        cacheTtlSeconds: PAST_SEASON_TTL_SECONDS,
+      });
       chain.push(meta);
       previous = meta.previous_league_id ?? null;
     } catch (error) {
@@ -148,7 +153,10 @@ async function buildHistory(
     }
   }
 
-  const bucket = new Map<string, { bids: number[]; wins: number; fails: number; spent: number }>();
+  const bucket = new Map<
+    string,
+    { bids: number[]; wins: number; fails: number; spent: number }
+  >();
   for (const meta of chain) {
     if (budget.spent) break;
     const past = (meta.season ?? "") !== currentSeason;

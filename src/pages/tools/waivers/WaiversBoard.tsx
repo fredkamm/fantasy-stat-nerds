@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { ChartColumn, Link2, TrendingUp, type LucideIcon } from "lucide-react";
-import type { WaiverAdd, WaiverIcon, WaiversResponse } from "../../../../shared/api/waivers";
+import type {
+  WaiverAdd,
+  WaiverIcon,
+  WaiversResponse,
+} from "../../../../shared/api/waivers";
 import { OpenInSleeper } from "../../../components/tools/ToolLeagueCard";
 import { ToolEmpty } from "../../../components/tools/ToolStatus";
 import { Select } from "../../../components/ui/Select";
@@ -99,14 +103,19 @@ function AddRow({
             {proj && showDrop ? " · " : null}
             {showDrop ? (
               <>
-                Drop <span className="font-semibold text-(--text-primary)">{add.drop?.name}</span>
+                Drop{" "}
+                <span className="font-semibold text-(--text-primary)">
+                  {add.drop?.name}
+                </span>
               </>
             ) : null}
           </p>
         ) : null}
       </div>
       {add.bid != null ? (
-        <p className="shrink-0 text-base font-semibold text-(--accent) tabular-nums">${add.bid}</p>
+        <p className="shrink-0 text-base font-semibold text-(--accent) tabular-nums">
+          ${add.bid}
+        </p>
       ) : null}
     </li>
   );
@@ -122,7 +131,8 @@ export function WaiversBoard({
   const [leagueId, setLeagueId] = useState(data.leagues[0]?.leagueId ?? "");
   const [needsFor, setNeedsFor] = useState<string | null>(null);
   const [openTip, setOpenTip] = useState<string | null>(null);
-  const selected = data.leagues.find((league) => league.leagueId === leagueId) ?? data.leagues[0];
+  const selected =
+    data.leagues.find((league) => league.leagueId === leagueId) ?? data.leagues[0];
   const needsOpen = needsFor === selected?.leagueId;
 
   useEffect(() => {
@@ -216,7 +226,9 @@ export function WaiversBoard({
                 className="flex items-center justify-between gap-3 px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-(--text-primary)">{mate.name}</p>
+                  <p className="truncate font-semibold text-(--text-primary)">
+                    {mate.name}
+                  </p>
                   <p className="text-sm text-(--text-secondary)">Needs {mate.need}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
@@ -248,14 +260,18 @@ export function WaiversBoard({
                 add={add}
                 rosterFull={selected.rosterFull}
                 openTip={openTip}
-                onToggle={(key) => setOpenTip((current) => (current === key ? null : key))}
+                onToggle={(key) =>
+                  setOpenTip((current) => (current === key ? null : key))
+                }
               />
             ))}
           </ul>
         )}
       </section>
 
-      <p className="text-center text-xs text-(--text-secondary)">Trending data from Sleeper</p>
+      <p className="text-center text-xs text-(--text-secondary)">
+        Trending data from Sleeper
+      </p>
       <OpenInSleeper leagueId={selected.leagueId} inset={false} />
     </div>
   );

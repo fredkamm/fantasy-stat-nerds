@@ -1,8 +1,17 @@
-import type { WaiverAdd, WaiverIcon, WaiverLeague, WaiverStyle } from "../../shared/api/waivers";
+import type {
+  WaiverAdd,
+  WaiverIcon,
+  WaiverLeague,
+  WaiverStyle,
+} from "../../shared/api/waivers";
 import type { Player } from "../../shared/domain/player";
 import { FLEX_ELIGIBLE, SKIP_SLOTS, playerName } from "../../shared/sleeper/slots";
 import { projectedPoints, roundPoints } from "../lineup/projection";
-import type { SleeperLeague, SleeperLeagueUser, SleeperRoster } from "../sleeper/schemas/league";
+import type {
+  SleeperLeague,
+  SleeperLeagueUser,
+  SleeperRoster,
+} from "../sleeper/schemas/league";
 import type { BidProfile, FaabHistory } from "./history";
 import { faabBudget, isDynastyLeague, isFaabLeague } from "./leagueFacts";
 import type { DailyRanks } from "./ranks";
@@ -88,7 +97,10 @@ function faabRemaining(
 }
 
 function isSuperflex(positions: string[]): boolean {
-  return positions.includes("SUPER_FLEX") || positions.filter((slot) => slot === "QB").length >= 2;
+  return (
+    positions.includes("SUPER_FLEX") ||
+    positions.filter((slot) => slot === "QB").length >= 2
+  );
 }
 
 function isUnplayable(player: Player): boolean {
@@ -96,7 +108,11 @@ function isUnplayable(player: Player): boolean {
   const injury = (player.injuryStatus ?? "").trim().toLowerCase();
   if (HARD_INJURY.has(injury)) return true;
   const status = (player.status ?? "").trim().toLowerCase();
-  return status === "inactive" || status === "injured reserve" || status === "non football injury";
+  return (
+    status === "inactive" ||
+    status === "injured reserve" ||
+    status === "non football injury"
+  );
 }
 
 function isQb(player: Player): boolean {
@@ -126,7 +142,9 @@ function positionDemand(rosterPositions: string[]): Record<string, number> {
 }
 
 function minmax(values: Array<number | null | undefined>, reverse = false): number[] {
-  const present = values.filter((value): value is number => value != null && Number.isFinite(value));
+  const present = values.filter(
+    (value): value is number => value != null && Number.isFinite(value),
+  );
   if (present.length === 0) return values.map(() => 0);
   const low = Math.min(...present);
   const high = Math.max(...present);
@@ -165,11 +183,14 @@ export function rosterNeedByPosition(
     const slots = Math.max(1, demand[position] ?? 0.5);
     const take = Math.max(1, Math.round(slots));
     const starter = ranked.slice(0, take).reduce((sum, value) => sum + value, 0);
-    const bench = ranked.slice(take, take + 2).reduce((sum, value) => sum + value, 0) * 0.35;
+    const bench =
+      ranked.slice(take, take + 2).reduce((sum, value) => sum + value, 0) * 0.35;
     return starter + bench;
   });
   const scaled = minmax(coverage, true);
-  return Object.fromEntries(SKILL.map((position, index) => [position, scaled[index] ?? 0]));
+  return Object.fromEntries(
+    SKILL.map((position, index) => [position, scaled[index] ?? 0]),
+  );
 }
 
 function needLabel(
@@ -187,13 +208,18 @@ function needLabel(
     }
   }
   if (best === "QB") {
-    const hasQb = (playerIds ?? []).some((playerId) => catalog.get(playerId)?.position === "QB");
+    const hasQb = (playerIds ?? []).some(
+      (playerId) => catalog.get(playerId)?.position === "QB",
+    );
     if (hasQb) return "QB depth";
   }
   return best;
 }
 
-function weekUsage(row: Record<string, unknown> | undefined, position: string | null): number {
+function weekUsage(
+  row: Record<string, unknown> | undefined,
+  position: string | null,
+): number {
   if (!row) return 0;
   if (position === "QB") return num(row.pass_att);
   if (position === "RB") return num(row.rush_att) + 0.5 * num(row.rec_tgt);
@@ -218,7 +244,11 @@ function recentSnap(playerId: string, recent: Map<number, StatMap>): number | nu
   return null;
 }
 
-function recentUsage(playerId: string, player: Player, recent: Map<number, StatMap>): number | null {
+function recentUsage(
+  playerId: string,
+  player: Player,
+  recent: Map<number, StatMap>,
+): number | null {
   if (recent.size === 0) return null;
   if (!player.position || !SKILL_SET.has(player.position)) return null;
   const samples: number[] = [];
@@ -276,14 +306,21 @@ function minmaxByPosition(entries: Entry[], key: "snap"): number[] {
   return scaled;
 }
 
-function activeWeights(usePpg: boolean, useOwned: boolean, useUsage: boolean, useSnap: boolean) {
+function activeWeights(
+  usePpg: boolean,
+  useOwned: boolean,
+  useUsage: boolean,
+  useSnap: boolean,
+) {
   const weights = { ...WEIGHTS };
   if (!usePpg) delete weights.ppg;
   if (!useOwned) delete weights.owned;
   if (!useUsage) delete weights.usage;
   if (!useSnap) delete weights.snap;
   const total = Object.values(weights).reduce((sum, value) => sum + value, 0) || 1;
-  return Object.fromEntries(Object.entries(weights).map(([key, value]) => [key, value / total]));
+  return Object.fromEntries(
+    Object.entries(weights).map(([key, value]) => [key, value / total]),
+  );
 }
 
 function scoreEntries(
@@ -320,7 +357,9 @@ function scoreEntries(
   });
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    return playerName(a.player, a.playerId).localeCompare(playerName(b.player, b.playerId));
+    return playerName(a.player, a.playerId).localeCompare(
+      playerName(b.player, b.playerId),
+    );
   });
   return scored;
 }
@@ -332,7 +371,8 @@ function keepAvailable(
   trend24: number,
   trend72: number,
 ): boolean {
-  if (taken.has(player.playerId) || !skillPositions(player) || isUnplayable(player)) return false;
+  if (taken.has(player.playerId) || !skillPositions(player) || isUnplayable(player))
+    return false;
   const trending = trend24 + trend72;
   if (!trending && points == null) return false;
   if (!trending && points != null && points < MIN_PROJ_KEEP) {
@@ -351,8 +391,7 @@ function buildEntry(
   useOwned: boolean,
 ): Entry {
   const proj =
-    points ??
-    projectedPoints(ctx.projections[player.playerId], scoring, player.position);
+    points ?? projectedPoints(ctx.projections[player.playerId], scoring, player.position);
   return {
     playerId: player.playerId,
     player,
@@ -412,7 +451,10 @@ function isDropProtected(entry: Entry, superflex: boolean): boolean {
   return false;
 }
 
-function dropSortKey(entry: Entry, bench: Set<string>): [number, number, number, number, number, number] {
+function dropSortKey(
+  entry: Entry,
+  bench: Set<string>,
+): [number, number, number, number, number, number] {
   const onBench = bench.has(entry.playerId) ? 0 : 1;
   return [
     entry.proj != null ? 1 : 0,
@@ -449,7 +491,9 @@ function pickDrop(
   const source = same.length > 0 ? same : pool;
   const reasonable = same.filter((entry) => withinReason(add, entry));
   const cands = reasonable.length > 0 ? reasonable : source;
-  return cands.reduce((best, entry) => (compareDrop(entry, best, bench) < 0 ? entry : best));
+  return cands.reduce((best, entry) =>
+    compareDrop(entry, best, bench) < 0 ? entry : best,
+  );
 }
 
 function startingSlots(positions: string[], starters: string[]): Array<[string, string]> {
@@ -464,7 +508,13 @@ function benchIds(roster: SleeperRoster, starterIds: Set<string>): string[] {
   const taxi = new Set(roster.taxi ?? []);
   const out: string[] = [];
   for (const playerId of roster.players ?? []) {
-    if (!playerId || playerId === "0" || starterIds.has(playerId) || reserve.has(playerId) || taxi.has(playerId)) {
+    if (
+      !playerId ||
+      playerId === "0" ||
+      starterIds.has(playerId) ||
+      reserve.has(playerId) ||
+      taxi.has(playerId)
+    ) {
       continue;
     }
     out.push(playerId);
@@ -477,7 +527,8 @@ function openRosterSlots(positions: string[], roster: SleeperRoster): number {
   const reserve = new Set(roster.reserve ?? []);
   const taxi = new Set(roster.taxi ?? []);
   const active = (roster.players ?? []).filter(
-    (playerId) => playerId && playerId !== "0" && !reserve.has(playerId) && !taxi.has(playerId),
+    (playerId) =>
+      playerId && playerId !== "0" && !reserve.has(playerId) && !taxi.has(playerId),
   );
   return Math.max(0, capacity - active.length);
 }
@@ -487,21 +538,19 @@ function suggestFaabBid(
   remaining: number | null,
   budget: number | null,
   rankIndex: number,
-  marketFactor: number,
 ): number | null {
   if (remaining == null || remaining <= 0) return null;
-  const need = entry.need;
-  const score = entry.score;
+  const need = entry.need || 0;
+  const score = entry.score || 0;
   const owned = entry.owned;
   const proj = entry.proj;
   const budgetValue = budget ?? remaining;
-  const market = Math.max(0.85, Math.min(1.25, marketFactor));
   let rate = 0.18 + 0.06 * Math.min(need, 1);
   if (rankIndex === 0) rate += 0.04;
   else if (rankIndex === 1) rate += 0.02;
-  if (entry.trend72 && entry.trend24 && entry.trend72 >= Math.max(entry.trend24 * 2, entry.trend24 + 50)) {
-    rate += 0.02;
-  }
+  const t24 = entry.trend24 || 0;
+  const t72 = entry.trend72 || 0;
+  if (t72 && t24 && t72 >= Math.max(t24 * 2, t24 + 50)) rate += 0.02;
   rate = Math.min(rate, 0.28);
 
   let bid100: number;
@@ -518,46 +567,24 @@ function suggestFaabBid(
   if (budgetValue <= 100) scale = budgetValue / 100;
   else if (budgetValue <= 200) scale = Math.sqrt(budgetValue / 100);
 
-  let bid = Math.trunc(Math.round(bid100 * scale * market));
-  const capPct = rankIndex === 0 ? (market >= 1.12 ? 0.18 : 0.15) : 0.12;
+  let bid = Math.trunc(Math.round(bid100 * scale));
+  const capPct = rankIndex === 0 ? 0.15 : 0.12;
   bid = Math.min(bid, Math.max(1, Math.trunc(remaining * capPct)));
   bid = Math.max(1, Math.min(bid, remaining));
   if (bid >= remaining && remaining > 1 && rankIndex > 0) bid = remaining - 1;
   return bid;
 }
 
-function marketFactor(history: FaabHistory | null, myUserId: string | null): number {
-  if (!history || history.bidCount < 8) return 1;
-  const budget = history.budget ?? 100;
-  const expected = Math.max(3, budget * 0.08);
-  const leagueAvg = history.leagueAvg;
-  const baseline = leagueAvg != null && leagueAvg > 0 ? leagueAvg : expected;
-  const rivals = Object.entries(history.byOwner)
-    .filter(([ownerId, profile]) => ownerId !== myUserId && profile.count >= 3)
-    .map(([, profile]) => profile);
-  let factor = 1;
-  if (leagueAvg != null) {
-    if (leagueAvg >= expected * 1.35) factor += 0.12;
-    else if (leagueAvg >= expected * 1.15) factor += 0.06;
-    else if (leagueAvg <= expected * 0.6) factor -= 0.08;
-    else if (leagueAvg <= expected * 0.75) factor -= 0.04;
-  }
-  if (rivals.length > 0) {
-    const topAvg = Math.max(...rivals.map((profile) => profile.avg));
-    const topMax = Math.max(...rivals.map((profile) => profile.max));
-    if (topAvg >= baseline * 1.4) factor += 0.08;
-    else if (topAvg >= baseline * 1.2) factor += 0.04;
-    if (topMax >= Math.max(40, budget * 0.35)) factor += 0.03;
-  }
-  return Math.max(0.85, Math.min(1.25, factor));
-}
-
-function tendencyLabel(profile: BidProfile | undefined, leagueAvg: number | null): string | null {
+function tendencyLabel(
+  profile: BidProfile | undefined,
+  leagueAvg: number | null,
+): string | null {
   if (!profile || profile.count <= 0) return null;
   const baseline = leagueAvg != null && leagueAvg > 0 ? leagueAvg : 8;
   if (profile.count < 4) return "quiet";
   if (profile.avg >= baseline * 1.55) return "whale";
-  if (profile.avg >= baseline * 1.25 && profile.max >= Math.max(40, baseline * 5)) return "whale";
+  if (profile.avg >= baseline * 1.25 && profile.max >= Math.max(40, baseline * 5))
+    return "whale";
   if (profile.avg <= Math.max(baseline * 0.5, 2)) return "frugal";
   if (profile.count >= 18 && profile.avg <= baseline * 1.2) return "busy";
   return "steady";
@@ -621,34 +648,45 @@ function handcuffBoost(
   return boost;
 }
 
-function isChartHandcuff(player: Player, startersByTeam: Map<string, string>): string | null {
-  if (player.position !== "RB" || player.depthChartPosition !== "RB" || player.depthChartOrder !== 2) {
+function isChartHandcuff(
+  player: Player,
+  startersByTeam: Map<string, string>,
+): string | null {
+  if (
+    player.position !== "RB" ||
+    player.depthChartPosition !== "RB" ||
+    player.depthChartOrder !== 2
+  ) {
     return null;
   }
   if (!player.team) return null;
   return startersByTeam.get(player.team) ?? null;
 }
 
-function iconsFor(entry: Entry, handcuff: boolean, trending: ReadonlySet<string>, ranks: DailyRanks): WaiverIcon[] {
+function iconsFor(
+  entry: Entry,
+  handcuff: boolean,
+  trending: ReadonlySet<string>,
+  ranks: DailyRanks,
+): WaiverIcon[] {
   const icons: WaiverIcon[] = [];
   if (handcuff) icons.push("handcuff");
   if (trending.has(entry.playerId)) icons.push("trending");
   const season = ranks.usageAvg[entry.playerId];
-  if (entry.usage != null && season != null && season > 0 && entry.usage >= season * 1.2) {
+  if (
+    entry.usage != null &&
+    season != null &&
+    season > 0 &&
+    entry.usage >= season * 1.2
+  ) {
     icons.push("usage_up");
   }
   return icons.slice(0, 2);
 }
 
-function bidForAdd(floor: number | null, highest: number | null, remaining: number): number | null {
-  if (remaining <= 0) return null;
-  let bid = floor;
-  if (highest != null) {
-    const over = Math.round(highest + 1);
-    bid = bid == null ? over : Math.max(bid, over);
-  }
-  if (bid == null) return null;
-  return Math.min(remaining, Math.max(bid, 1));
+function bidForAdd(suggested: number | null, remaining: number): number | null {
+  if (suggested == null || remaining <= 0) return null;
+  return Math.max(1, Math.min(suggested, remaining));
 }
 
 function findRoster(rosters: SleeperRoster[], userId: string): SleeperRoster | null {
@@ -672,15 +710,21 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
     .filter((roster) => roster !== mine)
     .map((roster) => {
       const user = ctx.users.find((row) => row.user_id === roster.owner_id);
-      const need = rosterNeedByPosition(positions, roster.players, ctx.catalog, ctx.projections, scoring);
+      const need = rosterNeedByPosition(
+        positions,
+        roster.players,
+        ctx.catalog,
+        ctx.projections,
+        scoring,
+      );
       const ownerId = roster.owner_id ?? "";
       return {
         name: shortName(user),
         need: needLabel(need, roster.players, ctx.catalog),
         faabLeft: faabRemaining(settings, roster),
-        style: bidStyle(tendencyLabel(ctx.history?.byOwner[ownerId], ctx.history?.leagueAvg ?? null)),
-        needByPos: need,
-        profile: ownerId ? ctx.history?.byOwner[ownerId] : undefined,
+        style: bidStyle(
+          tendencyLabel(ctx.history?.byOwner[ownerId], ctx.history?.leagueAvg ?? null),
+        ),
       };
     });
 
@@ -692,16 +736,17 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
       need: null,
       rosterFull: false,
       adds: [],
-      leaguemates: mates.map(({ name: mateName, need, faabLeft, style }) => ({
-        name: mateName,
-        need,
-        faabLeft,
-        style,
-      })),
+      leaguemates: mates,
     };
   }
 
-  const myNeed = rosterNeedByPosition(positions, mine.players, ctx.catalog, ctx.projections, scoring);
+  const myNeed = rosterNeedByPosition(
+    positions,
+    mine.players,
+    ctx.catalog,
+    ctx.projections,
+    scoring,
+  );
   const taken = new Set<string>();
   for (const roster of ctx.rosters) {
     for (const playerId of roster.players ?? []) {
@@ -711,7 +756,11 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
 
   const faEntries: Entry[] = [];
   for (const player of ctx.catalog.values()) {
-    const points = projectedPoints(ctx.projections[player.playerId], scoring, player.position);
+    const points = projectedPoints(
+      ctx.projections[player.playerId],
+      scoring,
+      player.position,
+    );
     const trend24 = ctx.trending24.get(player.playerId) ?? 0;
     const trend72 = ctx.trending72.get(player.playerId) ?? 0;
     if (!keepAvailable(player, taken, points, trend24, trend72)) continue;
@@ -721,17 +770,28 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
     faEntries.push(buildEntry(player, ctx, scoring, points, need, ctx.usePpg, useOwned));
   }
 
-  const starters =
-    ctx.userStarters.length > 0 ? ctx.userStarters : (mine.starters ?? []);
+  const starters = ctx.userStarters.length > 0 ? ctx.userStarters : (mine.starters ?? []);
   const slots = startingSlots(positions, starters);
-  const starterIds = new Set(slots.map(([, playerId]) => playerId).filter((playerId) => playerId && playerId !== "0"));
+  const starterIds = new Set(
+    slots
+      .map(([, playerId]) => playerId)
+      .filter((playerId) => playerId && playerId !== "0"),
+  );
   const bench = new Set(benchIds(mine, starterIds));
   const rosterEntries: Entry[] = [];
   for (const playerId of [...starterIds, ...bench]) {
     const player = ctx.catalog.get(playerId);
     if (!player || !player.position || !SKILL_SET.has(player.position)) continue;
     rosterEntries.push(
-      buildEntry(player, ctx, scoring, null, myNeed[player.position] ?? 0, ctx.usePpg, useOwned),
+      buildEntry(
+        player,
+        ctx,
+        scoring,
+        null,
+        myNeed[player.position] ?? 0,
+        ctx.usePpg,
+        useOwned,
+      ),
     );
   }
 
@@ -761,12 +821,16 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
     if (!starterId) return entry;
     return {
       ...entry,
-      score: entry.score + handcuffBoost(entry.player, starterId, slots, ctx.catalog, ctx.ranks),
+      score:
+        entry.score +
+        handcuffBoost(entry.player, starterId, slots, ctx.catalog, ctx.ranks),
     };
   });
   pool.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    return playerName(a.player, a.playerId).localeCompare(playerName(b.player, b.playerId));
+    return playerName(a.player, a.playerId).localeCompare(
+      playerName(b.player, b.playerId),
+    );
   });
 
   const rosterIds = new Set(rosterEntries.map((entry) => entry.playerId));
@@ -776,23 +840,14 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
   const rosterFull = openSpots === 0;
   const remaining = faabRemaining(settings, mine);
   const budget = faabBudget(settings);
-  const market = marketFactor(ctx.history, mine.owner_id ?? ctx.userId);
 
   const adds: WaiverAdd[] = faRanked.map((entry, index) => {
-    const floor = remaining == null ? null : suggestFaabBid(entry, remaining, budget, index, market);
-    let highest: number | null = null;
-    if (remaining != null && ctx.history) {
-      for (const mate of mates) {
-        if (!mate.profile) continue;
-        const mateNeed = mate.needByPos[entry.player.position ?? ""] ?? 0;
-        if (mateNeed < 0.6) continue;
-        const estimate = mate.profile.avg + mateNeed * (mate.profile.max - mate.profile.avg);
-        const capped = mate.faabLeft == null ? estimate : Math.min(estimate, mate.faabLeft);
-        highest = highest == null ? capped : Math.max(highest, capped);
-      }
-    }
-    const bid = remaining == null ? null : bidForAdd(floor, highest, remaining);
-    const drop = rosterFull ? pickDrop(entry, rosterRanked, bench, true, superflex) : null;
+    const suggested =
+      remaining == null ? null : suggestFaabBid(entry, remaining, budget, index);
+    const bid = remaining == null ? null : bidForAdd(suggested, remaining);
+    const drop = rosterFull
+      ? pickDrop(entry, rosterRanked, bench, true, superflex)
+      : null;
     const starterId = isChartHandcuff(entry.player, startersByTeam);
     return {
       playerId: entry.playerId,
@@ -815,11 +870,6 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
     need: needLabel(myNeed, mine.players, ctx.catalog),
     rosterFull,
     adds,
-    leaguemates: mates.map(({ name: mateName, need, faabLeft, style }) => ({
-      name: mateName,
-      need,
-      faabLeft,
-      style,
-    })),
+    leaguemates: mates,
   };
 }
