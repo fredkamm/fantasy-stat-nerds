@@ -227,7 +227,7 @@ export function checkInjuries(input: InjuryCheckInput): InjuryLeague {
       push("move_off_ir", playerId, player, moveOffReason(row));
       continue;
     }
-    onIr.push(toPlayer(playerId, player));
+    if (outOrDoubtful(player)) onIr.push(toPlayer(playerId, player));
   }
 
   const active = [
@@ -242,8 +242,15 @@ export function checkInjuries(input: InjuryCheckInput): InjuryLeague {
     const row = eligibility(player, input.settings);
     const soft = outOrDoubtful(player);
     if (row.eligible && slots > 0) {
-      const reason = irFull ? `${row.line ?? ""}${FULL_SUFFIX}`.trim() : (row.line ?? "");
-      push("move_to_ir", playerId, player, reason);
+      if (irFull) {
+        if (where === "start") {
+          push("bench", playerId, player, `${row.line ?? ""}${FULL_SUFFIX}`.trim());
+        } else {
+          push("watch", playerId, player, FULL_SUFFIX.trim());
+        }
+      } else {
+        push("move_to_ir", playerId, player, row.line ?? "");
+      }
       continue;
     }
     if (where === "start" && ((soft && !row.eligible) || (slots === 0 && row.eligible))) {
