@@ -7,6 +7,21 @@ import type {
 } from "../sleeper/schemas/player";
 import { asStringArray, optionalString } from "./helpers";
 
+function finiteNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+function positiveRank(value: unknown): number | null {
+  const parsed = finiteNumber(value);
+  if (parsed == null || parsed <= 0) return null;
+  return parsed;
+}
+
 function normalizePlayer(
   dto: SleeperPlayerDto,
   fallbackId?: string,
@@ -26,6 +41,11 @@ function normalizePlayer(
     injuryStatus: optionalString(dto.injury_status),
     active: dto.active ?? null,
     fantasyPositions: asStringArray(dto.fantasy_positions),
+    searchRank: positiveRank(dto.search_rank),
+    depthChartOrder: finiteNumber(dto.depth_chart_order),
+    depthChartPosition: optionalString(
+      typeof dto.depth_chart_position === "string" ? dto.depth_chart_position : null,
+    ),
     availability: playerId
       ? available()
       : unavailable("missing_field", "player_id is required"),

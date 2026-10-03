@@ -30,3 +30,16 @@ export const sleeperStatMapSchema = z.record(
 );
 
 export type SleeperStatMap = z.infer<typeof sleeperStatMapSchema>;
+
+export const sleeperTrendingSchema = z.array(
+  z
+    .object({
+      player_id: nullableString,
+      count: nullableNumber,
+    })
+    .passthrough(),
+);
+
+export type SleeperTrendingRow = z.infer<typeof sleeperTrendingSchema>[number];
+
+export const sleeperResearchSchema = z.record(z.string(), z.unknown());

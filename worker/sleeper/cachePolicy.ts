@@ -10,6 +10,9 @@ const SLEEPER_CACHE_TTL_SECONDS = {
   playerCatalog: 3_600,
   projections: 21_600,
   weekStats: 43_200,
+  trending: 3_600,
+  research: 1_800,
+  pastSeason: 86_400,
 } as const;
 
 export type SleeperFetchOptions = {
@@ -31,6 +34,8 @@ export function sleeperTtlFromPath(path: string): number {
   if (normalized.includes("/user/")) return SLEEPER_CACHE_TTL_SECONDS.discovery;
   if (normalized.includes("/projections/nfl/"))
     return SLEEPER_CACHE_TTL_SECONDS.projections;
+  if (normalized.includes("/trending/")) return SLEEPER_CACHE_TTL_SECONDS.trending;
+  if (normalized.includes("/research/")) return SLEEPER_CACHE_TTL_SECONDS.research;
   if (normalized.includes("/stats/nfl/")) return SLEEPER_CACHE_TTL_SECONDS.weekStats;
   return SLEEPER_CACHE_TTL_SECONDS.live;
 }

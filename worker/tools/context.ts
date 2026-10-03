@@ -2,7 +2,7 @@ import type { Player } from "../../shared/domain/player";
 import { compareLeagueOrder } from "../discovery/service";
 import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
-import type { NflState, SleeperLeague } from "../sleeper/schemas/league";
+import type { NflState, SleeperLeague, SleeperRoster } from "../sleeper/schemas/league";
 
 const ROSTER_CONCURRENCY = 4;
 const FRESH = { skipCache: true } as const;
@@ -14,6 +14,7 @@ export type ToolBoard = {
   reserve: string[] | null | undefined;
   taxi: string[] | null | undefined;
   rosterFound: boolean;
+  rosters: SleeperRoster[];
 };
 
 function currentWeek(state: NflState): number | null {
@@ -90,6 +91,7 @@ export async function loadToolBoards(
         reserve: roster?.reserve,
         taxi: roster?.taxi,
         rosterFound: Boolean(roster),
+        rosters,
       };
     },
   );

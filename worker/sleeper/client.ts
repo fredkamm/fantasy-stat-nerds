@@ -15,7 +15,12 @@ import {
 } from "./schemas/league";
 import { sleeperBracketGameSchema, sleeperMatchupSchema } from "./schemas/matchup";
 import { sleeperPlayersMapSchema } from "./schemas/player";
-import { sleeperStatMapSchema, sleeperWeekScoreSchema } from "./schemas/week";
+import {
+  sleeperResearchSchema,
+  sleeperStatMapSchema,
+  sleeperTrendingSchema,
+  sleeperWeekScoreSchema,
+} from "./schemas/week";
 import { sleeperTransactionSchema } from "./schemas/transaction";
 import { sleeperUserSchema } from "./schemas/user";
 
@@ -229,6 +234,54 @@ export class SleeperClient {
       `/stats/nfl/regular/${encodeURIComponent(season)}/${week}`,
       endpoint,
       (raw) => parseWithSchema(sleeperStatMapSchema, raw, endpoint),
+      options,
+    );
+    return result.data;
+  }
+
+  /** GET /stats/nfl/regular/{season} */
+  async getSeasonStats(season: string, options?: SleeperFetchOptions) {
+    const endpoint = "GET /stats/nfl/regular/{season}";
+    const result = await this.http.getJson(
+      `/stats/nfl/regular/${encodeURIComponent(season)}`,
+      endpoint,
+      (raw) => parseWithSchema(sleeperStatMapSchema, raw, endpoint),
+      options,
+    );
+    return result.data;
+  }
+
+  /** GET /players/nfl/trending/add */
+  async getTrendingAdds(
+    lookbackHours: number,
+    limit: number,
+    options?: SleeperFetchOptions,
+  ) {
+    const endpoint = "GET /players/nfl/trending/add";
+    const result = await this.http.getJson(
+      `/players/nfl/trending/add?lookback_hours=${lookbackHours}&limit=${limit}`,
+      endpoint,
+      (raw) => parseWithSchema(sleeperTrendingSchema, raw, endpoint),
+      options,
+    );
+    return result.data;
+  }
+
+  /** GET /players/nfl/research/{season_type}/{season}/{week} */
+  async getResearch(
+    seasonType: string,
+    season: string,
+    week: number,
+    options?: SleeperFetchOptions,
+  ) {
+    const endpoint = "GET /players/nfl/research/{season_type}/{season}/{week}";
+    const kind = ["regular", "post", "pre", "off"].includes(seasonType)
+      ? seasonType
+      : "regular";
+    const result = await this.http.getJson(
+      `/players/nfl/research/${kind}/${encodeURIComponent(season)}/${week}`,
+      endpoint,
+      (raw) => parseWithSchema(sleeperResearchSchema, raw, endpoint),
       options,
     );
     return result.data;

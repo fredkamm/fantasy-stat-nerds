@@ -8,10 +8,7 @@ import { AccountCard } from "./AccountCard";
 import { MyLeaguesNav } from "./MyLeaguesNav";
 import { SignedOutCard } from "./SignedOutCard";
 
-const SOON_TOOLS = [
-  { id: "waivers", label: "Waivers" },
-  { id: "gameday", label: "Gameday" },
-] as const;
+const SOON_TOOLS = [{ id: "gameday", label: "Gameday" }] as const;
 
 type SidebarNavProps = {
   onNavigate?: () => void;
@@ -134,6 +131,26 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
                   }
                 >
                   Injuries
+                </span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
+                  PRO
+                </span>
+              </>
+            )}
+          </NavLink>
+          <NavLink
+            to="/tools/waivers"
+            onClick={onNavigate}
+            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
+          >
+            {({ isActive }) => (
+              <>
+                <span
+                  className={
+                    isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
+                  }
+                >
+                  Waivers
                 </span>
                 <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
                   PRO

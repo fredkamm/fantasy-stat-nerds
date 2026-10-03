@@ -14,6 +14,9 @@ const sleeperPlayerSchema = z
     active: nullableBoolean,
     number: nullableNumber,
     fantasy_positions: z.array(z.string()).nullable().optional(),
+    search_rank: z.unknown().optional(),
+    depth_chart_order: z.unknown().optional(),
+    depth_chart_position: z.unknown().optional(),
   })
   .passthrough();
 

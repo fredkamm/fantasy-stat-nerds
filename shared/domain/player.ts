@@ -12,6 +12,9 @@ export type Player = {
   injuryStatus: string | null;
   active: boolean | null;
   fantasyPositions: string[];
+  searchRank?: number | null;
+  depthChartOrder?: number | null;
+  depthChartPosition?: string | null;
   availability: DataAvailability;
   raw?: unknown;
 };

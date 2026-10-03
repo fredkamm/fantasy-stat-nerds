@@ -38,6 +38,8 @@ type SelectProps = {
   triggerTrailing?: ReactNode;
   /** Extra row under the options, such as "Show N more". */
   footer?: ReactNode;
+  /** Selected row check. Plain lists can hide it. */
+  showSelectedMark?: boolean;
 };
 
 export function Select({
@@ -54,6 +56,7 @@ export function Select({
   menuAlign = "start",
   triggerTrailing,
   footer,
+  showSelectedMark = true,
 }: SelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
@@ -296,7 +299,7 @@ export function Select({
                   <span className="min-w-0 truncate">{option.label}</span>
                   {hasTrailing ? (
                     option.trailing
-                  ) : isSelected ? (
+                  ) : isSelected && showSelectedMark ? (
                     <Check aria-hidden className="size-4 shrink-0" />
                   ) : null}
                 </div>
