@@ -5,10 +5,10 @@
 const SLEEPER_CACHE_TTL_SECONDS = {
   live: 60,
   historical: 86_400,
-  nflState: 60,
+  nflState: 600,
   discovery: 120,
-  playerCatalog: 3_600,
-  projections: 21_600,
+  playerCatalog: 86_400,
+  projections: 600,
   weekStats: 43_200,
   trending: 3_600,
   research: 21_600,

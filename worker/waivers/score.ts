@@ -112,29 +112,6 @@ function rosterNeedByPosition(
   );
 }
 
-function needLabel(
-  need: Record<string, number>,
-  playerIds: readonly string[] | null | undefined,
-  catalog: ReadonlyMap<string, Player>,
-): string {
-  let best: (typeof SKILL)[number] = "QB";
-  let bestScore = -1;
-  for (const position of SKILL) {
-    const score = need[position] ?? 0;
-    if (score > bestScore) {
-      best = position;
-      bestScore = score;
-    }
-  }
-  if (best === "QB") {
-    const hasQb = (playerIds ?? []).some(
-      (playerId) => catalog.get(playerId)?.position === "QB",
-    );
-    if (hasQb) return "QB depth";
-  }
-  return best;
-}
-
 function tendencyLabel(
   profile: BidProfile | undefined,
   leagueAvg: number | null,
@@ -816,7 +793,7 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
     leagueId: ctx.league.league_id,
     name,
     faabLeft: remaining,
-    need: needLabel(myNeed, mine.players, ctx.catalog),
+    need: mates.find((mate) => mate.self)?.needs[0] ?? null,
     rosterFull,
     adds,
     leaguemates: mates,

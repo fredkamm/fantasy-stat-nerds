@@ -22,10 +22,10 @@ import { formatKickoff } from "../../../lib/format/kickoff";
 import { cn } from "../../../lib/cn";
 
 const TAG: Record<InjuryActionKind, { label: string; tone: BadgeTone }> = {
-  move_off_ir: { label: "Move off IR", tone: "warning" },
+  move_off_ir: { label: "Move out", tone: "warning" },
   move_to_ir: { label: "Move to IR", tone: "accent" },
   bench: { label: "Bench him", tone: "danger" },
-  watch: { label: "Watch", tone: "warning" },
+  watch: { label: "Review", tone: "warning" },
 };
 
 function attentionCount(league: InjuryLeague): number {
@@ -86,6 +86,9 @@ function ActionRow({ action, full }: { action: InjuryAction; full: boolean }) {
   return (
     <PlayerRow
       variant="injury"
+      playerId={action.playerId}
+      position={action.position}
+      team={action.team}
       name={action.name}
       meta={playerMeta(action)}
       detail={action.reason}

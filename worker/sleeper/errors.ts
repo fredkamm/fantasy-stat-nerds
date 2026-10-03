@@ -34,7 +34,10 @@ export class SleeperNotFoundError extends SleeperError {
 }
 
 export class SleeperRateLimitError extends SleeperError {
-  constructor(details: SleeperErrorDetails, message = "Sleeper rate limit exceeded") {
+  constructor(
+    details: SleeperErrorDetails,
+    message = "Sleeper is busy, try again in a minute",
+  ) {
     super("rate_limit", message, details);
     this.name = "SleeperRateLimitError";
   }

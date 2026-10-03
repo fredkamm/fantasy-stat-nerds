@@ -23,7 +23,7 @@ async function loadPriorWeeks(
       try {
         const [stats, scores] = await Promise.all([
           client.getWeekStats(season, prior),
-          client.getWeekScores(season, prior),
+          client.getWeekScores(season, prior, { cacheTtlSeconds: 86_400 }),
         ]);
         return {
           week: prior,

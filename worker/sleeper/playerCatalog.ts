@@ -8,8 +8,8 @@ import type { PlayerId } from "../../shared/domain/ids";
 import { normalizePlayerCatalog } from "../normalize/player";
 import type { SleeperClient } from "./client";
 
-/** Large payload. Refresh hourly in this isolate, and the origin cache uses the same hour. */
-export const PLAYER_CATALOG_TTL_MS = 60 * 60 * 1000;
+/** Large payload. Refresh daily in this isolate, and the origin cache uses the same day. */
+export const PLAYER_CATALOG_TTL_MS = 24 * 60 * 60 * 1000;
 
 type CatalogEntry = {
   playersById: Map<PlayerId, Player>;

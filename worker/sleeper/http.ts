@@ -50,7 +50,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 function isRetryableStatus(status: number): boolean {
-  return status === 408 || status === 425 || status === 429 || status >= 500;
+  return status === 408 || status === 425 || status >= 500;
 }
 
 export class SleeperHttpClient {
@@ -173,11 +173,6 @@ export class SleeperHttpClient {
         }
 
         if (response.status === 429) {
-          if (attempt < this.maxRetries) {
-            attempt += 1;
-            await sleep(this.retryBaseMs * 2 ** (attempt - 1));
-            continue;
-          }
           throw new SleeperRateLimitError({ endpoint, status: 429, durationMs });
         }
 

@@ -4,8 +4,9 @@ import type { SleeperClient } from "../sleeper/client";
 import { getCachedPlayerCatalog } from "../sleeper/playerCatalog";
 import type { NflState, SleeperLeague, SleeperRoster } from "../sleeper/schemas/league";
 
-const ROSTER_CONCURRENCY = 4;
-const FRESH = { skipCache: true } as const;
+const LEAGUE_SCAN_CONCURRENCY = 5;
+const SCAN_TTL_MS = 5 * 60 * 1000;
+const FOCUS_SCAN_TTL_MS = 15 * 1000;
 
 export type ToolBoard = {
   league: SleeperLeague;
@@ -26,6 +27,20 @@ function isBestBall(league: SleeperLeague): boolean {
   return Boolean(league.settings?.best_ball);
 }
 
+type ToolScan = { catalog: ReadonlyMap<string, Player>; boards: ToolBoard[] };
+
+const scans = new Map<string, { expiresAt: number; value: ToolScan }>();
+const inflight = new Map<string, Promise<ToolScan>>();
+
+function scanKey(
+  userId: string,
+  season: string,
+  week: number,
+  focusLeagueId: string | null,
+): string {
+  return `${userId}:${season}:${week}:${focusLeagueId ?? "*"}`;
+}
+
 export async function readNflWeek(
   client: SleeperClient,
 ): Promise<{ week: number; season: string } | null> {
@@ -36,15 +51,14 @@ export async function readNflWeek(
   return { week, season };
 }
 
-/** Leagues, rosters, player catalog, and the current week for a linked Sleeper user. */
-export async function loadToolBoards(
+async function loadFreshToolBoards(
   client: SleeperClient,
   userId: string,
   week: number,
   season: string,
   now: number,
   focusLeagueId: string | null,
-): Promise<{ catalog: ReadonlyMap<string, Player>; boards: ToolBoard[] }> {
+): Promise<ToolScan> {
   const [leagues, catalog] = await Promise.all([
     client.getUserLeagues(userId, season),
     getCachedPlayerCatalog(client, { now }),
@@ -62,15 +76,14 @@ export async function loadToolBoards(
   const scoped = focusLeagueId
     ? active.filter(({ league }) => league.league_id === focusLeagueId)
     : active;
-  const rosterOptions = focusLeagueId ? FRESH : undefined;
 
   const boards = await client.mapWithConcurrency(
     scoped,
-    ROSTER_CONCURRENCY,
+    LEAGUE_SCAN_CONCURRENCY,
     async ({ league }): Promise<ToolBoard> => {
       const [rosters, matchups] = await Promise.all([
-        client.getLeagueRosters(league.league_id, rosterOptions),
-        client.getLeagueMatchups(league.league_id, week, rosterOptions),
+        client.getLeagueRosters(league.league_id),
+        client.getLeagueMatchups(league.league_id, week),
       ]);
       const roster = rosters.find(
         (row) => row.owner_id === userId || (row.co_owners ?? []).includes(userId),
@@ -97,4 +110,33 @@ export async function loadToolBoards(
   );
 
   return { catalog, boards };
+}
+
+/** Leagues, rosters, player catalog, and the current week for a linked Sleeper user. */
+export async function loadToolBoards(
+  client: SleeperClient,
+  userId: string,
+  week: number,
+  season: string,
+  now: number,
+  focusLeagueId: string | null,
+): Promise<ToolScan> {
+  const key = scanKey(userId, season, week, focusLeagueId);
+  const cached = scans.get(key);
+  if (cached && now < cached.expiresAt) return cached.value;
+
+  const pending = inflight.get(key);
+  if (pending) return pending;
+
+  const ttl = focusLeagueId ? FOCUS_SCAN_TTL_MS : SCAN_TTL_MS;
+  const job = loadFreshToolBoards(client, userId, week, season, now, focusLeagueId)
+    .then((value) => {
+      scans.set(key, { expiresAt: now + ttl, value });
+      return value;
+    })
+    .finally(() => {
+      inflight.delete(key);
+    });
+  inflight.set(key, job);
+  return job;
 }

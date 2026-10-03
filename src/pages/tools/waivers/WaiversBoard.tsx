@@ -438,15 +438,16 @@ export function WaiversBoard({
           {selected.faabLeft != null ? (
             <>
               <span className="font-semibold text-(--accent)">${selected.faabLeft}</span>
-              {" FAAB left"}
-              {selected.need ? " · " : null}
+              {" FAAB left · "}
             </>
           ) : null}
           {selected.need ? (
             <>
               You need <span className="font-semibold">{selected.need}</span>
             </>
-          ) : null}
+          ) : (
+            "Needs: none"
+          )}
         </p>
         <button
           type="button"

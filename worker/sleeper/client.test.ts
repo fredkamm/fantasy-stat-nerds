@@ -49,7 +49,7 @@ describe("SleeperHttpClient", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it("retries on 429 then succeeds", async () => {
+  it("returns a 429 immediately", async () => {
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ error: "slow down" }, 429))
@@ -60,22 +60,10 @@ describe("SleeperHttpClient", () => {
       retryBaseMs: 1,
       logger: () => undefined,
     });
-    const result = await http.getJson("/state/nfl", "GET /state/nfl", (raw) => raw);
-    expect(result.status).toBe(200);
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-  });
-
-  it("throws rate limit after exhausted 429 retries", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({}, 429));
-    const http = new SleeperHttpClient({
-      fetchImpl: fetchImpl as typeof fetch,
-      maxRetries: 1,
-      retryBaseMs: 1,
-      logger: () => undefined,
-    });
     await expect(
       http.getJson("/state/nfl", "GET /state/nfl", (raw) => raw),
     ).rejects.toBeInstanceOf(SleeperRateLimitError);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("retries 5xx then throws unavailable", async () => {

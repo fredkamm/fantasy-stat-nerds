@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-const FOCUS_MS = 15_000;
-const LIST_MS = 60_000;
+const FOCUS_MS = 60_000;
+const LIST_MS = 300_000;
 
 type LeagueBody = {
   checkedAt: number;
