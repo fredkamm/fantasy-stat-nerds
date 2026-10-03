@@ -214,7 +214,7 @@ function NeedsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="leaguemate-needs-title"
-        className="shadow-soft relative z-10 flex h-full min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-xl border border-(--border) bg-(--surface) sm:h-auto sm:max-h-[min(40rem,85dvh)]"
+        className="shadow-soft relative z-10 flex h-full min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-xl border border-(--border) bg-(--surface) sm:h-auto sm:max-h-[min(52rem,90dvh)]"
       >
         <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-4 pb-3">
           <div className="min-w-0">
