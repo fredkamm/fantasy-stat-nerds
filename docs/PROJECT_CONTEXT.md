@@ -201,9 +201,6 @@ Architecture should keep provider-specific access behind clear boundaries so ESP
 - The owner provides **one phase at a time**
 - Do not implement the entire build plan in one session
 - Do not jump ahead into later phases
-- After Phase 00, every phase must first read at minimum:
-  - `/docs/PROJECT_CONTEXT.md`
-  - `/docs/CURRENT_STATUS.md`
-  - `/docs/phases/PHASE-XX-COMPLETION.md` (immediately previous phase)
-- Every phase must produce `/docs/phases/PHASE-XX-COMPLETION.md` and update `/docs/CURRENT_STATUS.md`
-- A phase is not complete until those documents are updated
+- Read `/docs/PROJECT_CONTEXT.md`, `/docs/CURRENT_STATUS.md`, and the remaining plan at `/docs/plans/phases/PHASE_F_POLISH_DEPLOY.md` before coding
+- Update `/docs/CURRENT_STATUS.md` when a phase finishes
+- A phase is not complete until that status doc is updated

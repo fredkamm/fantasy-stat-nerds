@@ -1,5 +1,7 @@
 # ADR-004: No User Authentication
 
+Superseded by ADR-011 (accounts in D1)
+
 ## Status
 
 Superseded for accounts by [ADR-011](./ADR-011-accounts-in-d1.md). Public league history still works without a login.

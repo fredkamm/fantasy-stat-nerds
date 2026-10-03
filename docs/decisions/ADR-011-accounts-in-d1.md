@@ -23,5 +23,3 @@ D1 (`fsn-accounts`, binding `DB`) stores accounts only: users, sessions, magic-l
 - ADR-007 is narrowed: no Sleeper history database. D1 is allowed for accounts, sessions, and later entitlements.
 - Apply `worker/db/migrations` locally for development. Do not apply the remote migration until the release that ships accounts.
 - `RESEND_API_KEY` is a Worker secret. Development prints the sign-in link instead of sending mail.
-
-See [Phase B](../plans/phases/PHASE_B_AUTH_D1_SLEEPER_LINK.md).

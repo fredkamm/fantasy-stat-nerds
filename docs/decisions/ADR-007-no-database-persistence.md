@@ -1,5 +1,7 @@
 # ADR-007: No Database Persistence Layer
 
+Superseded by ADR-011 (accounts in D1)
+
 ## Status
 
 Narrowed by [ADR-011](./ADR-011-accounts-in-d1.md). D1 may store accounts, sessions, and entitlements. Sleeper league history is still not stored in an application database.

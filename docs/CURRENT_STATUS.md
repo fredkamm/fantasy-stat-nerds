@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Browser MVP Ready |
-| Last completed phase | Phase 18 — Full QA, Performance, Accessibility, and MVP Release Audit |
-| Next phase | Optional Phase 19 — Power Rankings and Awards (only if chosen) |
-| Completed phases | Phase 00–13, Phase 15–18 (Phase 14 scope reduced earlier) |
+| Current phase | Accounts + Pro built on `accounts-pro`; Phase F next |
+| Last completed phase | Phase E — Lineup tool |
+| Next phase | Phase F — Polish and deploy |
+| Completed phases | Browser MVP (Phase 00–13, 15–18); accounts Phases A–E |
 
 ## Repository state
 
@@ -20,8 +20,9 @@ Browser MVP on Cloudflare Workers + SPA. League history is still fetched from Sl
 - Cross-league portfolio
 - Playoff race when the format is supported
 - Production cache, Workers Caching, API rate limits
-- Phase D adds Stripe Checkout, the Customer Portal and a verified webhook that sets `users.plan`. Lineup needs Pro (monthly, 6-month or yearly).
-- Phase E adds Lineup (Pro): empty slots, byes, injuries, bench upgrades, FLEX timing and close-call ideas across the linked user's leagues, read-only.
+- Accounts: magic-link sign-in, D1 sessions, Sleeper linking, My leagues, and an Account page
+- Pro billing: Stripe Checkout, Customer Portal, and a verified webhook. Plans are monthly, 6-month, and yearly
+- Lineup (Pro): empty slots, byes, injuries, bench upgrades, FLEX timing, and close-call ideas across the linked user's leagues, read-only
 
 ## Current known limitations
 
@@ -47,10 +48,6 @@ Workers Paid; Sleeper origin cache; Workers Caching; rate limits. Runbook: [OPER
 
 ## Exact first task for the next phase
 
-**Phase 19 (optional):** Only if the owner wants transparent power rankings/awards after trusting historical math. Do not start automatically.
-
-## Accounts + Pro (`accounts-pro` branch)
-
-Phase B on `accounts-pro` adds magic-link sign-in, D1 accounts, Sleeper linking, My leagues, and an Account page. It is not merged to `main` and not deployed. Stripe and Lineup come in later phases.
+**Phase F — polish and deploy.** Follow [plans/phases/PHASE_F_POLISH_DEPLOY.md](./plans/phases/PHASE_F_POLISH_DEPLOY.md). Accounts, the three Pro plans, and Lineup are already built on `accounts-pro` and are not merged to `main`.
 
 H2H / Rivalries and manager profiles show a public sneak peek. The full series, rivalry board, manager profile, and their APIs need a signed-in account.

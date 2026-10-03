@@ -86,7 +86,7 @@ League history remains: fetch → validate → normalize → calculate in memory
 | **E** | Lineup tool | Port CLI checker → Worker + Pro UI |
 | **F** | Polish + production | Onboard resume, Account/billing UX, secrets checklist, deploy verify |
 
-Detailed plans: `phases/PHASE_A_SIDEBAR_SHELL.md` … `PHASE_F_POLISH_DEPLOY.md`.
+Detailed plan for the remaining work: `phases/PHASE_F_POLISH_DEPLOY.md`. Phases A–E are built.
 
 **Cursor rule:** Implement **one phase per PR/session** unless Fred explicitly combines. Always read this master plan + the phase file + `docs/PROJECT_CONTEXT.md` + `docs/CURRENT_STATUS.md` before coding. Do not jump ahead (e.g. no Stripe in Phase A).
 
@@ -96,8 +96,6 @@ Detailed plans: `phases/PHASE_A_SIDEBAR_SHELL.md` … `PHASE_F_POLISH_DEPLOY.md`
 
 - Design mocks/handoffs: `/workspace/fsn-audit/active/shell/`, `/workspace/fsn-audit/active/pro/`
 - CLI tool source: `/workspace/fsn-audit/premium-scripts/`
-- Audit context: `docs/audits/PRO_PREP_AUDIT_2026-09-15.md`
-- P0 hygiene (done): `docs/audits/CURSOR_P0_HYGIENE_PLAN.md`
 
 ---
 
