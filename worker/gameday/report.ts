@@ -20,7 +20,6 @@ import {
   type TeamInfo,
 } from "./schedule";
 
-const BENCH_SLOTS = new Set(["BN", "TAXI"]);
 const RULED_OUT_INJURY = new Set(["out", "ir", "pup", "sus", "na", "cov", "dnr"]);
 const RULED_OUT_STATUS = new Set(["inactive", "injured reserve", "non football injury"]);
 const PLAYED_STAT_KEYS = [
@@ -144,25 +143,6 @@ function startingSlots(
   return positions.map((slot, index) => [slot, starters[index] ?? "0"]);
 }
 
-function benchIds(roster: SleeperRoster, starterIds: Set<string>): string[] {
-  const reserved = new Set(roster.reserve ?? []);
-  const taxi = new Set(roster.taxi ?? []);
-  const out: string[] = [];
-  for (const playerId of roster.players ?? []) {
-    if (
-      !playerId ||
-      playerId === "0" ||
-      starterIds.has(playerId) ||
-      reserved.has(playerId) ||
-      taxi.has(playerId)
-    ) {
-      continue;
-    }
-    out.push(playerId);
-  }
-  return out;
-}
-
 function actualPoints(
   playerId: string,
   pointsMap: Record<string, number | null> | null | undefined,
@@ -185,15 +165,9 @@ function playerRows(
   pointsMap: Record<string, number | null> | null | undefined,
   weekStats: SleeperStatMap | null,
   now: number,
-  startersOnly: boolean,
 ): GamedayPlayer[] {
   if (!roster) return [];
   const slots = startingSlots(league, roster);
-  const starterIds = new Set(
-    slots
-      .map(([, playerId]) => playerId)
-      .filter((playerId) => playerId && playerId !== "0"),
-  );
   const rows: GamedayPlayer[] = [];
   const seen = new Set<string>();
 
@@ -225,15 +199,8 @@ function playerRows(
   };
 
   for (const [slot, playerId] of slots) addRow(slot, playerId);
-  if (!startersOnly) {
-    for (const playerId of benchIds(roster, starterIds)) addRow("BN", playerId);
-    for (const playerId of roster.taxi ?? []) addRow("TAXI", playerId);
-  }
 
   rows.sort((a, b) => {
-    const benchA = BENCH_SLOTS.has(a.slot) ? 1 : 0;
-    const benchB = BENCH_SLOTS.has(b.slot) ? 1 : 0;
-    if (benchA !== benchB) return benchA - benchB;
     const missingA = a.kickoff == null ? 1 : 0;
     const missingB = b.kickoff == null ? 1 : 0;
     if (missingA !== missingB) return missingA - missingB;
@@ -307,7 +274,6 @@ export function buildReport(
     mine?.players_points,
     weekStats,
     now,
-    false,
   );
   const oppPlayers = playerRows(
     league,
@@ -319,7 +285,6 @@ export function buildReport(
     opp?.players_points,
     weekStats,
     now,
-    true,
   );
 
   return {

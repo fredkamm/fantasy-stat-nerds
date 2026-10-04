@@ -11,8 +11,6 @@ import { LeagueAvatar } from "../../../components/layout/LeagueAvatar";
 import { ManagerAvatar } from "../../../components/league/ManagerAvatar";
 import { cn } from "../../../lib/cn";
 
-const BENCH_SLOTS = new Set(["BN", "TAXI"]);
-
 function formatGamedayHeader(week: number | null, date: string): string {
   if (!week) return "No NFL week";
   const [year, month, day] = date.split("-").map(Number);
@@ -70,6 +68,10 @@ function LiveLeft({ live, left }: { live: number; left: number }) {
   );
 }
 
+function managerLabel(side: GamedaySide): string {
+  return side.username || side.displayName || side.name;
+}
+
 function TeamLine({ side, open }: { side: GamedaySide; open: boolean }) {
   return (
     <div className="flex items-center gap-3 px-4 py-1.5">
@@ -81,7 +83,7 @@ function TeamLine({ side, open }: { side: GamedaySide; open: boolean }) {
           size="row"
         />
         <p className="min-w-0 truncate">
-          <span className="font-semibold text-(--text-primary)">{side.name}</span>
+          <span className="font-semibold text-(--text-primary)">{managerLabel(side)}</span>
           {side.record ? (
             <span className="ml-2 text-sm text-(--text-secondary)">{side.record}</span>
           ) : null}
@@ -96,14 +98,13 @@ function TeamLine({ side, open }: { side: GamedaySide; open: boolean }) {
 }
 
 function PlayerLine({ player }: { player: GamedayPlayer }) {
-  const dim = BENCH_SLOTS.has(player.slot);
   const when = player.live
     ? "live"
     : player.kickoff != null
       ? formatStart(player.kickoff)
       : "";
   return (
-    <div className={cn("flex items-center gap-3 px-4 py-2", dim && "opacity-55")}>
+    <div className="flex items-center gap-3 px-4 py-2">
       <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-(--surface-elevated) text-[11px] font-semibold text-(--text-secondary)">
         {slotChip(player.slot)}
       </span>
@@ -238,7 +239,7 @@ function LeagueCard({
       {open && !bothEmpty ? (
         <>
           <SidePlayers title="You" players={report.you.players} />
-          <SidePlayers title={report.opponent.name} players={report.opponent.players} />
+          <SidePlayers title={managerLabel(report.opponent)} players={report.opponent.players} />
         </>
       ) : null}
     </section>
@@ -260,7 +261,7 @@ export function GamedayBoard({
   loadingMore: boolean;
   onShowMore: () => void;
 }) {
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [openId, setOpenId] = useState<string | null>(null);
   const shown = new Set(reports.map((report) => report.leagueId));
   const remaining = leagues.filter((league) => !shown.has(league.leagueId)).length;
   const nextCount = Math.min(GAMEDAY_PAGE_SIZE, remaining);
@@ -277,12 +278,9 @@ export function GamedayBoard({
           <LeagueCard
             key={report.leagueId}
             report={report}
-            open={open[report.leagueId] === true}
+            open={openId === report.leagueId}
             onToggle={() =>
-              setOpen((current) => ({
-                ...current,
-                [report.leagueId]: !current[report.leagueId],
-              }))
+              setOpenId((current) => (current === report.leagueId ? null : report.leagueId))
             }
           />
         ))
