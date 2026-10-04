@@ -22,6 +22,8 @@ export function LeaguePicker<T extends LeagueRow>({
   groups,
   priority,
   mark,
+  leading,
+  flat = false,
   onSelect,
   children,
 }: {
@@ -29,6 +31,9 @@ export function LeaguePicker<T extends LeagueRow>({
   groups: Array<{ status: string; title: string }>;
   priority: readonly string[];
   mark: (league: T) => ReactNode;
+  leading?: (league: T) => ReactNode;
+  /** Skip group headers. Lineup and Injuries keep the grouped list. */
+  flat?: boolean;
   onSelect?: (leagueId: string) => void;
   children: (league: T) => ReactNode;
 }) {
@@ -51,11 +56,14 @@ export function LeaguePicker<T extends LeagueRow>({
           ? bucket.slice(0, ALL_SET_PREVIEW)
           : bucket;
       for (const league of visible) {
-        rows.push({ league, group: `${group.title} · ${bucket.length}` });
+        rows.push({
+          league,
+          group: flat ? "" : `${group.title} · ${bucket.length}`,
+        });
       }
     }
     return rows;
-  }, [groups, leagues, showAllReady]);
+  }, [flat, groups, leagues, showAllReady]);
 
   if (!selected) return null;
 
@@ -77,6 +85,7 @@ export function LeaguePicker<T extends LeagueRow>({
         value={selected.leagueId}
         options={selectOptions}
         onChange={setLeagueId}
+        triggerLeading={leading?.(selected)}
         triggerTrailing={mark(selected)}
         footer={
           !showAllReady && hiddenReady > 0 ? (

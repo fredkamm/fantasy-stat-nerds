@@ -36,6 +36,8 @@ type SelectProps = {
   menuAlign?: "start" | "end";
   /** Shown in the closed trigger, before the chevron. */
   triggerTrailing?: ReactNode;
+  /** Shown in the closed trigger, before the selected label. */
+  triggerLeading?: ReactNode;
   /** Extra row under the options, such as "Show N more". */
   footer?: ReactNode;
   /** Selected row check. Plain lists can hide it. */
@@ -55,6 +57,7 @@ export function Select({
   triggerClassName,
   menuAlign = "start",
   triggerTrailing,
+  triggerLeading,
   footer,
   showSelectedMark = true,
 }: SelectProps) {
@@ -222,6 +225,7 @@ export function Select({
       >
         {children ?? (
           <>
+            {triggerLeading}
             <span className="min-w-0 truncate">{selected?.label ?? "Select"}</span>
             <span className="ml-auto flex shrink-0 items-center gap-2">
               {triggerTrailing}

@@ -16,6 +16,11 @@ export function shellPageTitle(pathname: string): string | null {
     return "Waivers";
   if (pathname === "/tools/gameday" || pathname.startsWith("/tools/gameday/"))
     return "Gameday";
+  if (
+    pathname === "/tools/playoff-machine" ||
+    pathname.startsWith("/tools/playoff-machine/")
+  )
+    return "Playoff Machine";
   if (pathname === "/tools" || pathname.startsWith("/tools/")) return "Tools";
   if (pathname.startsWith("/users/")) return "Leagues";
   if (pathname === "/technical-status" || pathname.startsWith("/technical-status/"))
