@@ -13,6 +13,7 @@ import { normalizeMatchupEntries, pairNormalizedMatchups } from "../normalize/ma
 import type { SleeperClient } from "../sleeper/client";
 import type { SleeperLeagueUser, SleeperRoster } from "../sleeper/schemas/league";
 import { loadToolBoards } from "../tools/context";
+import { ownerSide } from "../tools/ownerSide";
 
 const FUTURE_WEEK_CACHE_SECONDS = 21600;
 const EMPTY_MESSAGE = "Regular season is over for this league.";
@@ -65,20 +66,6 @@ function recordPoints(
   return (asNumber(settings?.[whole]) ?? 0) + (asNumber(settings?.[decimal]) ?? 0) / 100;
 }
 
-function teamIdentity(roster: SleeperRoster, users: readonly SleeperLeagueUser[]) {
-  const user = users.find((row) => row.user_id === roster.owner_id);
-  const displayName = user?.display_name?.trim() || null;
-  const username = user?.username?.trim() || null;
-  const fromMeta = user?.metadata?.team_name;
-  const team = typeof fromMeta === "string" ? fromMeta.trim() : "";
-  return {
-    name: team || displayName || username || "—",
-    avatarUrl: sleeperAvatarUrl(user?.avatar),
-    displayName,
-    username,
-  };
-}
-
 function toTeam(
   roster: SleeperRoster,
   users: readonly SleeperLeagueUser[],
@@ -86,7 +73,7 @@ function toTeam(
   const settings = roster.settings ?? {};
   return {
     rosterId: roster.roster_id,
-    ...teamIdentity(roster, users),
+    ...ownerSide(roster, users),
     wins: Math.trunc(asNumber(settings.wins) ?? 0),
     losses: Math.trunc(asNumber(settings.losses) ?? 0),
     ties: Math.trunc(asNumber(settings.ties) ?? 0),

@@ -11,6 +11,7 @@ import type {
 } from "../sleeper/schemas/league";
 import type { SleeperMatchup } from "../sleeper/schemas/matchup";
 import type { SleeperStatMap } from "../sleeper/schemas/week";
+import { ownerSide } from "../tools/ownerSide";
 import {
   gameHasStarted,
   gameIsLive,
@@ -78,26 +79,6 @@ function formatRecord(roster: SleeperRoster | null): string {
   const ties = asNumber(settings.ties) ?? 0;
   if (ties) return `${Math.trunc(wins)}-${Math.trunc(losses)}-${Math.trunc(ties)}`;
   return `${Math.trunc(wins)}-${Math.trunc(losses)}`;
-}
-
-function ownerSide(
-  roster: SleeperRoster | null,
-  users: readonly SleeperLeagueUser[],
-): Pick<GamedaySide, "name" | "avatarUrl" | "displayName" | "username"> {
-  if (!roster) {
-    return { name: "—", avatarUrl: null, displayName: null, username: null };
-  }
-  const user = users.find((row) => row.user_id === roster.owner_id);
-  const displayName = user?.display_name?.trim() || null;
-  const username = user?.username?.trim() || null;
-  const fromMeta = user?.metadata?.team_name;
-  const team = typeof fromMeta === "string" ? fromMeta.trim() : "";
-  return {
-    name: team || displayName || username || "—",
-    avatarUrl: sleeperAvatarUrl(user?.avatar),
-    displayName,
-    username,
-  };
 }
 
 function findRoster(
