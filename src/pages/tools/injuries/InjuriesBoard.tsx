@@ -24,7 +24,6 @@ import { cn } from "../../../lib/cn";
 const TAG: Record<InjuryActionKind, { label: string; tone: BadgeTone }> = {
   move_off_ir: { label: "Move out", tone: "warning" },
   move_to_ir: { label: "Move to IR", tone: "accent" },
-  bench: { label: "Bench him", tone: "danger" },
   watch: { label: "Review", tone: "warning" },
 };
 

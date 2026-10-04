@@ -40,7 +40,6 @@ const SETTING_ELIGIBILITY: Record<
 const ACTION_ORDER: Record<InjuryActionKind, number> = {
   move_off_ir: 0,
   move_to_ir: 1,
-  bench: 2,
   watch: 3,
 };
 

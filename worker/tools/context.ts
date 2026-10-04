@@ -8,7 +8,7 @@ const LEAGUE_SCAN_CONCURRENCY = 5;
 const SCAN_TTL_MS = 5 * 60 * 1000;
 const FOCUS_SCAN_TTL_MS = 15 * 1000;
 
-export type ToolBoard = {
+type ToolBoard = {
   league: SleeperLeague;
   starters: string[];
   players: string[] | null | undefined;

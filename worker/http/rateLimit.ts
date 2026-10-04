@@ -3,7 +3,7 @@ import type { PublicApiError } from "../../shared/api/discovery";
 const API_RATE_LIMIT_PERIOD_SECONDS = 60;
 
 const HEAVY_PATH =
-  /^\/api\/(leagues\/[^/]+\/(overview|h2h|seasons|drafts|managers)(?:\/|$)|users\/[^/]+\/portfolio|tools\/(?:lineup|injuries|waivers))/;
+  /^\/api\/(leagues\/[^/]+\/(overview|h2h|seasons|drafts|managers)(?:\/|$)|users\/[^/]+\/portfolio|tools\/(?:lineup|injuries|waivers|gameday))/;
 
 export function clientIp(request: Request): string {
   const cf = request.headers.get("CF-Connecting-IP")?.trim();

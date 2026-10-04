@@ -1,4 +1,4 @@
-export type InjuryActionKind = "move_off_ir" | "move_to_ir" | "bench" | "watch";
+export type InjuryActionKind = "move_off_ir" | "move_to_ir" | "watch";
 
 export type InjuryPlayer = {
   playerId: string;

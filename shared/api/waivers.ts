@@ -18,7 +18,7 @@ export type WaiverSpend = {
   pct: number;
 };
 
-export type WaiverAvailabilityTag = "Out" | "IR" | "Sus" | "PUP" | "Bye";
+type WaiverAvailabilityTag = "Out" | "IR" | "Sus" | "PUP" | "Bye";
 
 export type WaiverAvailability = {
   name: string;

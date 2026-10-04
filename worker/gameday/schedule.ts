@@ -1,4 +1,5 @@
 import type { SleeperWeekScore } from "../sleeper/schemas/week";
+import { kickoffMs } from "../tools/kickoff";
 
 const EASTERN = "America/New_York";
 
@@ -20,20 +21,6 @@ export function easternDate(ms: number): string {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date(ms));
-}
-
-function kickoffMs(
-  startTime: number | null | undefined,
-  dateTime: string | null | undefined,
-): number | null {
-  if (typeof startTime === "number" && Number.isFinite(startTime) && startTime > 0) {
-    return startTime < 1_000_000_000_000
-      ? Math.round(startTime * 1000)
-      : Math.round(startTime);
-  }
-  if (!dateTime) return null;
-  const parsed = Date.parse(dateTime.replace("Z", "+00:00"));
-  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function metaDay(meta: object): string | null {
@@ -82,7 +69,7 @@ export function buildGamedaySchedule(
 }
 
 /** Eastern date of the kickoff. Falls back to Sleeper's day string. */
-export function slateDay(info: TeamInfo): string | null {
+function slateDay(info: TeamInfo): string | null {
   if (info.kickoff != null) return easternDate(info.kickoff);
   return info.day;
 }
