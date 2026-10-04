@@ -16,6 +16,8 @@ import {
 } from "./schedule";
 
 const LEAGUE_CONCURRENCY = 5;
+/** Shared origin-cache window for scores, stats, and matchups while games are live. */
+const LIVE_CACHE_TTL_SECONDS = 30;
 
 export type GamedayQuery = {
   leagueIds: string[] | null;
@@ -96,7 +98,7 @@ export async function assembleGameday(
       : active.slice(0, GAMEDAY_PAGE_SIZE)
   ).slice(0, GAMEDAY_PAGE_SIZE);
 
-  const live = query.fresh ? { skipCache: true as const } : undefined;
+  const live = query.fresh ? { cacheTtlSeconds: LIVE_CACHE_TTL_SECONDS } : undefined;
   const [players, scores, weekStats, projections] = await Promise.all([
     getCachedPlayerCatalog(client, { now }),
     client.getWeekScores(season, week, live),
@@ -107,7 +109,7 @@ export async function assembleGameday(
   ]);
 
   const schedule = buildGamedaySchedule(scores);
-  const playingTeams = teamsPlayingOn(schedule, date, query.fresh);
+  const playingTeams = teamsPlayingOn(schedule, date);
   const { firstKickoff, slateFinal } = slateWindow(schedule, date);
 
   const reports = await client.mapWithConcurrency(

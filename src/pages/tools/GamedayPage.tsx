@@ -24,10 +24,10 @@ function patchSide(current: GamedayReport["you"], next: GamedayReport["you"]) {
     points: next.points,
     live: next.live,
     left: next.left,
-    players: current.players.map((player) => {
+    players: current.players.flatMap((player) => {
       const updated = byId.get(player.playerId);
-      if (!updated) return player;
-      return { ...player, points: updated.points, live: updated.live };
+      if (!updated) return [];
+      return [{ ...player, points: updated.points, live: updated.live }];
     }),
   };
 }
