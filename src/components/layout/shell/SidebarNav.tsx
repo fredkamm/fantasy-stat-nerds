@@ -8,8 +8,6 @@ import { AccountCard } from "./AccountCard";
 import { MyLeaguesNav } from "./MyLeaguesNav";
 import { SignedOutCard } from "./SignedOutCard";
 
-const SOON_TOOLS = [{ id: "gameday", label: "Gameday" }] as const;
-
 type SidebarNavProps = {
   onNavigate?: () => void;
 };
@@ -158,17 +156,26 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
               </>
             )}
           </NavLink>
-          {SOON_TOOLS.map((tool) => (
-            <button
-              key={tool.id}
-              type="button"
-              disabled
-              className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-left text-sm text-(--text-secondary)"
-            >
-              {tool.label}
-              <span className="text-[0.65rem] font-semibold tracking-wide">SOON</span>
-            </button>
-          ))}
+          <NavLink
+            to="/tools/gameday"
+            onClick={onNavigate}
+            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
+          >
+            {({ isActive }) => (
+              <>
+                <span
+                  className={
+                    isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
+                  }
+                >
+                  Gameday
+                </span>
+                <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
+                  PRO
+                </span>
+              </>
+            )}
+          </NavLink>
         </div>
       </nav>
 

@@ -3,6 +3,7 @@ import { cn } from "../../lib/cn";
 import { initials } from "../../lib/format/managerLabel";
 
 const sizes = {
+  row: { box: "size-6", text: "text-[10px]", dim: 24 },
   xs: { box: "size-8 sm:size-9", text: "text-xs", dim: 36 },
   nav: { box: "size-7.5", text: "text-xs", dim: 30 },
   match: { box: "size-8.5", text: "text-xs", dim: 34 },
