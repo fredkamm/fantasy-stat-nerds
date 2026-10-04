@@ -8,7 +8,6 @@ import type {
 import { LeagueAvatar } from "../../../components/layout/LeagueAvatar";
 import { ManagerAvatar } from "../../../components/league/ManagerAvatar";
 import { LeaguePicker } from "../../../components/tools/LeaguePicker";
-import { Button } from "../../../components/ui/Button";
 import { LoadingState } from "../../../components/ui/LoadingState";
 import { cn } from "../../../lib/cn";
 import { medianCap, nextMedianCall, type MedianCall } from "./median";
@@ -170,9 +169,20 @@ export function PlayoffMachineBoard({
           <LoadingState label="Loading league" />
         ) : ready ? (
           <section className="space-y-2">
-            <h2 className="text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
-              Pick the winners
-            </h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
+                Pick the winners
+              </h2>
+              {canClear ? (
+                <button
+                  type="button"
+                  className="text-xs font-bold text-(--accent)"
+                  onClick={clearPicks}
+                >
+                  Reset picks
+                </button>
+              ) : null}
+            </div>
             <div className="space-y-2">
               {weekGames.map((game) => (
                 <GameRow
@@ -204,8 +214,6 @@ export function PlayoffMachineBoard({
           rows={standings}
           showTies={showTies}
           playoffTeams={data.playoffTeams}
-          canClear={canClear}
-          onClear={clearPicks}
         />
       ) : null}
     </div>
@@ -380,25 +388,16 @@ function Standings({
   rows,
   showTies,
   playoffTeams,
-  canClear,
-  onClear,
 }: {
   rows: PlayoffMachineTeam[];
   showTies: boolean;
   playoffTeams: number | null;
-  canClear: boolean;
-  onClear: () => void;
 }) {
   return (
     <section className="overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
-      <div className="flex items-center justify-between gap-3 px-3 pt-3">
-        <h2 className="text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
-          Standings with your picks
-        </h2>
-        <Button variant="ghost" size="sm" disabled={!canClear} onClick={onClear}>
-          Clear
-        </Button>
-      </div>
+      <h2 className="px-3 pt-3 text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
+        Standings with your picks
+      </h2>
       <div className="flex items-center gap-3 px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-(--text-secondary) uppercase">
         <span className="w-5">#</span>
         <span className="min-w-0 flex-1">Team</span>
