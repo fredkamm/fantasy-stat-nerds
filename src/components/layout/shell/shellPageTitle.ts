@@ -25,8 +25,6 @@ export function shellPageTitle(pathname: string): string | null {
     return "Playoff Machine";
   if (pathname === "/tools" || pathname.startsWith("/tools/")) return "Tools";
   if (pathname.startsWith("/users/")) return "Leagues";
-  if (pathname === "/technical-status" || pathname.startsWith("/technical-status/"))
-    return "Status";
   return "Fantasy Stat Nerds";
 }
 

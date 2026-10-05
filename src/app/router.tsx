@@ -13,7 +13,6 @@ import { SeasonPage } from "../pages/league/SeasonPage";
 import { PlayerProfilePage } from "../pages/league/PlayerProfilePage";
 import { PlayersIndexPage } from "../pages/league/PlayersIndexPage";
 import { DraftPage } from "../pages/league/DraftPage";
-import { TechnicalStatusPage } from "../pages/technical/TechnicalStatusPage";
 import { LineupPage } from "../pages/tools/LineupPage";
 import { InjuriesPage } from "../pages/tools/InjuriesPage";
 import { WaiversPage } from "../pages/tools/WaiversPage";
@@ -78,7 +77,6 @@ export function AppRouter() {
             <Route path="players/:playerId" element={<PlayerProfilePage />} />
             <Route path="draft" element={<DraftPage />} />
           </Route>
-          <Route path="technical-status" element={<TechnicalStatusPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

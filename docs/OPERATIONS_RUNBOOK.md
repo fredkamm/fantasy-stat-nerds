@@ -113,5 +113,4 @@ npx wrangler d1 execute fsn-accounts --remote -c wrangler.jsonc --command "DELET
 
 ## Health
 
-- UI: `/technical-status` (not linked in chrome; ops only)
 - API: `GET /api/health`
