@@ -410,14 +410,14 @@ Then run lint, format:check, typecheck, test and build once at the end.
 7. Direct URL `/billing/success` lands on `/account`. `curl -X POST <staging>/api/billing/checkout` returns 404.
 8. `/terms` and `/privacy` load signed out. Drawer links work. The sign-in screen shows the agreement line.
 9. Sign out → the gates come back. Reusing the old magic link shows "This link no longer works".
-10. Rate limit: 6 link requests to one email within an hour → the sixth shows the rate-limit notice.
+10. Rate limit: 4 link requests to one email within an hour → the fourth shows the rate-limit notice.
 11. `npx wrangler tail fantasy-stat-nerds-staging` shows no 500s during all of the above.
 
 ### B. Merge and production
 
 1. All `[FRED: …]` placeholders are filled. CI is green on `accounts-pro`.
 2. M7 (production D1 migrations) is done. Email Sending is already enabled on the domain.
-3. Fred says "go production", Cursor does M7 and M8, Fred merges `accounts-pro` → `main` and checks out `main`, then Cursor runs `npm run deploy`.
+3. Fred says "go production", Cursor does M7 and M8, then `npx wrangler secret put TURNSTILE_SECRET_KEY -c wrangler.jsonc` (no `--env`). Fred merges `accounts-pro` → `main` and checks out `main`, then Cursor runs `npm run deploy`.
 4. Repeat checklist A on `https://fantasystatnerds.com`, at least items 1, 3, 5, 6, 7, and 8.
 5. If anything is badly broken, Fred tells Cursor to run `npx wrangler rollback` (see `docs/deployment/ROLLBACK.md`). D1 tables can stay, because the old code ignores them.
 

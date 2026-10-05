@@ -10,6 +10,7 @@ const MAX_BODY_BYTES = 4096;
 
 export const sendLinkRequestSchema: z.ZodType<SendLinkRequest> = z.object({
   email: z.string(),
+  turnstileToken: z.string().max(2048),
 });
 
 export const verifyRequestSchema: z.ZodType<VerifyRequest> = z.object({

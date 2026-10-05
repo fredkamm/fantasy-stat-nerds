@@ -32,7 +32,9 @@ test("signs in at phone width and signs out", async ({ page }) => {
       response.request().method() === "POST",
   );
   await page.getByRole("textbox", { name: "Email" }).fill(email);
-  await page.getByRole("button", { name: "Email me a link" }).click();
+  const sendButton = page.getByRole("button", { name: "Email me a link" });
+  await expect(sendButton).toBeEnabled();
+  await sendButton.click();
   const response = await responsePromise;
   const body = (await response.json()) as { devLink?: string };
   expect(body.devLink).toContain("/sign-in/verify#token=");

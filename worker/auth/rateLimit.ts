@@ -1,8 +1,40 @@
 import { hashToken } from "./tokens";
 
-const SEND_LINK_LIMITS = { perEmail: 5, perIp: 20, windowMs: 3_600_000 } as const;
+const SEND_LINK_LIMITS = { perEmail: 3, perIp: 5, windowMs: 3_600_000 } as const;
+
+/** Sign-in emails allowed for the whole site in one UTC day. */
+export const DAILY_EMAIL_CAP = 100;
 
 const CLEANUP_LIMIT = 100;
+
+export function utcDay(now: number): string {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
+function dayBeforeYesterday(now: number): string {
+  return utcDay(now - 2 * 24 * 60 * 60 * 1000);
+}
+
+export async function readDailySendCount(db: D1Database, day: string): Promise<number> {
+  const row = await db
+    .prepare(`SELECT count FROM email_daily_sends WHERE day = ?1`)
+    .bind(day)
+    .first<{ count: number }>();
+  return row?.count ?? 0;
+}
+
+export async function incrementDailySendCount(
+  db: D1Database,
+  day: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO email_daily_sends (day, count) VALUES (?1, 1)
+       ON CONFLICT(day) DO UPDATE SET count = count + 1`,
+    )
+    .bind(day)
+    .run();
+}
 
 export async function cleanupAuthRows(db: D1Database, now: number): Promise<void> {
   const cutoff = now - SEND_LINK_LIMITS.windowMs;
@@ -21,6 +53,9 @@ export async function cleanupAuthRows(db: D1Database, now: number): Promise<void
          )`,
       )
       .bind(cutoff, CLEANUP_LIMIT),
+    db
+      .prepare(`DELETE FROM email_daily_sends WHERE day <= ?1`)
+      .bind(dayBeforeYesterday(now)),
   ]);
 }
 

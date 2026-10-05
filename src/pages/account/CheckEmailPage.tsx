@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { Mail } from "lucide-react";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../shared/api/account";
 import { AuthScreen } from "../../components/account/AuthScreen";
 import { RateLimitNotice } from "../../components/account/RateLimitNotice";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "../../components/account/TurnstileWidget";
 import { IconWell } from "../../components/ui/IconWell";
 import { Button } from "../../components/ui/Button";
 import {
@@ -28,12 +32,17 @@ export function CheckEmailPage() {
   const email = stateEmail || readSignInEmail();
   const sender = useSignInLinkSender();
   const [resent, setResent] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileWidgetHandle>(null);
 
   if (!email) return <Navigate to="/sign-in" replace />;
 
   async function resend() {
+    if (!turnstileToken) return;
     setResent(false);
-    const result = await sender.send(email);
+    const result = await sender.send(email, turnstileToken);
+    turnstile.current?.reset();
+    if (result !== "sent") return;
     if (result !== "sent") return;
     writeSignInEmail(email);
     setResent(true);
@@ -52,11 +61,12 @@ export function CheckEmailPage() {
       }
     >
       <div className="space-y-3">
+        <TurnstileWidget ref={turnstile} onToken={setTurnstileToken} />
         <Button
           type="button"
           variant="secondary"
           className="w-full font-bold"
-          disabled={sender.pending || sender.limited}
+          disabled={!turnstileToken || sender.pending || sender.limited}
           aria-busy={sender.pending || undefined}
           onClick={() => void resend()}
         >

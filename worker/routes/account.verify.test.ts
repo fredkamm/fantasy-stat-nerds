@@ -3,16 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { MAGIC_LINK_TTL_MS } from "../../shared/api/account";
 import { hashToken } from "../auth/tokens";
 import { handleVerify } from "./accountAuth";
-import { installAuthFixture } from "../testing/authFixture";
+import { installAuthFixture, fetchAllowingTurnstile } from "../testing/authFixture";
 
 const auth = installAuthFixture();
 
 describe("magic link verify", () => {
   it("stores only the token hash and sets a hardened cookie", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 1_700_000_000_000;
     const response = await auth.sendLink("hash@example.com", now, "198.51.100.1");
     expect(response.status).toBe(202);
@@ -48,10 +45,7 @@ describe("magic link verify", () => {
   });
 
   it("accepts a token one millisecond before expiry and rejects one at the exact instant", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 1_800_000_000_000;
     await auth.sendLink("edge-early@example.com", now, "198.51.100.2");
     const early = await auth.issuedToken();
@@ -72,10 +66,7 @@ describe("magic link verify", () => {
   });
 
   it("uses one 410 body for unknown, expired, and reused tokens", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 1_900_000_000_000;
     await auth.sendLink("used@example.com", now, "198.51.100.3");
     const token = await auth.issuedToken();
@@ -115,10 +106,7 @@ describe("magic link verify", () => {
   });
 
   it("invalidates the previous token when a new link is sent", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 2_500_000_000_000;
     await auth.sendLink("rotate@example.com", now, "198.51.100.60");
     const first = await auth.issuedToken();
@@ -132,10 +120,7 @@ describe("magic link verify", () => {
   });
 
   it("lets only one of two concurrent verifies succeed", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 2_600_000_000_000;
     await auth.sendLink("race@example.com", now, "198.51.100.61");
     const token = await auth.issuedToken();

@@ -52,8 +52,11 @@ async function postJson<T>(
   return parseApiJson(response, guard);
 }
 
-export async function sendMagicLink(email: string): Promise<SendLinkResponse> {
-  return postJson("/api/auth/magic-link", { email }, isSendLink);
+export async function sendMagicLink(
+  email: string,
+  turnstileToken: string,
+): Promise<SendLinkResponse> {
+  return postJson("/api/auth/magic-link", { email, turnstileToken }, isSendLink);
 }
 
 export async function verifyMagicLink(token: string): Promise<VerifyResponse> {

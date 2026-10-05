@@ -10,11 +10,11 @@ export function useSignInLinkSender() {
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
 
-  async function send(email: string): Promise<"sent" | "failed"> {
+  async function send(email: string, turnstileToken: string): Promise<"sent" | "failed"> {
     setPending(true);
     setError(null);
     try {
-      await sendMagicLink(email);
+      await sendMagicLink(email, turnstileToken);
       return "sent";
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {

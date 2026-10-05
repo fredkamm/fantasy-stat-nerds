@@ -28,7 +28,7 @@ export type MeResponse = {
   proBillingEnabled: boolean;
 };
 
-export type SendLinkRequest = { email: string };
+export type SendLinkRequest = { email: string; turnstileToken: string };
 export type SendLinkResponse = { ok: true; devLink?: string };
 export type VerifyRequest = { token: string };
 export type VerifyResponse = { next: "/link-sleeper" | "/my-leagues" };

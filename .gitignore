@@ -69,7 +69,9 @@ web_modules/
 .env
 .env.*
 !.env.example
+!.env.development
 !.env.staging
+!.env.production
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -155,7 +157,9 @@ wrangler.toml.bak
 .env
 .env.*
 !.env.example
+!.env.development
 !.env.staging
+!.env.production
 
 # Test / Playwright outputs
 coverage/

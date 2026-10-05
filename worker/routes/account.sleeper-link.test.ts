@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { MeResponse } from "../../shared/api/account";
 import { handleVerify } from "./accountAuth";
 import { handleMyLeagues, handleSleeperLink } from "./accountMe";
-import { installAuthFixture } from "../testing/authFixture";
+import { installAuthFixture, fetchAllowingTurnstile } from "../testing/authFixture";
 
 vi.mock("../sleeper/client", async () => {
   const { SleeperNotFoundError } = await import("../sleeper/errors");
@@ -43,10 +43,7 @@ describe("sleeper link", () => {
   });
 
   it("links a Sleeper user and lists leagues for that session", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 2_400_000_000_000;
     await auth.sendLink("link@example.com", now, "198.51.100.50");
     const token = await auth.issuedToken();
@@ -125,10 +122,7 @@ describe("sleeper link", () => {
   });
 
   it("rejects a username that is not a Sleeper handle", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 2_800_000_000_000;
     await auth.sendLink("badname@example.com", now, "198.51.100.81");
     const token = await auth.issuedToken();

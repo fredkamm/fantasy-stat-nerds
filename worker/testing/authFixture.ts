@@ -1,8 +1,24 @@
-import { afterAll, afterEach, beforeAll, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { handleMagicLink } from "../routes/accountAuth";
 import { createAuthDb } from "./d1Harness";
 
 type SentMail = { subject: string; text: string };
+
+export function fetchAllowingTurnstile(
+  fallback: (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ) => Promise<Response> = async () => new Response("{}", { status: 200 }),
+): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes("challenges.cloudflare.com/turnstile")) {
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return fallback(input, init);
+  }) as typeof fetch;
+}
 
 export function installAuthFixture() {
   let env!: Env;
@@ -15,6 +31,10 @@ export function installAuthFixture() {
     env = db.env;
     dispose = db.dispose;
   }, 60_000);
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
+  });
 
   afterAll(async () => {
     await dispose?.();
@@ -62,6 +82,7 @@ export function installAuthFixture() {
     return new Proxy(env, {
       get(target, prop, receiver) {
         if (prop === "ENVIRONMENT") return environment;
+        if (prop === "TURNSTILE_SECRET_KEY") return "test-turnstile-secret";
         if (prop === "EMAIL") return options?.omitEmail ? undefined : { send };
         return Reflect.get(target, prop, receiver);
       },
@@ -76,7 +97,7 @@ export function installAuthFixture() {
     options?: { send?: Env["EMAIL"]["send"]; omitEmail?: boolean },
   ) {
     return handleMagicLink(
-      post("/api/auth/magic-link", { email }, ip),
+      post("/api/auth/magic-link", { email, turnstileToken: "test-token" }, ip),
       withAuth(environment, options),
       now,
     );

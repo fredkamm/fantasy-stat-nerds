@@ -5,7 +5,7 @@ import { hashToken } from "../auth/tokens";
 import { getSessionUser } from "../auth/sessions";
 import { handleLogout, handleVerify } from "./accountAuth";
 import { handleMe } from "./accountMe";
-import { installAuthFixture } from "../testing/authFixture";
+import { installAuthFixture, fetchAllowingTurnstile } from "../testing/authFixture";
 
 const auth = installAuthFixture();
 
@@ -20,10 +20,7 @@ describe("sessions", () => {
   });
 
   it("expires the session, slides it after a day, and clears it on logout", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
+    vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 2_700_000_000_000;
     await auth.sendLink("session@example.com", now, "198.51.100.70");
     const token = await auth.issuedToken();

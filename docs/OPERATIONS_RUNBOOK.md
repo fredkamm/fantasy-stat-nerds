@@ -54,6 +54,7 @@ See [deployment/ROLLBACK.md](./deployment/ROLLBACK.md): `npx wrangler rollback`.
 - Public Vite: `VITE_*` in `.env` (rebuild/deploy).
 - Worker vars: `wrangler.jsonc` `vars` then deploy.
 - Sign-in email: Cloudflare Email Sending binding `EMAIL`. Onboard the domain once with `npx wrangler email sending enable fantasystatnerds.com`. There is no email API key.
+- Turnstile: `TURNSTILE_SECRET_KEY` (Worker secret) and `VITE_TURNSTILE_SITE_KEY` (public, in `.env.production` / `.env.staging` / `.env.development`). The site sends at most 100 sign-in emails per UTC day. Raise that by editing `DAILY_EMAIL_CAP` in `worker/auth/rateLimit.ts`.
 - Local accounts database: `npx wrangler d1 migrations apply fsn-accounts --local`
 
 See [deployment/ENVIRONMENT_VARIABLES.md](./deployment/ENVIRONMENT_VARIABLES.md).
@@ -76,7 +77,19 @@ npx wrangler d1 migrations apply fsn-accounts --remote -c wrangler.jsonc
 
 ## Secrets
 
-Sign-in email does not use a secret. It uses the `EMAIL` binding on both Workers.
+Sign-in email uses the `EMAIL` binding on both Workers. It also requires `TURNSTILE_SECRET_KEY` outside local development. Staging:
+
+```bash
+npx wrangler secret put TURNSTILE_SECRET_KEY --env staging -c wrangler.jsonc
+```
+
+Production, only after you say go production:
+
+```bash
+npx wrangler secret put TURNSTILE_SECRET_KEY -c wrangler.jsonc
+```
+
+The public site key is `VITE_TURNSTILE_SITE_KEY`. A UTC daily cap of 100 sign-in emails is stored in `email_daily_sends`. Raise it by editing `DAILY_EMAIL_CAP` in `worker/auth/rateLimit.ts`.
 
 Parked until Pro is turned on: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_SIX_MONTH`, `STRIPE_PRICE_YEARLY`. Do not set them while `PRO_BILLING_ENABLED` is `"false"`.
 

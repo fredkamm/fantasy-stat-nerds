@@ -10,4 +10,7 @@ ENVIRONMENT=development
 # STRIPE_PRICE_MONTHLY=
 # STRIPE_PRICE_SIX_MONTH=
 # STRIPE_PRICE_YEARLY=
+# Always-pass Turnstile secret for local and CI. Production and staging use `wrangler secret put`.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+
 

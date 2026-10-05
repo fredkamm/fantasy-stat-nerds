@@ -27,9 +27,9 @@ describe("magic link send", () => {
     expect(composeSignInEmail("https://example.test").subject).toBe(knownMail.subject);
   });
 
-  it("limits five sends per email and twenty per IP", async () => {
+  it("limits three sends per email and five per IP", async () => {
     const now = 2_100_000_000_000;
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       expect(
         (await auth.sendLink("limit@example.com", now, "198.51.100.10")).status,
       ).toBe(202);
@@ -38,7 +38,7 @@ describe("magic link send", () => {
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
 
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       expect(
         (await auth.sendLink(`ip${i}@example.com`, now, "198.51.100.11")).status,
       ).toBe(202);
@@ -61,7 +61,7 @@ describe("magic link send", () => {
     )
       .bind("user-known-rl", "known-rl@example.com", now)
       .run();
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       expect(
         (await auth.sendLink("known-rl@example.com", now, "198.51.100.100")).status,
       ).toBe(202);
@@ -106,7 +106,11 @@ describe("magic link send", () => {
       `SELECT COUNT(*) AS n FROM auth_rate_limits`,
     ).first<{ n: number }>();
     const bad = await handleMagicLink(
-      auth.post("/api/auth/magic-link", { email: "not-an-email" }, "198.51.100.80"),
+      auth.post(
+        "/api/auth/magic-link",
+        { email: "not-an-email", turnstileToken: "test-token" },
+        "198.51.100.80",
+      ),
       auth.withAuth("production"),
       2_800_000_000_000,
     );
@@ -153,7 +157,11 @@ describe("magic link send", () => {
 
   it("returns 503 when production has no email binding", async () => {
     const response = await handleMagicLink(
-      auth.post("/api/auth/magic-link", { email: "nokey@example.com" }, "198.51.100.40"),
+      auth.post(
+        "/api/auth/magic-link",
+        { email: "nokey@example.com", turnstileToken: "test-token" },
+        "198.51.100.40",
+      ),
       auth.withAuth("production", { omitEmail: true }),
       2_300_000_000_000,
     );

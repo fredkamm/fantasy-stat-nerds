@@ -7,6 +7,7 @@ Copy `.env.example` → `.env` for local Vite. These values are public.
 | Variable | Purpose |
 |---|---|
 | `VITE_APP_NAME` | Display name in the client |
+| `VITE_TURNSTILE_SITE_KEY` | Public Cloudflare Turnstile site key. `.env.development` uses the always-pass test key `1x00000000000000000000AA`. `.env.staging` and `.env.production` use the real site key |
 
 Never put secrets in `VITE_*`.
 
@@ -28,8 +29,23 @@ Never put secrets in `VITE_*`.
 | `STRIPE_PRICE_MONTHLY` | Parked; not needed while the switch is off. Monthly Pro price id ($2.99) |
 | `STRIPE_PRICE_SIX_MONTH` | Parked; not needed while the switch is off. Six-month Pro price id ($15) |
 | `STRIPE_PRICE_YEARLY` | Parked; not needed while the switch is off. Yearly Pro price id ($25) |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret. Required on staging and production before sign-in email sends. Missing secret returns 503 `email_unavailable`. Development (`ENVIRONMENT=development`) skips the check. `.dev.vars.example` holds the always-pass test secret only |
 
-Never put these secrets in `wrangler.jsonc`, source, or `.dev.vars.example`.
+Never put production secrets in `wrangler.jsonc` or source. The Turnstile test secret in `.dev.vars.example` is Cloudflare's public always-pass key, not a real secret.
+
+Sign-in sends are capped at 100 emails per UTC day for the whole site (`email_daily_sends`). Raise that cap by editing `DAILY_EMAIL_CAP` in `worker/auth/rateLimit.ts`. Per email the limit is 3 per hour; per IP it is 5 per hour.
+
+Set the Turnstile secret with Wrangler. Staging:
+
+```bash
+npx wrangler secret put TURNSTILE_SECRET_KEY --env staging -c wrangler.jsonc
+```
+
+Production, only after you say go production (no `--env`):
+
+```bash
+npx wrangler secret put TURNSTILE_SECRET_KEY -c wrangler.jsonc
+```
 
 Local Worker-only files: copy `.dev.vars.example` → `.dev.vars` (gitignored) and set `ENVIRONMENT=development`. Sign-in email is the `EMAIL` binding (`send_email` in `wrangler.jsonc`), not a secret. Onboard the domain once with `npx wrangler email sending enable fantasystatnerds.com`.
 
