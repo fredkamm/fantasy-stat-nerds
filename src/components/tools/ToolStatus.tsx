@@ -1,5 +1,4 @@
 import { Check } from "lucide-react";
-import type { ReactNode } from "react";
 
 export function AttentionCount({ count }: { count: number }) {
   return (
@@ -34,14 +33,6 @@ export function ToolEmpty({ title, detail }: { title: string; detail: string }) 
         </h1>
         <p className="mt-1 text-sm text-(--text-secondary)">{detail}</p>
       </div>
-    </div>
-  );
-}
-
-export function CheckedHero({ children }: { children?: ReactNode }) {
-  return (
-    <div className="mb-3 flex size-12 items-center justify-center rounded-lg bg-(--accent-soft) text-(--accent)">
-      {children ?? <Check aria-hidden className="size-5" />}
     </div>
   );
 }

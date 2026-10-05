@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "deploy": "npm run build && wrangler deploy",
+    "deploy:staging": "tsc -b && vite build --mode staging && wrangler deploy",
     "deploy:preview": "npm run build && wrangler versions upload",
     "cf-typegen": "wrangler types"
   },

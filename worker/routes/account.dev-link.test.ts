@@ -9,10 +9,6 @@ const auth = installAuthFixture();
 describe("development links", () => {
   it("prints the link only for the exact development environment", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => {
-      return new Response("{}", { status: 200 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
     const now = 2_200_000_000_000;
     const closed = [
       "production",
@@ -24,8 +20,8 @@ describe("development links", () => {
       " development ",
     ] as const;
     for (const [index, environment] of closed.entries()) {
-      fetchMock.mockClear();
       log.mockClear();
+      const before = auth.sendCount();
       const response = await auth.sendLink(
         `gate${index}@example.com`,
         now,
@@ -34,13 +30,11 @@ describe("development links", () => {
       );
       expect(await response.json()).toEqual({ ok: true });
       expect(log.mock.calls.join(" ")).not.toContain("/sign-in/verify");
-      expect(fetchMock).toHaveBeenCalled();
-      const init = fetchMock.mock.calls.at(-1)?.[1];
-      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-key");
+      expect(auth.sendCount()).toBe(before + 1);
     }
 
-    fetchMock.mockClear();
     log.mockClear();
+    const beforeDev = auth.sendCount();
     const dev = await auth.sendLink(
       "dev-only@example.com",
       now,
@@ -50,7 +44,7 @@ describe("development links", () => {
     const body = (await dev.json()) as { devLink?: string };
     expect(body.devLink).toContain("/sign-in/verify#token=");
     expect(log).toHaveBeenCalledWith(body.devLink);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(auth.sendCount()).toBe(beforeDev);
   });
 });
 

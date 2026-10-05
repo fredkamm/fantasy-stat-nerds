@@ -1,4 +1,4 @@
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate, Link } from "react-router";
 import { AuthScreen } from "../../components/account/AuthScreen";
 import { EmailLinkForm } from "../../components/account/EmailLinkForm";
 import { useAuth } from "../../lib/auth/useAuth";
@@ -24,9 +24,19 @@ export function SignInPage() {
       <EmailLinkForm
         ctaLabel="Email me a link"
         initialEmail={readSignInEmail()}
-        finePrint="Browsing league history stays free without an account."
         onSent={(email) => navigate("/sign-in/check-email", { state: { email } })}
       />
+      <p className="mt-4 text-center text-xs text-(--text-secondary)">
+        By continuing you agree to the{" "}
+        <Link to="/terms" className="text-(--accent) underline">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link to="/privacy" className="text-(--accent) underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </AuthScreen>
   );
 }

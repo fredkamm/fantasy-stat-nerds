@@ -5,7 +5,7 @@ export function SignedOutCard({ onNavigate }: { onNavigate?: () => void }) {
     <div className="rounded-lg border border-(--border) bg-(--background) p-3">
       <p className="text-sm font-semibold text-(--text-primary)">Not signed in</p>
       <p className="mt-1 text-sm leading-snug text-(--text-secondary)">
-        Sign in to save leagues and unlock Pro tools.
+        Sign in to save leagues and use the tools.
       </p>
       <NavLink
         to="/sign-in"

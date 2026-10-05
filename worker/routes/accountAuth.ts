@@ -77,6 +77,7 @@ export async function handleMagicLink(
   const link = `${new URL(request.url).origin}/sign-in/verify#token=${token}`;
   const auth = readAuthEnv(env);
   const delivered = await deliverSignInEmail({
+    env,
     ...auth,
     to: email.email,
     link,

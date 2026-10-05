@@ -1,3 +1,4 @@
+import { isProBillingEnabled } from "../env";
 import { clearingCookieIfPresent, getSessionUser } from "./sessions";
 import { json, withSetCookie } from "../routes/jsonResponse";
 
@@ -39,7 +40,7 @@ async function requirePro(
 ): Promise<SessionUser | Response> {
   const session = await requireSession(request, env, now);
   if (session instanceof Response) return session;
-  if (session.user.plan !== "pro") {
+  if (isProBillingEnabled(env) && session.user.plan !== "pro") {
     return withSetCookie(
       json({ error: "pro_required", message: "Pro is required for this tool." }, 403),
       session.setCookie,
@@ -49,6 +50,7 @@ async function requirePro(
   return session;
 }
 
+/** Signed in. When Pro billing is enabled, also requires plan pro. Sleeper link is enforced by `handleLinkedTool`. */
 export async function withPro(
   request: Request,
   env: Env,

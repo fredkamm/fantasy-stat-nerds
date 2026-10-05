@@ -83,7 +83,9 @@ function TeamLine({ side, open }: { side: GamedaySide; open: boolean }) {
           size="row"
         />
         <p className="min-w-0 truncate">
-          <span className="font-semibold text-(--text-primary)">{managerLabel(side)}</span>
+          <span className="font-semibold text-(--text-primary)">
+            {managerLabel(side)}
+          </span>
           {side.record ? (
             <span className="ml-2 text-sm text-(--text-secondary)">{side.record}</span>
           ) : null}
@@ -239,7 +241,10 @@ function LeagueCard({
       {open && !bothEmpty ? (
         <>
           <SidePlayers title="You" players={report.you.players} />
-          <SidePlayers title={managerLabel(report.opponent)} players={report.opponent.players} />
+          <SidePlayers
+            title={managerLabel(report.opponent)}
+            players={report.opponent.players}
+          />
         </>
       ) : null}
     </section>
@@ -280,7 +285,9 @@ export function GamedayBoard({
             report={report}
             open={openId === report.leagueId}
             onToggle={() =>
-              setOpenId((current) => (current === report.leagueId ? null : report.leagueId))
+              setOpenId((current) =>
+                current === report.leagueId ? null : report.leagueId,
+              )
             }
           />
         ))

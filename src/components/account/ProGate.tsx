@@ -21,7 +21,7 @@ export function ProGate() {
             Link Sleeper to continue
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-(--text-secondary)">
-            Pro tools run on your Sleeper account.
+            Tools run on your Sleeper account.
           </p>
           <Link
             to="/link-sleeper"
@@ -34,7 +34,7 @@ export function ProGate() {
       </MainContainer>
     );
   }
-  if (me.user.plan !== "pro") {
+  if (me.proBillingEnabled && me.user.plan !== "pro") {
     return (
       <MainContainer className="max-w-3xl">
         <ProPaywall />

@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Current phase | Accounts + Pro built on `accounts-pro`; Phase F next |
+| Current phase | Phase F — free launch + deploy |
 | Last completed phase | Phase E — Lineup tool |
-| Next phase | Phase F — Polish and deploy |
+| Next phase | Parked until Sleeper approval ([plans/phases/PHASE_F_FREE_LAUNCH_DEPLOY.md](./plans/phases/PHASE_F_FREE_LAUNCH_DEPLOY.md)) |
 | Completed phases | Browser MVP (Phase 00–13, 15–18); accounts Phases A–E |
 
 ## Repository state
@@ -21,8 +21,10 @@ Browser MVP on Cloudflare Workers + SPA. League history is still fetched from Sl
 - Playoff race when the format is supported
 - Production cache, Workers Caching, API rate limits
 - Accounts: magic-link sign-in, D1 sessions, Sleeper linking, My leagues, and an Account page
-- Pro billing: Stripe Checkout, Customer Portal, and a verified webhook. Plans are monthly, 6-month, and yearly
-- Lineup (Pro): empty slots, byes, injuries, bench upgrades, FLEX timing, and close-call ideas across the linked user's leagues, read-only
+- Tools (Lineup, Injuries, Waivers, Gameday, Playoff Machine): free behind sign-in and a linked Sleeper account
+- Pro billing: Stripe Checkout, Customer Portal, and webhook are built but **off** behind `PRO_BILLING_ENABLED`
+- Terms and Privacy pages
+- Lineup: empty slots, byes, injuries, bench upgrades, FLEX timing, and close-call ideas across the linked user's leagues, read-only
 
 ## Current known limitations
 
@@ -44,10 +46,10 @@ Workers Paid; Sleeper origin cache; Workers Caching; rate limits. Runbook: [OPER
 
 ## Unresolved decisions
 
-- None blocking MVP use
+- Parked until Sleeper approval: flip `PRO_BILLING_ENABLED` and turn on live Stripe. See [plans/phases/PHASE_F_FREE_LAUNCH_DEPLOY.md](./plans/phases/PHASE_F_FREE_LAUNCH_DEPLOY.md).
 
 ## Exact first task for the next phase
 
-**Phase F — polish and deploy.** Follow [plans/phases/PHASE_F_POLISH_DEPLOY.md](./plans/phases/PHASE_F_POLISH_DEPLOY.md). Accounts, the three Pro plans, and Lineup are already built on `accounts-pro` and are not merged to `main`.
+**Phase F — free launch + deploy.** Follow [plans/phases/PHASE_F_FREE_LAUNCH_DEPLOY.md](./plans/phases/PHASE_F_FREE_LAUNCH_DEPLOY.md). Accounts, the three Pro plans, and all five tools are already built on `accounts-pro`. Pro stays off until Sleeper approves commercial use. The branch is not merged to `main` until the smoke checklist passes.
 
 H2H / Rivalries and manager profiles show a public sneak peek. The full series, rivalry board, manager profile, and their APIs need a signed-in account.

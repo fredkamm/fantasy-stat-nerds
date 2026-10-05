@@ -13,12 +13,10 @@ export function EmailLinkForm({
   ctaLabel,
   initialEmail,
   onSent,
-  finePrint,
 }: {
   ctaLabel: string;
   initialEmail: string;
   onSent: (email: string) => void;
-  finePrint?: string;
 }) {
   const [email, setEmail] = useState(initialEmail);
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -60,9 +58,6 @@ export function EmailLinkForm({
       >
         {ctaLabel}
       </Button>
-      {finePrint ? (
-        <p className="text-center text-xs text-(--text-secondary)">{finePrint}</p>
-      ) : null}
     </form>
   );
 }

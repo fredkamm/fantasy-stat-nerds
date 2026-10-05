@@ -1,6 +1,6 @@
 # Production Deployment
 
-Production is a Cloudflare Worker (`fantasy-stat-nerds`) plus static SPA assets via `@cloudflare/vite-plugin`. There is no application database and no migration step.
+Production is a Cloudflare Worker (`fantasy-stat-nerds`) plus static SPA assets via `@cloudflare/vite-plugin`. Accounts live in D1 (`fsn-accounts`). Apply remote migrations before the production deploy. Staging (`npm run deploy:staging`) goes first.
 
 ## Prerequisites
 
@@ -10,7 +10,10 @@ Production is a Cloudflare Worker (`fantasy-stat-nerds`) plus static SPA assets 
 
 ## Deploy
 
+From `main` only, after staging is signed off and `fantasystatnerds.com` is onboarded for Cloudflare Email Sending (`npx wrangler email sending enable fantasystatnerds.com`):
+
 ```bash
+npx wrangler d1 migrations apply fsn-accounts --remote -c wrangler.jsonc
 npm run deploy
 ```
 
@@ -29,5 +32,7 @@ Workers.dev backup: `https://fantasy-stat-nerds.<subdomain>.workers.dev`
 - `/api/health` returns JSON
 - Username search → league list → open a multi-season league
 - Refresh a nested route such as `/leagues/:id/h2h`
+- A sign-in email arrives from `signin@fantasystatnerds.com`
+- All five tools load for a signed-in account with Sleeper linked
 
 See [ROLLBACK.md](./ROLLBACK.md) if a release is bad.

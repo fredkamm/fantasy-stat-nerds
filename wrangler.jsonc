@@ -31,6 +31,8 @@
     "APP_NAME": "Fantasy Stat Nerds",
     "ENVIRONMENT": "production",
     "AUTH_EMAIL_FROM": "Fantasy Stat Nerds <signin@fantasystatnerds.com>",
+    // "true" turns Pro billing and the paywall back on. Keep "false" until Sleeper approves commercial use.
+    "PRO_BILLING_ENABLED": "false",
   },
   "ratelimits": [
     {
@@ -58,4 +60,46 @@
       "migrations_dir": "worker/db/migrations",
     },
   ],
+  "send_email": [{ "name": "EMAIL" }],
+  // Staging Worker `fantasy-stat-nerds-staging` on workers.dev. Build with `npm run deploy:staging`.
+  "env": {
+    "staging": {
+      "workers_dev": true,
+      // Empty so staging does not inherit the fantasystatnerds.com route.
+      "routes": [],
+      "vars": {
+        "APP_NAME": "Fantasy Stat Nerds",
+        "ENVIRONMENT": "staging",
+        "AUTH_EMAIL_FROM": "Fantasy Stat Nerds <signin@fantasystatnerds.com>",
+        "PRO_BILLING_ENABLED": "false",
+      },
+      "ratelimits": [
+        {
+          "name": "API_RATE_LIMIT",
+          "namespace_id": "91003",
+          "simple": {
+            "limit": 60,
+            "period": 60,
+          },
+        },
+        {
+          "name": "HEAVY_RATE_LIMIT",
+          "namespace_id": "91004",
+          "simple": {
+            "limit": 20,
+            "period": 60,
+          },
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "fsn-accounts-staging",
+          "database_id": "feb81222-01a0-447b-910d-eafceadd77b5",
+          "migrations_dir": "worker/db/migrations",
+        },
+      ],
+      "send_email": [{ "name": "EMAIL" }],
+    },
+  },
 }

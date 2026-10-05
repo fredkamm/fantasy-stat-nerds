@@ -46,7 +46,7 @@ test("signs in at phone width and signs out", async ({ page }) => {
 
   await page.reload();
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("link", { name: /Free plan/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Account, / })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= 375);
   expect(overflow).toBe(true);
 

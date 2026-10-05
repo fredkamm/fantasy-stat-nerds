@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { useAuth } from "../../lib/auth/useAuth";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
@@ -14,15 +14,16 @@ export function ConfirmingPaymentPage() {
   const navigate = useNavigate();
   const { me, refresh } = useAuth();
   const [gaveUp, setGaveUp] = useState(false);
+  const billingOff = me != null && !me.proBillingEnabled;
   const isPro = me?.user.plan === "pro";
 
   useEffect(() => {
-    if (!isPro) return;
+    if (billingOff || !isPro) return;
     navigate("/tools/lineup", { replace: true });
-  }, [isPro, navigate]);
+  }, [billingOff, isPro, navigate]);
 
   useEffect(() => {
-    if (isPro) return;
+    if (billingOff || isPro) return;
     const started = Date.now();
     void refresh();
     const id = window.setInterval(() => {
@@ -34,8 +35,9 @@ export function ConfirmingPaymentPage() {
       void refresh();
     }, POLL_MS);
     return () => window.clearInterval(id);
-  }, [isPro, refresh]);
+  }, [billingOff, isPro, refresh]);
 
+  if (billingOff) return <Navigate to="/account" replace />;
   if (isPro) return null;
 
   return (

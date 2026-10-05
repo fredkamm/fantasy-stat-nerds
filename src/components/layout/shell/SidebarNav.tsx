@@ -21,6 +21,8 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
   const lineupActive =
     pathname === "/tools/lineup" || pathname.startsWith("/tools/lineup/");
   const signedIn = status === "signedIn" && me;
+  const showPro = Boolean(signedIn && signedIn.proBillingEnabled);
+  const signedOut = status === "signedOut";
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-(--surface)">
@@ -100,102 +102,42 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
           </SidebarLink>
         </div>
         <div className="flex flex-col" role="group" aria-label="Tools">
-          <NavLink
+          <ToolNavLink
             to="/tools/lineup"
+            label="Lineup"
+            active={lineupActive}
+            showPro={showPro}
+            signedOut={signedOut}
             onClick={onNavigate}
-            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
-          >
-            <span
-              className={
-                lineupActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
-              }
-            >
-              Lineup
-            </span>
-            <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
-              PRO
-            </span>
-          </NavLink>
-          <NavLink
+          />
+          <ToolNavLink
             to="/tools/injuries"
+            label="Injuries"
+            showPro={showPro}
+            signedOut={signedOut}
             onClick={onNavigate}
-            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
-          >
-            {({ isActive }) => (
-              <>
-                <span
-                  className={
-                    isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
-                  }
-                >
-                  Injuries
-                </span>
-                <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
-                  PRO
-                </span>
-              </>
-            )}
-          </NavLink>
-          <NavLink
+          />
+          <ToolNavLink
             to="/tools/waivers"
+            label="Waivers"
+            showPro={showPro}
+            signedOut={signedOut}
             onClick={onNavigate}
-            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
-          >
-            {({ isActive }) => (
-              <>
-                <span
-                  className={
-                    isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
-                  }
-                >
-                  Waivers
-                </span>
-                <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
-                  PRO
-                </span>
-              </>
-            )}
-          </NavLink>
-          <NavLink
+          />
+          <ToolNavLink
             to="/tools/gameday"
+            label="Gameday"
+            showPro={showPro}
+            signedOut={signedOut}
             onClick={onNavigate}
-            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
-          >
-            {({ isActive }) => (
-              <>
-                <span
-                  className={
-                    isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
-                  }
-                >
-                  Gameday
-                </span>
-                <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
-                  PRO
-                </span>
-              </>
-            )}
-          </NavLink>
-          <NavLink
+          />
+          <ToolNavLink
             to="/tools/playoff-machine"
+            label="Playoff Machine"
+            showPro={showPro}
+            signedOut={signedOut}
             onClick={onNavigate}
-            className="min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm"
-          >
-            {({ isActive }) => (
-              <>
-                <span
-                  className={
-                    isActive ? "font-medium text-(--accent)" : "text-(--text-primary)"
-                  }
-                >
-                  Playoff Machine
-                </span>
-                <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
-                  PRO
-                </span>
-              </>
-            )}
-          </NavLink>
+          />
         </div>
       </nav>
 
@@ -205,8 +147,82 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
         ) : (
           <SignedOutCard onNavigate={onNavigate} />
         )}
+        <div className="mt-2 flex min-h-10 items-center gap-2 text-xs text-(--text-secondary)">
+          <NavLink
+            to="/terms"
+            onClick={onNavigate}
+            className="inline-flex min-h-10 items-center"
+          >
+            Terms
+          </NavLink>
+          <span aria-hidden="true">·</span>
+          <NavLink
+            to="/privacy"
+            onClick={onNavigate}
+            className="inline-flex min-h-10 items-center"
+          >
+            Privacy
+          </NavLink>
+        </div>
       </div>
     </div>
+  );
+}
+
+function ToolNavLink({
+  to,
+  label,
+  active,
+  showPro,
+  signedOut,
+  onClick,
+}: {
+  to: string;
+  label: string;
+  active?: boolean;
+  showPro: boolean;
+  signedOut: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <NavLink
+      to={to}
+      onClick={onClick}
+      className={cn(
+        "min-h-touch flex items-center justify-between rounded-md pr-3 pl-8 text-sm",
+        signedOut && "font-medium",
+        signedOut &&
+          (active
+            ? "bg-(--accent-soft) text-(--accent)"
+            : "text-(--text-secondary) hover:bg-(--surface-elevated)"),
+      )}
+    >
+      {({ isActive }) => {
+        const on = active ?? isActive;
+        return (
+          <>
+            <span
+              className={
+                signedOut
+                  ? undefined
+                  : on
+                    ? "font-medium text-(--accent)"
+                    : "text-(--text-primary)"
+              }
+            >
+              {label}
+            </span>
+            {showPro ? (
+              <span className="text-[0.65rem] font-semibold tracking-wide text-(--pro)">
+                PRO
+              </span>
+            ) : signedOut ? (
+              <span className="text-[0.65rem] font-semibold tracking-wide">SIGN IN</span>
+            ) : null}
+          </>
+        );
+      }}
+    </NavLink>
   );
 }
 

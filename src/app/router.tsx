@@ -20,6 +20,8 @@ import { WaiversPage } from "../pages/tools/WaiversPage";
 import { GamedayPage } from "../pages/tools/GamedayPage";
 import { PlayoffMachinePage } from "../pages/tools/PlayoffMachinePage";
 import { SignInPage } from "../pages/account/SignInPage";
+import { PrivacyPage } from "../pages/legal/PrivacyPage";
+import { TermsPage } from "../pages/legal/TermsPage";
 import { CheckEmailPage } from "../pages/account/CheckEmailPage";
 import { VerifySignInPage } from "../pages/account/VerifySignInPage";
 import { LinkExpiredPage } from "../pages/account/LinkExpiredPage";
@@ -44,6 +46,8 @@ export function AppRouter() {
           <Route path="sign-in/check-email" element={<CheckEmailPage />} />
           <Route path="sign-in/verify" element={<VerifySignInPage />} />
           <Route path="sign-in/expired" element={<LinkExpiredPage />} />
+          <Route path="terms" element={<TermsPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
           <Route element={<RequireSignedIn />}>
             <Route path="link-sleeper" element={<LinkSleeperPage />} />
             <Route path="account" element={<AccountPage />} />

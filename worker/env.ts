@@ -11,15 +11,19 @@ export type WorkerRuntimeEnv = {
 
 type AuthRuntimeEnv = {
   isDevelopment: boolean;
-  resendApiKey: string | null;
   emailFrom: string;
 };
+
+/** Only reader of `PRO_BILLING_ENABLED`. Unset or anything other than "true" is off. */
+export function isProBillingEnabled(env: Env): boolean {
+  const raw: string | undefined = env.PRO_BILLING_ENABLED;
+  return raw?.trim() === "true";
+}
 
 export function readAuthEnv(env: Env): AuthRuntimeEnv {
   const environment: string | undefined = env.ENVIRONMENT;
   return {
     isDevelopment: environment === "development",
-    resendApiKey: env.RESEND_API_KEY?.trim() || null,
     emailFrom:
       env.AUTH_EMAIL_FROM?.trim() || "Fantasy Stat Nerds <signin@fantasystatnerds.com>",
   };

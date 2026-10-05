@@ -21,7 +21,12 @@ function isVerify(value: unknown): value is VerifyResponse {
 }
 
 function isMe(value: unknown): value is MeResponse {
-  return isRecord(value) && isRecord(value.user) && isRecord(value.session);
+  return (
+    isRecord(value) &&
+    isRecord(value.user) &&
+    isRecord(value.session) &&
+    typeof value.proBillingEnabled === "boolean"
+  );
 }
 
 function isDiscovery(value: unknown): value is DiscoveryResponse {

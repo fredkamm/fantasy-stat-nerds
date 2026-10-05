@@ -1,5 +1,7 @@
 # Fantasy Stat Nerds — Master plan (accounts + Pro)
 
+10/3 decision: tools launch free behind sign-in; Pro is built but behind `PRO_BILLING_ENABLED` until Sleeper approves commercial use. See phases/PHASE_F_FREE_LAUNCH_DEPLOY.md.
+
 **Repo:** `fredkamm/fantasy-stat-nerds`  
 **Prepared by:** FSN Head Dev  
 **Date:** 2026-09-15  
@@ -49,7 +51,7 @@ Cloudflare Worker `/api/*`
         │
         ├── Cloudflare D1  → users, sessions, sleeper_link, entitlements, stripe ids
         ├── Sleeper public API → league history + tool inputs (source of truth for sports data)
-        ├── Email provider (Resend assumed) → magic links
+        ├── Cloudflare Email Sending → magic links
         └── Stripe → Checkout + Customer Portal + webhooks
 ```
 
@@ -86,7 +88,7 @@ League history remains: fetch → validate → normalize → calculate in memory
 | **E** | Lineup tool | Port CLI checker → Worker + Pro UI |
 | **F** | Polish + production | Onboard resume, Account/billing UX, secrets checklist, deploy verify |
 
-Detailed plan for the remaining work: `phases/PHASE_F_POLISH_DEPLOY.md`. Phases A–E are built.
+Detailed plan for the remaining work: `phases/PHASE_F_FREE_LAUNCH_DEPLOY.md`. Phases A–E are built.
 
 **Cursor rule:** Implement **one phase per PR/session** unless Fred explicitly combines. Always read this master plan + the phase file + `docs/PROJECT_CONTEXT.md` + `docs/CURRENT_STATUS.md` before coding. Do not jump ahead (e.g. no Stripe in Phase A).
 

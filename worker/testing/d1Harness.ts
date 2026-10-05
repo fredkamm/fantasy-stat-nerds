@@ -1,7 +1,6 @@
 /* Generated Worker types are ambient. Importing them would turn the file into a module. */
 /* eslint-disable @typescript-eslint/triple-slash-reference */
 /// <reference path="../../worker-configuration.d.ts" />
-/// <reference path="../resend-secret.d.ts" />
 /// <reference path="../stripe-secret.d.ts" />
 /* eslint-enable @typescript-eslint/triple-slash-reference */
 import { readdir, readFile } from "node:fs/promises";

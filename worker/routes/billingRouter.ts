@@ -1,3 +1,4 @@
+import { isProBillingEnabled } from "../env";
 import { methodNotAllowed } from "./jsonResponse";
 import { handleCheckout, handlePortal, handleStripeWebhook } from "./billing";
 
@@ -6,6 +7,7 @@ export async function routeBillingApi(
   env: Env,
   url: URL,
 ): Promise<Response | null> {
+  if (!isProBillingEnabled(env)) return null;
   if (url.pathname === "/api/billing/checkout") {
     return methodNotAllowed(request, "POST") ?? handleCheckout(request, env);
   }

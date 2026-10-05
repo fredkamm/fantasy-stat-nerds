@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { RATE_LIMIT_MESSAGE } from "../../shared/api/account";
 import { composeSignInEmail } from "../auth/email";
 import { handleMagicLink } from "./accountAuth";
@@ -9,11 +9,6 @@ const auth = installAuthFixture();
 
 describe("magic link send", () => {
   it("keeps send-link responses identical for new and existing emails", async () => {
-    const bodies: string[] = [];
-    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
-      bodies.push(String(init?.body));
-      return new Response("{}", { status: 200 });
-    });
     const now = 2_000_000_000_000;
     await auth.env.DB.prepare(
       `INSERT INTO users (id, email, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)`,
@@ -24,11 +19,7 @@ describe("magic link send", () => {
     const unknown = await auth.sendLink("b@x.com", now, "198.51.100.5");
     expect(known.status).toBe(unknown.status);
     expect(await known.text()).toBe(await unknown.text());
-    const knownMail = JSON.parse(bodies[0] ?? "{}") as { subject: string; text: string };
-    const unknownMail = JSON.parse(bodies[1] ?? "{}") as {
-      subject: string;
-      text: string;
-    };
+    const [knownMail, unknownMail] = auth.sentMail();
     expect(knownMail.subject).toBe(unknownMail.subject);
     expect(knownMail.text.replace(/https\S+/g, "LINK")).toBe(
       unknownMail.text.replace(/https\S+/g, "LINK"),
@@ -37,10 +28,6 @@ describe("magic link send", () => {
   });
 
   it("limits five sends per email and twenty per IP", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
     const now = 2_100_000_000_000;
     for (let i = 0; i < 5; i += 1) {
       expect(
@@ -68,10 +55,6 @@ describe("magic link send", () => {
   }, 20_000);
 
   it("returns the same rate-limit body for known and unknown emails", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("{}", { status: 200 })),
-    );
     const now = 3_000_000_000_000;
     await auth.env.DB.prepare(
       `INSERT INTO users (id, email, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)`,
@@ -134,24 +117,29 @@ describe("magic link send", () => {
     expect(after?.n).toBe(before?.n);
   });
 
-  it("returns the same 503 when Resend throws, for any email", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        throw new Error("network");
-      }),
-    );
+  it("returns the same 503 when sending throws, for any email", async () => {
     const now = 3_100_000_000_000;
     await auth.env.DB.prepare(
       `INSERT INTO users (id, email, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)`,
     )
       .bind("user-resend", "known-resend@example.com", now)
       .run();
-    const known = await auth.sendLink("known-resend@example.com", now, "198.51.100.130");
+    const failSend = async () => {
+      throw new Error("network");
+    };
+    const known = await auth.sendLink(
+      "known-resend@example.com",
+      now,
+      "198.51.100.130",
+      "production",
+      { send: failSend },
+    );
     const unknown = await auth.sendLink(
       "unknown-resend@example.com",
       now,
       "198.51.100.131",
+      "production",
+      { send: failSend },
     );
     expect(known.status).toBe(503);
     expect(unknown.status).toBe(503);
@@ -163,10 +151,10 @@ describe("magic link send", () => {
     });
   });
 
-  it("returns 503 when production has no email key", async () => {
+  it("returns 503 when production has no email binding", async () => {
     const response = await handleMagicLink(
       auth.post("/api/auth/magic-link", { email: "nokey@example.com" }, "198.51.100.40"),
-      auth.withAuth("production", ""),
+      auth.withAuth("production", { omitEmail: true }),
       2_300_000_000_000,
     );
     expect(response.status).toBe(503);

@@ -22,4 +22,4 @@ D1 (`fsn-accounts`, binding `DB`) stores accounts only: users, sessions, magic-l
 - ADR-004 is superseded for accounts. Public history still works without login.
 - ADR-007 is narrowed: no Sleeper history database. D1 is allowed for accounts, sessions, and later entitlements.
 - Apply `worker/db/migrations` locally for development. Do not apply the remote migration until the release that ships accounts.
-- `RESEND_API_KEY` is a Worker secret. Development prints the sign-in link instead of sending mail.
+- Sign-in email uses the Cloudflare Email Sending binding. Development prints the sign-in link instead of sending mail.

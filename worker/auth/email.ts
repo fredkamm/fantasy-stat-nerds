@@ -20,38 +20,36 @@ export function composeSignInEmail(link: string): SignInEmail {
   return { subject: SUBJECT, text, html };
 }
 
+function parseFrom(raw: string): EmailAddress {
+  const match = raw.match(/^(.*?)\s*<([^>]+)>\s*$/);
+  if (!match) return { email: raw.trim(), name: "Fantasy Stat Nerds" };
+  const name = match[1].trim() || "Fantasy Stat Nerds";
+  return { email: match[2].trim(), name };
+}
+
 export async function deliverSignInEmail(input: {
+  env: Env;
   isDevelopment: boolean;
-  resendApiKey: string | null;
   emailFrom: string;
   to: string;
   link: string;
-  fetchImpl?: typeof fetch;
 }): Promise<{ ok: true; devLink?: string } | { ok: false }> {
   if (input.isDevelopment) {
     console.log(input.link);
     return { ok: true, devLink: input.link };
   }
-  if (!input.resendApiKey) return { ok: false };
+  if (!input.env.EMAIL) return { ok: false };
 
   const message = composeSignInEmail(input.link);
-  const send = input.fetchImpl ?? fetch;
   try {
-    const response = await send("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${input.resendApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: input.emailFrom,
-        to: [input.to],
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-      }),
+    await input.env.EMAIL.send({
+      to: input.to,
+      from: parseFrom(input.emailFrom),
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
     });
-    return response.ok ? { ok: true } : { ok: false };
+    return { ok: true };
   } catch {
     return { ok: false };
   }

@@ -31,8 +31,9 @@ Audit date: 2026-08-16. Automated tests + code review + owner production smoke (
 | Pick lineage | Complete with limitation | Unresolved labels when Sleeper is incomplete |
 | Playoff implications | Complete with limitation | Current season, no divisions/median |
 | Power rankings / awards | Deferred intentionally | Phase 19 optional |
-| User accounts | Deferred intentionally | ADR: no auth |
-| Application database | Deferred intentionally | ADR: Sleeper is source of truth |
+| User accounts | Complete | Magic link, D1 accounts only, ADR-011 |
+| Application database | Complete | D1 accounts only, ADR-011. No Sleeper history database |
+| Tools (5) | Complete | Free behind sign-in |
 
 ## Data cases (code / fixtures)
 

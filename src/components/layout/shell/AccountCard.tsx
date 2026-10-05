@@ -12,13 +12,14 @@ export function AccountCard({
   onNavigate?: () => void;
 }) {
   const name = accountDisplayName(me);
+  const showPlan = me.proBillingEnabled;
   const planLabel = me.user.plan === "pro" ? "Pro plan" : "Free plan";
 
   return (
     <NavLink
       to="/account"
       onClick={onNavigate}
-      aria-label={`Account, ${name}, ${planLabel}`}
+      aria-label={showPlan ? `Account, ${name}, ${planLabel}` : `Account, ${name}`}
       className="flex items-center gap-2.5 rounded-md border border-(--border) bg-(--surface) p-3"
     >
       <ManagerAvatar
@@ -33,7 +34,7 @@ export function AccountCard({
         </span>
         <span className="block text-[11px] text-(--text-secondary)">Account</span>
       </span>
-      <PlanBadge plan={me.user.plan} />
+      {showPlan ? <PlanBadge plan={me.user.plan} /> : null}
     </NavLink>
   );
 }

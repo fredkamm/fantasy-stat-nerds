@@ -2,9 +2,13 @@ import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { handleMagicLink } from "../routes/accountAuth";
 import { createAuthDb } from "./d1Harness";
 
+type SentMail = { subject: string; text: string };
+
 export function installAuthFixture() {
   let env!: Env;
   let dispose: (() => Promise<void>) | undefined;
+  const sent: SentMail[] = [];
+  let sendCount = 0;
 
   beforeAll(async () => {
     const db = await createAuthDb();
@@ -17,6 +21,8 @@ export function installAuthFixture() {
   });
 
   afterEach(() => {
+    sent.length = 0;
+    sendCount = 0;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -38,11 +44,25 @@ export function installAuthFixture() {
     });
   }
 
-  function withAuth(environment: string | undefined, resendApiKey = "test-key"): Env {
+  function recordingSend(): Env["EMAIL"]["send"] {
+    return async (message) => {
+      sendCount += 1;
+      if ("subject" in message) {
+        sent.push({ subject: message.subject, text: message.text ?? "" });
+      }
+      return { messageId: "test" };
+    };
+  }
+
+  function withAuth(
+    environment: string | undefined,
+    options?: { send?: Env["EMAIL"]["send"]; omitEmail?: boolean },
+  ): Env {
+    const send = options?.send ?? recordingSend();
     return new Proxy(env, {
       get(target, prop, receiver) {
         if (prop === "ENVIRONMENT") return environment;
-        if (prop === "RESEND_API_KEY") return resendApiKey;
+        if (prop === "EMAIL") return options?.omitEmail ? undefined : { send };
         return Reflect.get(target, prop, receiver);
       },
     });
@@ -53,18 +73,18 @@ export function installAuthFixture() {
     now: number,
     ip: string,
     environment: string | undefined = "production",
+    options?: { send?: Env["EMAIL"]["send"]; omitEmail?: boolean },
   ) {
     return handleMagicLink(
       post("/api/auth/magic-link", { email }, ip),
-      withAuth(environment),
+      withAuth(environment, options),
       now,
     );
   }
 
   async function issuedToken(): Promise<string> {
-    const call = vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit | undefined;
-    const payload = JSON.parse(String(call?.body)) as { text: string };
-    return (payload.text.split("\n")[1] ?? "").split("#token=")[1] ?? "";
+    const text = sent.at(-1)?.text ?? "";
+    return (text.split("\n")[1] ?? "").split("#token=")[1] ?? "";
   }
 
   return {
@@ -75,5 +95,7 @@ export function installAuthFixture() {
     withAuth,
     sendLink,
     issuedToken,
+    sentMail: () => sent.slice(),
+    sendCount: () => sendCount,
   };
 }

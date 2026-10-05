@@ -3,7 +3,8 @@
 #
 # Development prints the magic link to the Worker console instead of sending email.
 ENVIRONMENT=development
-# RESEND_API_KEY=
+# Pro billing + paywall (off in production until Sleeper approves). Set to true to test the paid flow locally with Stripe test keys.
+# PRO_BILLING_ENABLED=true
 # STRIPE_SECRET_KEY=
 # STRIPE_WEBHOOK_SECRET=
 # STRIPE_PRICE_MONTHLY=

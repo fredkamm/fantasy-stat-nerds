@@ -16,7 +16,6 @@ import { ToolLeagueCard } from "../../../components/tools/ToolLeagueCard";
 import {
   AllSetMark,
   AttentionCount,
-  CheckedHero,
   SideStatus,
   ToolEmpty,
   WeekLabel,
@@ -387,7 +386,6 @@ export function LineupBoard({
           : "Nothing to change this week.";
     summary = (
       <>
-        <CheckedHero />
         <h1 className="font-display text-2xl font-semibold tracking-tight text-(--text-primary)">
           Lineups look set
         </h1>

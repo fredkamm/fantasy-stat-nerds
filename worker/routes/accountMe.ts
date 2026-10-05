@@ -1,10 +1,9 @@
-import type { MeResponse } from "../../shared/api/account";
-import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import { validateSleeperUsername } from "../../shared/validation/username";
 import { discoverByUserId } from "../discovery/service";
 import { SleeperClient } from "../sleeper/client";
 import { authRequired, requireSession } from "../auth/access";
 import { resolveSession, toMeResponse } from "../auth/sessions";
+import { isProBillingEnabled } from "../env";
 import { readJsonBody, sleeperLinkRequestSchema } from "../http/readLimitedJson";
 import { rejectCrossOrigin } from "../http/sameOrigin";
 import { json, sleeperErrorResponse, withSetCookie } from "./jsonResponse";
@@ -42,17 +41,17 @@ export async function handleSleeperLink(
     )
       .bind(session.user.id, sleeper.user_id, canonical, sleeper.avatar, now)
       .run();
-    const me: MeResponse = {
-      user: session.user,
-      sleeper: {
-        userId: sleeper.user_id,
-        username: canonical,
-        avatarUrl: sleeperAvatarUrl(sleeper.avatar, "thumb"),
+    return toMeResponse(
+      {
+        ...session,
+        sleeper: {
+          userId: sleeper.user_id,
+          username: canonical,
+          avatar: sleeper.avatar ?? null,
+        },
       },
-      billing: session.billing,
-      session: { expiresAt: session.expiresAt },
-    };
-    return me;
+      isProBillingEnabled(env),
+    );
   });
   if (!linked.ok) return linked;
   return withSetCookie(linked, session.setCookie);
@@ -65,7 +64,10 @@ export async function handleMe(
 ): Promise<Response> {
   const session = await resolveSession(env.DB, request, now);
   if (!session) return authRequired(request);
-  return withSetCookie(json(toMeResponse(session)), session.setCookie);
+  return withSetCookie(
+    json(toMeResponse(session, isProBillingEnabled(env))),
+    session.setCookie,
+  );
 }
 
 export async function handleMyLeagues(

@@ -25,6 +25,7 @@ export type MeResponse = {
   sleeper: { userId: string; username: string; avatarUrl: string | null } | null;
   billing: BillingSummary | null;
   session: { expiresAt: number };
+  proBillingEnabled: boolean;
 };
 
 export type SendLinkRequest = { email: string };

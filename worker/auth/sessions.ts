@@ -164,7 +164,10 @@ export async function resolveSession(
   };
 }
 
-export function toMeResponse(session: ResolvedSession): MeResponse {
+export function toMeResponse(
+  session: ResolvedSession,
+  proBillingEnabled: boolean,
+): MeResponse {
   return {
     user: session.user,
     sleeper: session.sleeper
@@ -176,6 +179,7 @@ export function toMeResponse(session: ResolvedSession): MeResponse {
       : null,
     billing: session.billing,
     session: { expiresAt: session.expiresAt },
+    proBillingEnabled,
   };
 }
 
