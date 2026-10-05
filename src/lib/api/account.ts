@@ -63,6 +63,13 @@ export async function verifyMagicLink(token: string): Promise<VerifyResponse> {
   return postJson("/api/auth/verify", { token }, isVerify);
 }
 
+export async function verifySignInCode(
+  email: string,
+  code: string,
+): Promise<VerifyResponse> {
+  return postJson("/api/auth/verify-code", { email, code }, isVerify);
+}
+
 export async function logout(): Promise<void> {
   const response = await fetch("/api/auth/logout", { method: "POST" });
   if (response.status === 204) return;

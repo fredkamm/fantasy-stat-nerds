@@ -75,6 +75,8 @@ npx wrangler d1 migrations list fsn-accounts --remote -c wrangler.jsonc
 npx wrangler d1 migrations apply fsn-accounts --remote -c wrangler.jsonc
 ```
 
+Production apply includes `0004_email_daily_cap` and `0005_sign_in_code`.
+
 ## Secrets
 
 Sign-in email uses the `EMAIL` binding on both Workers. It also requires `TURNSTILE_SECRET_KEY` outside local development. Staging:

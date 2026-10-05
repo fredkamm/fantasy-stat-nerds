@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Link, Navigate, useLocation } from "react-router";
+import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { Mail } from "lucide-react";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../shared/api/account";
 import { AuthScreen } from "../../components/account/AuthScreen";
@@ -10,17 +10,23 @@ import {
 } from "../../components/account/TurnstileWidget";
 import { IconWell } from "../../components/ui/IconWell";
 import { Button } from "../../components/ui/Button";
+import { verifySignInCode } from "../../lib/api/account";
+import { ApiError } from "../../lib/api/parseApiJson";
 import {
   clearSignInEmail,
   readSignInEmail,
   writeSignInEmail,
 } from "../../lib/auth/signInEmail";
+import { finishSignIn } from "../../lib/auth/finishSignIn";
+import { useAuth } from "../../lib/auth/useAuth";
 import { useSignInLinkSender } from "../../lib/auth/useSignInLinkSender";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
 
 export function CheckEmailPage() {
   useDocumentTitle(formatPageTitle("Sign in"));
+  const navigate = useNavigate();
+  const { refresh } = useAuth();
   const location = useLocation();
   const stateEmail =
     typeof location.state === "object" &&
@@ -31,20 +37,35 @@ export function CheckEmailPage() {
       : "";
   const email = stateEmail || readSignInEmail();
   const sender = useSignInLinkSender();
-  const [resent, setResent] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
   const turnstile = useRef<TurnstileWidgetHandle>(null);
 
   if (!email) return <Navigate to="/sign-in" replace />;
 
   async function resend() {
     if (!turnstileToken) return;
-    setResent(false);
     const result = await sender.send(email, turnstileToken);
     turnstile.current?.reset();
     if (result !== "sent") return;
     writeSignInEmail(email);
-    setResent(true);
+  }
+
+  async function verify() {
+    if (code.length !== 6 || verifying) return;
+    setVerifying(true);
+    setCodeError(null);
+    try {
+      const body = await verifySignInCode(email, code);
+      await finishSignIn(body, refresh, navigate);
+    } catch (err) {
+      setCodeError(
+        err instanceof ApiError ? err.message : "We couldn't finish signing you in.",
+      );
+      setVerifying(false);
+    }
   }
 
   return (
@@ -53,13 +74,31 @@ export function CheckEmailPage() {
       title="Check your email"
       description={
         <p>
-          We sent a link to <strong className="text-(--text-primary)">{email}</strong>.
-          Open it on this device to finish signing in. It expires in{" "}
-          {MAGIC_LINK_TTL_MINUTES} minutes.
+          We sent a code to {email}. It expires in {MAGIC_LINK_TTL_MINUTES} minutes.
         </p>
       }
     >
       <div className="space-y-3">
+        <CodeBoxes value={code} onChange={setCode} />
+        {codeError ? (
+          <p role="alert" className="text-center text-sm text-(--danger)">
+            {codeError}
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          className="min-h-11.5 w-full font-extrabold"
+          disabled={code.length !== 6 || verifying}
+          aria-busy={verifying || undefined}
+          onClick={() => void verify()}
+        >
+          Verify code
+        </Button>
+        <p className="rounded-md border border-(--border) bg-(--surface) px-3 py-2.5 text-sm text-(--text-secondary)">
+          <strong className="text-(--text-primary)">Started from the home screen?</strong>{" "}
+          Enter the code here. The email link opens Safari and won&apos;t sign in this
+          app.
+        </p>
         <TurnstileWidget ref={turnstile} onToken={setTurnstileToken} />
         <Button
           type="button"
@@ -69,23 +108,21 @@ export function CheckEmailPage() {
           aria-busy={sender.pending || undefined}
           onClick={() => void resend()}
         >
-          Resend link
+          Resend code
         </Button>
-        {resent ? (
-          <p role="status" className="text-center text-sm text-(--text-secondary)">
-            We sent a new link.
-          </p>
-        ) : null}
         {sender.limited ? <RateLimitNotice /> : null}
         {sender.error ? (
           <p role="alert" className="text-center text-sm text-(--danger)">
             {sender.error}
           </p>
         ) : null}
+        <p className="text-center text-sm text-(--text-secondary)">
+          Don&apos;t see it? Check your spam folder.
+        </p>
         <p className="text-center">
           <Link
             to="/sign-in"
-            className="min-h-touch inline-flex items-center text-sm text-(--text-secondary)"
+            className="min-h-touch inline-flex items-center text-sm text-(--accent)"
             onClick={() => clearSignInEmail()}
           >
             Use a different email
@@ -93,5 +130,70 @@ export function CheckEmailPage() {
         </p>
       </div>
     </AuthScreen>
+  );
+}
+
+function CodeBoxes({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const refs = useRef<Array<HTMLInputElement | null>>([]);
+
+  function write(next: string) {
+    const digits = next.replace(/\D/g, "").slice(0, 6);
+    onChange(digits);
+    const focusAt = Math.min(digits.length, 5);
+    refs.current[focusAt]?.focus();
+  }
+
+  function onPaste(event: ClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData.getData("text").replace(/\D/g, "");
+    if (!pasted) return;
+    event.preventDefault();
+    write(pasted);
+  }
+
+  function onKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== "Backspace") return;
+    if (value[index]) return;
+    event.preventDefault();
+    if (index === 0) return;
+    onChange(value.slice(0, index - 1));
+    refs.current[index - 1]?.focus();
+  }
+
+  return (
+    <div className="flex justify-center gap-2">
+      {Array.from({ length: 6 }, (_, index) => (
+        <input
+          key={index}
+          ref={(node) => {
+            refs.current[index] = node;
+          }}
+          value={value[index] ?? ""}
+          inputMode="numeric"
+          autoComplete={index === 0 ? "one-time-code" : "off"}
+          aria-label={`Digit ${index + 1} of 6`}
+          className="size-11 rounded-md border border-(--border) bg-(--surface) text-center text-lg font-bold text-(--text-primary) outline-none focus:border-(--accent) focus:ring-3 focus:ring-(--accent-soft)"
+          onPaste={onPaste}
+          onKeyDown={(event) => onKeyDown(index, event)}
+          onChange={(event) => {
+            const digits = event.target.value.replace(/\D/g, "");
+            if (digits.length > 1) {
+              write(value.slice(0, index) + digits);
+              return;
+            }
+            const chars = Array.from({ length: 6 }, (__, slot) => value[slot] ?? "");
+            chars[index] = digits;
+            const next = chars.join("").replace(/\s/g, "");
+            onChange(next);
+            if (digits && index < 5) refs.current[index + 1]?.focus();
+          }}
+        />
+      ))}
+    </div>
   );
 }

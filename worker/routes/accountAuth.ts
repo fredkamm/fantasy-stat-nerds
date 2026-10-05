@@ -5,6 +5,7 @@ import { deliverSignInEmail } from "../auth/email";
 import {
   cleanupAuthRows,
   consumeSendAllowance,
+  consumeVerifyCodeAllowance,
   DAILY_EMAIL_CAP,
   incrementDailySendCount,
   readDailySendCount,
@@ -13,11 +14,12 @@ import {
 import { verifyTurnstile } from "../auth/turnstile";
 import { clearSessionCookie } from "../auth/cookies";
 import { createSession, deleteSession } from "../auth/sessions";
-import { createToken, hashToken, isTokenShape } from "../auth/tokens";
+import { createSignInCode, createToken, hashToken, isTokenShape } from "../auth/tokens";
 import { clientIp } from "../http/rateLimit";
 import {
   readJsonBody,
   sendLinkRequestSchema,
+  verifyCodeRequestSchema,
   verifyRequestSchema,
 } from "../http/readLimitedJson";
 import { rejectCrossOrigin } from "../http/sameOrigin";
@@ -37,6 +39,18 @@ const EMAIL_BUSY = {
   error: "email_unavailable",
   message: "Sign-in is busy right now. Try again later.",
 } as const;
+
+const CODE_DEAD = {
+  error: "link_invalid",
+  message: "This code no longer works. Send a new one.",
+} as const;
+
+const CODE_WRONG = {
+  error: "invalid_input",
+  message: "That code isn't right.",
+} as const;
+
+const CODE_ATTEMPT_LIMIT = 5;
 
 const TURNSTILE_REJECTED = {
   error: "invalid_input",
@@ -105,12 +119,14 @@ export async function handleMagicLink(
     .run();
 
   const token = createToken();
+  const code = createSignInCode();
   const tokenHash = await hashToken(token);
+  const codeHash = await hashToken(`${email.email}:${code}`);
   await env.DB.prepare(
-    `INSERT INTO magic_link_tokens (token_hash, email, created_at, expires_at)
-       VALUES (?1, ?2, ?3, ?4)`,
+    `INSERT INTO magic_link_tokens (token_hash, email, created_at, expires_at, code_hash)
+       VALUES (?1, ?2, ?3, ?4, ?5)`,
   )
-    .bind(tokenHash, email.email, now, now + MAGIC_LINK_TTL_MS)
+    .bind(tokenHash, email.email, now, now + MAGIC_LINK_TTL_MS, codeHash)
     .run();
 
   const link = `${new URL(request.url).origin}/sign-in/verify#token=${token}`;
@@ -119,13 +135,17 @@ export async function handleMagicLink(
     ...auth,
     to: email.email,
     link,
+    code,
   });
   if (!delivered.ok) return json(EMAIL_UNAVAILABLE, 503);
 
-  return json(
-    delivered.devLink ? { ok: true, devLink: delivered.devLink } : { ok: true },
-    202,
-  );
+  if (delivered.devLink) {
+    return json(
+      { ok: true, devLink: delivered.devLink, devCode: delivered.devCode },
+      202,
+    );
+  }
+  return json({ ok: true }, 202);
 }
 
 export async function handleVerify(
@@ -150,27 +170,94 @@ export async function handleVerify(
     .bind(now, tokenHash)
     .first<{ email: string }>();
   if (!consumed) return json(LINK_INVALID, 410);
+  return startSessionForEmail(env.DB, consumed.email, now);
+}
 
+async function startSessionForEmail(
+  db: D1Database,
+  email: string,
+  now: number,
+): Promise<Response> {
   const userId = crypto.randomUUID();
-  await env.DB.prepare(
-    `INSERT INTO users (id, email, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)
+  await db
+    .prepare(
+      `INSERT INTO users (id, email, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)
        ON CONFLICT(email) DO NOTHING`,
-  )
-    .bind(userId, consumed.email, now)
+    )
+    .bind(userId, email, now)
     .run();
-  const user = await env.DB.prepare(`SELECT id FROM users WHERE email = ?1`)
-    .bind(consumed.email)
+  const user = await db
+    .prepare(`SELECT id FROM users WHERE email = ?1`)
+    .bind(email)
     .first<{ id: string }>();
   if (!user) return json(LINK_INVALID, 410);
 
-  const session = await createSession(env.DB, user.id, now);
-  const link = await env.DB.prepare(
-    `SELECT user_id FROM sleeper_links WHERE user_id = ?1`,
-  )
+  const session = await createSession(db, user.id, now);
+  const link = await db
+    .prepare(`SELECT user_id FROM sleeper_links WHERE user_id = ?1`)
     .bind(user.id)
     .first();
   const next = link ? "/my-leagues" : "/link-sleeper";
   return withSetCookie(json({ next }), session.cookie);
+}
+
+export async function handleVerifyCode(
+  request: Request,
+  env: Env,
+  now = Date.now(),
+): Promise<Response> {
+  const blocked = rejectCrossOrigin(request);
+  if (blocked) return blocked;
+
+  const body = await readJsonBody(request, verifyCodeRequestSchema);
+  if (!body.ok) return body.response;
+  const email = validateEmail(body.value.email);
+  if (!email.ok) return json({ error: "invalid_input", message: email.message }, 400);
+
+  const allowance = await consumeVerifyCodeAllowance(env.DB, clientIp(request), now);
+  if (!allowance.ok) return tooMany(allowance.retryAfterSeconds);
+
+  const row = await env.DB.prepare(
+    `SELECT token_hash, code_hash, code_attempts FROM magic_link_tokens
+       WHERE email = ?1 AND consumed_at IS NULL AND expires_at > ?2
+       ORDER BY created_at DESC
+       LIMIT 1`,
+  )
+    .bind(email.email, now)
+    .first<{ token_hash: string; code_hash: string | null; code_attempts: number }>();
+  if (!row || row.code_attempts >= CODE_ATTEMPT_LIMIT || !row.code_hash) {
+    if (row) {
+      await env.DB.prepare(
+        `UPDATE magic_link_tokens SET consumed_at = ?1 WHERE token_hash = ?2 AND consumed_at IS NULL`,
+      )
+        .bind(now, row.token_hash)
+        .run();
+    }
+    return json(CODE_DEAD, 410);
+  }
+
+  const codeHash = await hashToken(`${email.email}:${body.value.code}`);
+  if (codeHash !== row.code_hash) {
+    const updated = await env.DB.prepare(
+      `UPDATE magic_link_tokens SET code_attempts = code_attempts + 1
+         WHERE token_hash = ?1 AND consumed_at IS NULL AND code_attempts < ?2`,
+    )
+      .bind(row.token_hash, CODE_ATTEMPT_LIMIT)
+      .run();
+    if (!updated.meta.changes) return json(CODE_DEAD, 410);
+    return json(CODE_WRONG, 400);
+  }
+
+  const consumed = await env.DB.prepare(
+    `UPDATE magic_link_tokens SET consumed_at = ?1
+       WHERE token_hash = ?2 AND code_hash = ?3 AND consumed_at IS NULL
+         AND expires_at > ?1 AND code_attempts < ?4
+       RETURNING email`,
+  )
+    .bind(now, row.token_hash, codeHash, CODE_ATTEMPT_LIMIT)
+    .first<{ email: string }>();
+  if (!consumed) return json(CODE_DEAD, 410);
+  return startSessionForEmail(env.DB, consumed.email, now);
 }
 
 export async function handleLogout(request: Request, env: Env): Promise<Response> {

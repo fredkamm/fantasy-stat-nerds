@@ -2,6 +2,7 @@ import { z } from "zod";
 import type {
   SendLinkRequest,
   SleeperLinkRequest,
+  VerifyCodeRequest,
   VerifyRequest,
 } from "../../shared/api/account";
 import { invalidInput } from "../routes/jsonResponse";
@@ -15,6 +16,11 @@ export const sendLinkRequestSchema: z.ZodType<SendLinkRequest> = z.object({
 
 export const verifyRequestSchema: z.ZodType<VerifyRequest> = z.object({
   token: z.string(),
+});
+
+export const verifyCodeRequestSchema: z.ZodType<VerifyCodeRequest> = z.object({
+  email: z.string(),
+  code: z.string().regex(/^\d{6}$/),
 });
 
 export const sleeperLinkRequestSchema: z.ZodType<SleeperLinkRequest> = z.object({

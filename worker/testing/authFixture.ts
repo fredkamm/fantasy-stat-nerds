@@ -105,7 +105,8 @@ export function installAuthFixture() {
 
   async function issuedToken(): Promise<string> {
     const text = sent.at(-1)?.text ?? "";
-    return (text.split("\n")[1] ?? "").split("#token=")[1] ?? "";
+    const line = text.split("\n").find((row) => row.includes("#token=")) ?? "";
+    return line.split("#token=")[1] ?? "";
   }
 
   return {

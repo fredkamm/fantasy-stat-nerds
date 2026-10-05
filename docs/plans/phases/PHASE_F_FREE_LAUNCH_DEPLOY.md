@@ -299,7 +299,7 @@ Cursor runs these from the repo root on `accounts-pro`, following the STOP rules
 **M7. Production D1** (do this right before the merge, not earlier):
 - `fsn-accounts` already exists. Its id is in `wrangler.jsonc` and the runbook says remote migrations are unapplied.
 - Confirm it's empty: `npx wrangler d1 migrations list fsn-accounts --remote -c wrangler.jsonc` should show 0001–0003 pending.
-- Apply: `npx wrangler d1 migrations apply fsn-accounts --remote -c wrangler.jsonc`. This is safe while the current `main` is live, because today's production code doesn't read these tables.
+- Apply: `npx wrangler d1 migrations apply fsn-accounts --remote -c wrangler.jsonc`. This applies `0001` through `0005`, including `0004_email_daily_cap` and `0005_sign_in_code`. This is safe while the current `main` is live, because today's production code doesn't read these tables.
 
 **M8. Production email:** nothing else to set. Email Sending was enabled on the domain in M3, and the production Worker has the same `EMAIL` binding.
 

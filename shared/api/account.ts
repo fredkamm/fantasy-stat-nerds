@@ -29,7 +29,8 @@ export type MeResponse = {
 };
 
 export type SendLinkRequest = { email: string; turnstileToken: string };
-export type SendLinkResponse = { ok: true; devLink?: string };
+export type SendLinkResponse = { ok: true; devLink?: string; devCode?: string };
 export type VerifyRequest = { token: string };
+export type VerifyCodeRequest = { email: string; code: string };
 export type VerifyResponse = { next: "/link-sleeper" | "/my-leagues" };
 export type SleeperLinkRequest = { username: string };

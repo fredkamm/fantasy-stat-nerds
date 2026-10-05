@@ -103,3 +103,31 @@ export async function consumeSendAllowance(
   );
   return { ok: false, retryAfterSeconds: Math.max(1, retryAfterSeconds) };
 }
+
+const VERIFY_CODE_LIMITS = { perIp: 10, windowMs: 15 * 60 * 1000 } as const;
+
+export async function consumeVerifyCodeAllowance(
+  db: D1Database,
+  ip: string,
+  now: number,
+): Promise<{ ok: true } | { ok: false; retryAfterSeconds: number }> {
+  const bucket = `code:${ip}`;
+  const windowFloor = now - VERIFY_CODE_LIMITS.windowMs;
+  const result = await db
+    .prepare(
+      `INSERT INTO auth_rate_limits (bucket, window_start, count) VALUES (?1, ?2, 1)
+       ON CONFLICT(bucket) DO UPDATE SET
+         count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,
+         window_start = CASE WHEN window_start <= ?3 THEN excluded.window_start ELSE window_start END
+       RETURNING count, window_start`,
+    )
+    .bind(bucket, now, windowFloor)
+    .first<BucketRow>();
+  if (!result) throw new Error("Rate limit upsert did not return a row.");
+  if (result.count <= VERIFY_CODE_LIMITS.perIp) return { ok: true };
+  const retryAfterSeconds = Math.max(
+    1,
+    Math.ceil((result.window_start + VERIFY_CODE_LIMITS.windowMs - now) / 1000),
+  );
+  return { ok: false, retryAfterSeconds };
+}

@@ -7,7 +7,7 @@ import { IconWell } from "../../components/ui/IconWell";
 import { Button } from "../../components/ui/Button";
 import { verifyMagicLink } from "../../lib/api/account";
 import { ApiError } from "../../lib/api/parseApiJson";
-import { takeReturnTo } from "../../lib/auth/returnTo";
+import { finishSignIn } from "../../lib/auth/finishSignIn";
 import { useAuth } from "../../lib/auth/useAuth";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
@@ -49,10 +49,7 @@ export function VerifySignInPage() {
     try {
       const body = await verifyMagicLink(token);
       sessionStorage.removeItem(VERIFY_TOKEN_KEY);
-      await refresh();
-      const next =
-        body.next === "/my-leagues" ? (takeReturnTo() ?? body.next) : body.next;
-      navigate(next, { replace: true });
+      await finishSignIn(body, refresh, navigate);
     } catch (err) {
       if (err instanceof ApiError && err.status === 410) {
         sessionStorage.removeItem(VERIFY_TOKEN_KEY);

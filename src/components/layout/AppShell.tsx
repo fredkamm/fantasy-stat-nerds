@@ -76,7 +76,7 @@ function AppShellFrame() {
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="shadow-soft relative z-10 h-full w-[min(18rem,88vw)] border-r border-(--border)"
+            className="shadow-soft relative z-10 flex h-full min-h-0 w-[min(18rem,88vw)] flex-col overflow-y-auto border-r border-(--border) pt-[calc(env(safe-area-inset-top)+14px)] pr-[max(10px,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+12px)] pl-[max(10px,env(safe-area-inset-left))]"
           >
             <SidebarNav onNavigate={() => setDrawerPath(null)} />
           </aside>
@@ -86,8 +86,7 @@ function AppShellFrame() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header
           className={cn(
-            "flex min-h-13 items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] md:px-4",
-            leagueChrome ? "" : "border-b border-(--border)",
+            "flex items-end gap-2.5 border-b border-(--border) px-3 pt-[calc(env(safe-area-inset-top)+10px)] pb-3 md:px-4",
           )}
         >
           <button
