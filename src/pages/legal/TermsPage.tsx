@@ -5,10 +5,10 @@ export function TermsPage() {
     <LegalPage title="Terms" updated="October 5, 2026">
       <section>
         <h2>Who we are</h2>
+        {/* prettier-ignore */}
         <p className="mt-2">
-          Fantasy Stat Nerds is a site for looking up Sleeper fantasy football league
-          history and using lineup, injury, waiver, gameday, and playoff tools. Contact:{" "}
-          [FRED: contact email].
+          Fantasy Stat Nerds is a site for looking up Sleeper fantasy football league history and using lineup, injury, waiver, gameday, and playoff tools. Contact:{" "}
+          <a href="mailto:support@fantasystatnerds.com" className="text-(--accent) underline">support@fantasystatnerds.com</a>.
         </p>
       </section>
       <section>
@@ -47,7 +47,7 @@ export function TermsPage() {
       </section>
       <section>
         <h2>Paid plans</h2>
-        <p className="mt-2">[FRED: placeholder, not offered yet]</p>
+        <p className="mt-2">Paid plans are not offered yet.</p>
       </section>
       <section>
         <h2>Changes</h2>
@@ -59,7 +59,7 @@ export function TermsPage() {
       </section>
       <section>
         <h2>Governing law</h2>
-        <p className="mt-2">These terms are governed by the laws of [FRED: state].</p>
+        <p className="mt-2">These terms are governed by the laws of Pennsylvania.</p>
       </section>
     </LegalPage>
   );

@@ -43,7 +43,6 @@ export function CheckEmailPage() {
     const result = await sender.send(email, turnstileToken);
     turnstile.current?.reset();
     if (result !== "sent") return;
-    if (result !== "sent") return;
     writeSignInEmail(email);
     setResent(true);
   }

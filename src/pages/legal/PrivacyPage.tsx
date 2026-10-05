@@ -30,8 +30,7 @@ export function PrivacyPage() {
         <h2>What we don&apos;t collect</h2>
         <p className="mt-2">
           We do not collect passwords (there are none) or Sleeper credentials. We do not
-          collect payment data while paid plans are off. [FRED: update when Stripe is
-          live]
+          collect payment data while paid plans are off.
         </p>
       </section>
       <section>
@@ -44,15 +43,20 @@ export function PrivacyPage() {
       <section>
         <h2>Retention and deletion</h2>
         <p className="mt-2">
-          Email [FRED: contact] to delete your account. Deletion removes your email,
-          sessions, and Sleeper link.
+          Email{" "}
+          <a
+            href="mailto:support@fantasystatnerds.com"
+            className="text-(--accent) underline"
+          >
+            support@fantasystatnerds.com
+          </a>{" "}
+          to delete your account. Deletion removes your email, sessions, and Sleeper link.
         </p>
       </section>
       <section>
         <h2>Processors</h2>
         <p className="mt-2">
-          Cloudflare hosts the site, stores the database, and sends sign-in email. [FRED:
-          Stripe when live]
+          Cloudflare hosts the site, stores the database, and sends sign-in email.
         </p>
       </section>
       <section>
@@ -61,9 +65,10 @@ export function PrivacyPage() {
       </section>
       <section>
         <h2>Changes and contact</h2>
+        {/* prettier-ignore */}
         <p className="mt-2">
           We may update this policy. The date at the top is the current version. Contact:{" "}
-          [FRED: contact email].
+          <a href="mailto:support@fantasystatnerds.com" className="text-(--accent) underline">support@fantasystatnerds.com</a>.
         </p>
       </section>
     </LegalPage>
