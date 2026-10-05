@@ -1,6 +1,12 @@
-import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import { Mail } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 import { MAGIC_LINK_TTL_MINUTES } from "../../../shared/api/account";
 import { AuthScreen } from "../../components/account/AuthScreen";
 import { RateLimitNotice } from "../../components/account/RateLimitNotice";
@@ -43,6 +49,35 @@ export function CheckEmailPage() {
   const [verifying, setVerifying] = useState(false);
   const [resent, setResent] = useState(false);
   const turnstile = useRef<TurnstileWidgetHandle>(null);
+  const previousCodeLength = useRef(0);
+  const verifyLock = useRef(false);
+
+  async function verify() {
+    if (code.length !== 6 || verifying || verifyLock.current) return;
+    verifyLock.current = true;
+    setVerifying(true);
+    setCodeError(null);
+    try {
+      const body = await verifySignInCode(email, code);
+      await finishSignIn(body, refresh, navigate);
+    } catch (err) {
+      setCodeError(
+        err instanceof ApiError ? err.message : "We couldn't finish signing you in.",
+      );
+      verifyLock.current = false;
+      setVerifying(false);
+    }
+  }
+
+  useEffect(() => {
+    const previous = previousCodeLength.current;
+    previousCodeLength.current = code.length;
+    if (previous === 6 || code.length !== 6) return;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    void verify();
+    // verify reads the code from this render; re-running on every identity would retry a wrong code.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
 
   if (!email) return <Navigate to="/sign-in" replace />;
 
@@ -57,21 +92,6 @@ export function CheckEmailPage() {
     setResent(true);
   }
 
-  async function verify() {
-    if (code.length !== 6 || verifying) return;
-    setVerifying(true);
-    setCodeError(null);
-    try {
-      const body = await verifySignInCode(email, code);
-      await finishSignIn(body, refresh, navigate);
-    } catch (err) {
-      setCodeError(
-        err instanceof ApiError ? err.message : "We couldn't finish signing you in.",
-      );
-      setVerifying(false);
-    }
-  }
-
   return (
     <AuthScreen
       icon={<IconWell icon={Mail} tone="accent" size="lg" />}
@@ -83,7 +103,7 @@ export function CheckEmailPage() {
       }
     >
       <div className="space-y-3">
-        <CodeBoxes value={code} onChange={setCode} />
+        <CodeBoxes value={code} disabled={verifying} onChange={setCode} />
         {codeError ? (
           <p role="alert" className="text-center text-sm text-(--danger)">
             {codeError}
@@ -96,7 +116,8 @@ export function CheckEmailPage() {
           aria-busy={verifying || undefined}
           onClick={() => void verify()}
         >
-          Verify code
+          {verifying ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+          {verifying ? "Verifying…" : "Verify code"}
         </Button>
         <p className="rounded-md border border-(--border) bg-(--surface) px-3 py-2.5 text-sm text-(--text-secondary)">
           Enter the 6-digit code from your email to finish signing in.
@@ -142,9 +163,11 @@ export function CheckEmailPage() {
 
 function CodeBoxes({
   value,
+  disabled,
   onChange,
 }: {
   value: string;
+  disabled: boolean;
   onChange: (next: string) => void;
 }) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
@@ -181,6 +204,7 @@ function CodeBoxes({
             refs.current[index] = node;
           }}
           value={value[index] ?? ""}
+          disabled={disabled}
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}
           aria-label={`Digit ${index + 1} of 6`}

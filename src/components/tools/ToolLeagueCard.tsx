@@ -15,7 +15,7 @@ export function OpenInSleeper({
       rel="noreferrer"
       className={
         inset
-          ? "mx-4 mb-4 flex min-h-12 items-center justify-center gap-2 rounded-lg border border-(--accent) text-sm font-semibold text-(--accent)"
+          ? "m-4 flex min-h-12 items-center justify-center gap-2 rounded-lg border border-(--accent) text-sm font-semibold text-(--accent)"
           : "flex min-h-12 items-center justify-center gap-2 rounded-lg border border-(--accent) text-sm font-semibold text-(--accent)"
       }
     >
