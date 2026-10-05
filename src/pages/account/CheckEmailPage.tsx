@@ -41,6 +41,7 @@ export function CheckEmailPage() {
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [resent, setResent] = useState(false);
   const turnstile = useRef<TurnstileWidgetHandle>(null);
 
   if (!email) return <Navigate to="/sign-in" replace />;
@@ -51,6 +52,9 @@ export function CheckEmailPage() {
     turnstile.current?.reset();
     if (result !== "sent") return;
     writeSignInEmail(email);
+    setCode("");
+    setCodeError(null);
+    setResent(true);
   }
 
   async function verify() {
@@ -95,9 +99,7 @@ export function CheckEmailPage() {
           Verify code
         </Button>
         <p className="rounded-md border border-(--border) bg-(--surface) px-3 py-2.5 text-sm text-(--text-secondary)">
-          <strong className="text-(--text-primary)">Started from the home screen?</strong>{" "}
-          Enter the code here. The email link opens Safari and won&apos;t sign in this
-          app.
+          Enter the 6-digit code from your email to finish signing in.
         </p>
         <TurnstileWidget ref={turnstile} onToken={setTurnstileToken} />
         <Button
@@ -110,6 +112,11 @@ export function CheckEmailPage() {
         >
           Resend code
         </Button>
+        {resent ? (
+          <p role="status" className="text-center text-sm text-(--text-secondary)">
+            We sent a new code.
+          </p>
+        ) : null}
         {sender.limited ? <RateLimitNotice /> : null}
         {sender.error ? (
           <p role="alert" className="text-center text-sm text-(--danger)">

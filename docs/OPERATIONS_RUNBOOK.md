@@ -61,7 +61,7 @@ See [deployment/ENVIRONMENT_VARIABLES.md](./deployment/ENVIRONMENT_VARIABLES.md)
 
 ## Accounts database
 
-D1 binding `DB` stores users, sessions, magic-link hashes, Sleeper links, and billing rows. It does not store league history.
+D1 binding `DB` stores users, sessions, sign-in codes, Sleeper links, and billing rows. It does not store league history.
 
 - Production database: `fsn-accounts`.
 - Staging database: `fsn-accounts-staging`.

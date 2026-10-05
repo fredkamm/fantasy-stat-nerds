@@ -6,8 +6,8 @@ import { installAuthFixture } from "../testing/authFixture";
 
 const auth = installAuthFixture();
 
-describe("development links", () => {
-  it("prints the link only for the exact development environment", async () => {
+describe("development codes", () => {
+  it("prints the code only for the exact development environment", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const now = 2_200_000_000_000;
     const closed = [
@@ -29,7 +29,7 @@ describe("development links", () => {
         environment,
       );
       expect(await response.json()).toEqual({ ok: true });
-      expect(log.mock.calls.join(" ")).not.toContain("/sign-in/verify");
+      expect(log.mock.calls.join(" ")).not.toMatch(/\d{6}/);
       expect(auth.sendCount()).toBe(before + 1);
     }
 
@@ -41,9 +41,9 @@ describe("development links", () => {
       "198.51.100.120",
       "development",
     );
-    const body = (await dev.json()) as { devLink?: string };
-    expect(body.devLink).toContain("/sign-in/verify#token=");
-    expect(log).toHaveBeenCalledWith(body.devLink);
+    const body = (await dev.json()) as { devCode?: string };
+    expect(body.devCode).toMatch(/^\d{6}$/);
+    expect(log).toHaveBeenCalledWith(body.devCode);
     expect(auth.sendCount()).toBe(beforeDev);
   });
 });

@@ -26,12 +26,9 @@ describe("magic link send", () => {
     expect(
       knownMail.text.replace(/https\S+/g, "LINK").replace(/\b\d{6}\b/g, "CODE"),
     ).toBe(unknownMail.text.replace(/https\S+/g, "LINK").replace(/\b\d{6}\b/g, "CODE"));
-    expect(
-      composeSignInEmail("https://example.test", "000000").subject.replace(
-        /\d{6}/g,
-        "CODE",
-      ),
-    ).toBe(knownMail.subject.replace(/\d{6}/g, "CODE"));
+    expect(composeSignInEmail("000000").subject.replace(/\d{6}/g, "CODE")).toBe(
+      knownMail.subject.replace(/\d{6}/g, "CODE"),
+    );
   });
 
   it("limits three sends per email and five per IP", async () => {

@@ -59,10 +59,6 @@ export async function sendMagicLink(
   return postJson("/api/auth/magic-link", { email, turnstileToken }, isSendLink);
 }
 
-export async function verifyMagicLink(token: string): Promise<VerifyResponse> {
-  return postJson("/api/auth/verify", { token }, isVerify);
-}
-
 export async function verifySignInCode(
   email: string,
   code: string,

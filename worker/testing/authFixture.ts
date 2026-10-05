@@ -103,10 +103,9 @@ export function installAuthFixture() {
     );
   }
 
-  async function issuedToken(): Promise<string> {
+  async function issuedCode(): Promise<string> {
     const text = sent.at(-1)?.text ?? "";
-    const line = text.split("\n").find((row) => row.includes("#token=")) ?? "";
-    return line.split("#token=")[1] ?? "";
+    return text.split("\n").find((row) => /^\d{6}$/.test(row)) ?? "";
   }
 
   return {
@@ -116,7 +115,7 @@ export function installAuthFixture() {
     post,
     withAuth,
     sendLink,
-    issuedToken,
+    issuedCode,
     sentMail: () => sent.slice(),
     sendCount: () => sendCount,
   };

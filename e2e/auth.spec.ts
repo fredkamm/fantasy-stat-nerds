@@ -15,10 +15,13 @@ test.beforeEach(() => {
   clearRateLimits();
 });
 
-async function finishSignIn(page: Page, devLink: string) {
-  await page.goto(devLink);
-  await expect(page.getByRole("heading", { name: "You're almost in" })).toBeVisible();
-  await page.getByRole("button", { name: "Sign in to Fantasy Stat Nerds" }).click();
+async function enterCode(page: Page, code: string) {
+  for (let index = 0; index < code.length; index += 1) {
+    await page
+      .getByRole("textbox", { name: `Digit ${index + 1} of 6` })
+      .fill(code[index] ?? "");
+  }
+  await page.getByRole("button", { name: "Verify code" }).click();
 }
 
 test("signs in at phone width and signs out", async ({ page }) => {
@@ -32,17 +35,17 @@ test("signs in at phone width and signs out", async ({ page }) => {
       response.request().method() === "POST",
   );
   await page.getByRole("textbox", { name: "Email" }).fill(email);
-  const sendButton = page.getByRole("button", { name: "Email me a link" });
+  const sendButton = page.getByRole("button", { name: "Email me a code" });
   await expect(sendButton).toBeEnabled();
   await sendButton.click();
   const response = await responsePromise;
-  const body = (await response.json()) as { devLink?: string };
-  expect(body.devLink).toContain("/sign-in/verify#token=");
+  const body = (await response.json()) as { devCode?: string };
+  expect(body.devCode).toMatch(/^\d{6}$/);
 
   await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText(/15 minutes/)).toBeVisible();
 
-  await finishSignIn(page, body.devLink ?? "");
+  await enterCode(page, body.devCode ?? "");
   await expect(page).toHaveURL(/\/link-sleeper$/);
   await expect(page.getByText("Step 2 of 2")).toBeVisible();
 
@@ -60,9 +63,9 @@ test("signs in at phone width and signs out", async ({ page }) => {
     page.getByRole("dialog", { name: "Menu" }).getByText("Not signed in"),
   ).toBeVisible();
 
-  await finishSignIn(page, body.devLink ?? "");
+  await page.goto("/sign-in/check-email");
+  await enterCode(page, body.devCode ?? "");
   await expect(
-    page.getByRole("heading", { name: "This link no longer works" }),
+    page.getByText("This code no longer works. Send a new one."),
   ).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(email);
 });

@@ -14,21 +14,15 @@ import {
 import { verifyTurnstile } from "../auth/turnstile";
 import { clearSessionCookie } from "../auth/cookies";
 import { createSession, deleteSession } from "../auth/sessions";
-import { createSignInCode, createToken, hashToken, isTokenShape } from "../auth/tokens";
+import { createSignInCode, createToken, hashToken } from "../auth/tokens";
 import { clientIp } from "../http/rateLimit";
 import {
   readJsonBody,
   sendLinkRequestSchema,
   verifyCodeRequestSchema,
-  verifyRequestSchema,
 } from "../http/readLimitedJson";
 import { rejectCrossOrigin } from "../http/sameOrigin";
 import { json, withSetCookie } from "./jsonResponse";
-
-const LINK_INVALID = {
-  error: "link_invalid",
-  message: "This link no longer works.",
-} as const;
 
 const EMAIL_UNAVAILABLE = {
   error: "email_unavailable",
@@ -129,48 +123,18 @@ export async function handleMagicLink(
     .bind(tokenHash, email.email, now, now + MAGIC_LINK_TTL_MS, codeHash)
     .run();
 
-  const link = `${new URL(request.url).origin}/sign-in/verify#token=${token}`;
   const delivered = await deliverSignInEmail({
     env,
     ...auth,
     to: email.email,
-    link,
     code,
   });
   if (!delivered.ok) return json(EMAIL_UNAVAILABLE, 503);
 
-  if (delivered.devLink) {
-    return json(
-      { ok: true, devLink: delivered.devLink, devCode: delivered.devCode },
-      202,
-    );
+  if (delivered.devCode) {
+    return json({ ok: true, devCode: delivered.devCode }, 202);
   }
   return json({ ok: true }, 202);
-}
-
-export async function handleVerify(
-  request: Request,
-  env: Env,
-  now = Date.now(),
-): Promise<Response> {
-  const blocked = rejectCrossOrigin(request);
-  if (blocked) return blocked;
-
-  const body = await readJsonBody(request, verifyRequestSchema);
-  if (!body.ok) return json(LINK_INVALID, 410);
-  const token = body.value.token;
-  if (!isTokenShape(token)) return json(LINK_INVALID, 410);
-
-  const tokenHash = await hashToken(token);
-  const consumed = await env.DB.prepare(
-    `UPDATE magic_link_tokens SET consumed_at = ?1
-       WHERE token_hash = ?2 AND consumed_at IS NULL AND expires_at > ?1
-       RETURNING email`,
-  )
-    .bind(now, tokenHash)
-    .first<{ email: string }>();
-  if (!consumed) return json(LINK_INVALID, 410);
-  return startSessionForEmail(env.DB, consumed.email, now);
 }
 
 async function startSessionForEmail(
@@ -190,7 +154,7 @@ async function startSessionForEmail(
     .prepare(`SELECT id FROM users WHERE email = ?1`)
     .bind(email)
     .first<{ id: string }>();
-  if (!user) return json(LINK_INVALID, 410);
+  if (!user) return json(CODE_DEAD, 410);
 
   const session = await createSession(db, user.id, now);
   const link = await db

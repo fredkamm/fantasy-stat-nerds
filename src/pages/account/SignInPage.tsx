@@ -19,10 +19,10 @@ export function SignInPage() {
     <AuthScreen
       step="Step 1 of 2"
       title="What's your email?"
-      description="We'll send you a sign-in link. No password needed."
+      description="We'll email you a 6-digit code. No password needed."
     >
       <EmailLinkForm
-        ctaLabel="Email me a link"
+        ctaLabel="Email me a code"
         initialEmail={readSignInEmail()}
         onSent={(email) => navigate("/sign-in/check-email", { state: { email } })}
       />

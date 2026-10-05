@@ -23,8 +23,6 @@ import { SignInPage } from "../pages/account/SignInPage";
 import { PrivacyPage } from "../pages/legal/PrivacyPage";
 import { TermsPage } from "../pages/legal/TermsPage";
 import { CheckEmailPage } from "../pages/account/CheckEmailPage";
-import { VerifySignInPage } from "../pages/account/VerifySignInPage";
-import { LinkExpiredPage } from "../pages/account/LinkExpiredPage";
 import { LinkSleeperPage } from "../pages/account/LinkSleeperPage";
 import { MyLeaguesPage } from "../pages/account/MyLeaguesPage";
 import { PortfolioPage } from "../pages/account/PortfolioPage";
@@ -44,8 +42,6 @@ export function AppRouter() {
           <Route index element={<HomePage />} />
           <Route path="sign-in" element={<SignInPage />} />
           <Route path="sign-in/check-email" element={<CheckEmailPage />} />
-          <Route path="sign-in/verify" element={<VerifySignInPage />} />
-          <Route path="sign-in/expired" element={<LinkExpiredPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route element={<RequireSignedIn />}>

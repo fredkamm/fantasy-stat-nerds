@@ -1,3 +1,4 @@
+import { SESSION_TTL_DAYS } from "../../../shared/api/account";
 import { LegalPage } from "./LegalPage";
 
 export function PrivacyPage() {
@@ -7,7 +8,7 @@ export function PrivacyPage() {
         <h2>What we collect</h2>
         <ul className="mt-2">
           <li>
-            Your email address, used only to send sign-in links. Those emails are sent by
+            Your email address, used only to send sign-in codes. Those emails are sent by
             Cloudflare.
           </li>
           <li>
@@ -15,9 +16,9 @@ export function PrivacyPage() {
             leagues.
           </li>
           <li>
-            One sign-in cookie (<code>fsn_session</code>, HttpOnly, about 30 days) that
-            keeps you signed in. It is strictly necessary. There are no ad or analytics
-            cookies.
+            One sign-in cookie (<code>fsn_session</code>, HttpOnly, about{" "}
+            {SESSION_TTL_DAYS} days) that keeps you signed in. It is strictly necessary.
+            There are no ad or analytics cookies.
           </li>
           <li>
             Your IP address and a hash of your email for about 1 hour, for sign-in rate

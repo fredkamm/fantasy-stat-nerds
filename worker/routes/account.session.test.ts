@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SESSION_TTL_MS } from "../../shared/api/account";
 import { hashToken } from "../auth/tokens";
 import { getSessionUser } from "../auth/sessions";
-import { handleLogout, handleVerify } from "./accountAuth";
+import { handleLogout, handleVerifyCode } from "./accountAuth";
 import { handleMe } from "./accountMe";
 import { installAuthFixture, fetchAllowingTurnstile } from "../testing/authFixture";
 
@@ -23,9 +23,13 @@ describe("sessions", () => {
     vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 2_700_000_000_000;
     await auth.sendLink("session@example.com", now, "198.51.100.70");
-    const token = await auth.issuedToken();
-    const verified = await handleVerify(
-      auth.post("/api/auth/verify", { token }, "198.51.100.70"),
+    const code = await auth.issuedCode();
+    const verified = await handleVerifyCode(
+      auth.post(
+        "/api/auth/verify-code",
+        { email: "session@example.com", code },
+        "198.51.100.70",
+      ),
       auth.env,
       now,
     );
@@ -45,7 +49,9 @@ describe("sessions", () => {
 
     const renewedAt = now + 24 * 60 * 60 * 1000 + 1;
     const renewed = await handleMe(authed(), auth.env, renewedAt);
-    expect(renewed.headers.get("Set-Cookie")).toContain("Max-Age=2592000");
+    expect(renewed.headers.get("Set-Cookie")).toContain(
+      `Max-Age=${SESSION_TTL_MS / 1000}`,
+    );
     const renewedRow = await auth.env.DB.prepare(
       `SELECT expires_at FROM sessions WHERE id_hash = ?1`,
     )
@@ -54,9 +60,13 @@ describe("sessions", () => {
     expect(renewedRow?.expires_at).toBe(renewedAt + SESSION_TTL_MS);
 
     await auth.sendLink("expire@example.com", now, "198.51.100.72");
-    const expireToken = await auth.issuedToken();
-    const expireVerified = await handleVerify(
-      auth.post("/api/auth/verify", { token: expireToken }, "198.51.100.72"),
+    const expireCode = await auth.issuedCode();
+    const expireVerified = await handleVerifyCode(
+      auth.post(
+        "/api/auth/verify-code",
+        { email: "expire@example.com", code: expireCode },
+        "198.51.100.72",
+      ),
       auth.env,
       now,
     );
@@ -76,9 +86,13 @@ describe("sessions", () => {
     expect(expiredRow).toBeNull();
 
     await auth.sendLink("logout@example.com", now, "198.51.100.71");
-    const logoutToken = await auth.issuedToken();
-    const loggedIn = await handleVerify(
-      auth.post("/api/auth/verify", { token: logoutToken }, "198.51.100.71"),
+    const logoutCode = await auth.issuedCode();
+    const loggedIn = await handleVerifyCode(
+      auth.post(
+        "/api/auth/verify-code",
+        { email: "logout@example.com", code: logoutCode },
+        "198.51.100.71",
+      ),
       auth.env,
       now,
     );

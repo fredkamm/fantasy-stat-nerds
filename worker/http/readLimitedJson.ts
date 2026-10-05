@@ -3,7 +3,6 @@ import type {
   SendLinkRequest,
   SleeperLinkRequest,
   VerifyCodeRequest,
-  VerifyRequest,
 } from "../../shared/api/account";
 import { invalidInput } from "../routes/jsonResponse";
 
@@ -12,10 +11,6 @@ const MAX_BODY_BYTES = 4096;
 export const sendLinkRequestSchema: z.ZodType<SendLinkRequest> = z.object({
   email: z.string(),
   turnstileToken: z.string().max(2048),
-});
-
-export const verifyRequestSchema: z.ZodType<VerifyRequest> = z.object({
-  token: z.string(),
 });
 
 export const verifyCodeRequestSchema: z.ZodType<VerifyCodeRequest> = z.object({

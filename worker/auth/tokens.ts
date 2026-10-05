@@ -7,10 +7,6 @@ export function createToken(): string {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
-export function isTokenShape(token: string): boolean {
-  return /^[A-Za-z0-9_-]{43}$/.test(token);
-}
-
 /** Six digits, including leading zeros. Rejection sampling keeps the value uniform. */
 export function createSignInCode(): string {
   const span = 1_000_000;

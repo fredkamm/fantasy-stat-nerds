@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { MeResponse } from "../../shared/api/account";
-import { handleVerify } from "./accountAuth";
+import { handleVerifyCode } from "./accountAuth";
 import { handleMyLeagues, handleSleeperLink } from "./accountMe";
 import { installAuthFixture, fetchAllowingTurnstile } from "../testing/authFixture";
 
@@ -46,9 +46,13 @@ describe("sleeper link", () => {
     vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 2_400_000_000_000;
     await auth.sendLink("link@example.com", now, "198.51.100.50");
-    const token = await auth.issuedToken();
-    const verified = await handleVerify(
-      auth.post("/api/auth/verify", { token }, "198.51.100.50"),
+    const code = await auth.issuedCode();
+    const verified = await handleVerifyCode(
+      auth.post(
+        "/api/auth/verify-code",
+        { email: "link@example.com", code },
+        "198.51.100.50",
+      ),
       auth.env,
       now,
     );
@@ -125,9 +129,13 @@ describe("sleeper link", () => {
     vi.stubGlobal("fetch", vi.fn(fetchAllowingTurnstile()));
     const now = 2_800_000_000_000;
     await auth.sendLink("badname@example.com", now, "198.51.100.81");
-    const token = await auth.issuedToken();
-    const verified = await handleVerify(
-      auth.post("/api/auth/verify", { token }, "198.51.100.81"),
+    const code = await auth.issuedCode();
+    const verified = await handleVerifyCode(
+      auth.post(
+        "/api/auth/verify-code",
+        { email: "badname@example.com", code },
+        "198.51.100.81",
+      ),
       auth.env,
       now,
     );

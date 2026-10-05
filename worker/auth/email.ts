@@ -6,32 +6,19 @@ type SignInEmail = {
   html: string;
 };
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-export function composeSignInEmail(link: string, code: string): SignInEmail {
-  const expiry = `This link works once and expires in ${MAGIC_LINK_TTL_MINUTES} minutes.`;
+export function composeSignInEmail(code: string): SignInEmail {
+  const expiry = `Enter this code on the sign-in screen. It expires in ${MAGIC_LINK_TTL_MINUTES} minutes.`;
   const ignore = "If you didn't ask for this, ignore this email.";
   const text = [
     "You asked to sign in to Fantasy Stat Nerds.",
     code,
     "",
-    "Or tap this link to sign in in your browser:",
-    link,
-    "",
     expiry,
     ignore,
   ].join("\n");
-  const safeLink = escapeHtml(link);
   const html = [
     "<p>You asked to sign in to Fantasy Stat Nerds.</p>",
     `<p style="font-size:32px;font-weight:700;letter-spacing:0.3em">${code}</p>`,
-    `<p>Or tap this link to sign in in your browser:</p><p><a href="${safeLink}">${safeLink}</a></p>`,
     `<p>${expiry}</p>`,
     `<p>${ignore}</p>`,
   ].join("");
@@ -54,17 +41,15 @@ export async function deliverSignInEmail(input: {
   isDevelopment: boolean;
   emailFrom: string;
   to: string;
-  link: string;
   code: string;
-}): Promise<{ ok: true; devLink?: string; devCode?: string } | { ok: false }> {
+}): Promise<{ ok: true; devCode?: string } | { ok: false }> {
   if (input.isDevelopment) {
-    console.log(input.link);
     console.log(input.code);
-    return { ok: true, devLink: input.link, devCode: input.code };
+    return { ok: true, devCode: input.code };
   }
   if (!input.env.EMAIL) return { ok: false };
 
-  const message = composeSignInEmail(input.link, input.code);
+  const message = composeSignInEmail(input.code);
   try {
     await input.env.EMAIL.send({
       to: input.to,

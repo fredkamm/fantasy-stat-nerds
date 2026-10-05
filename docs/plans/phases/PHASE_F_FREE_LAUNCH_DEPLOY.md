@@ -10,7 +10,7 @@
 
 ## Why this phase changed (read this first)
 
-On 10/3 Fred decided the five tools (Lineup, Injuries, Waivers, Gameday, Playoff Machine) **launch free behind sign-in**. A user needs a magic-link session and a linked Sleeper account, nothing else.
+On 10/3 Fred decided the five tools (Lineup, Injuries, Waivers, Gameday, Playoff Machine) **launch free behind sign-in**. A user needs a sign-in code and a linked Sleeper account, nothing else.
 
 Pro billing (Stripe Checkout, Customer Portal, webhook, the three plans, the paywall, the Account Plan row, `/billing/success`) **stays in the code but sits behind one server-side switch**. The switch stays off until Sleeper gives written approval for commercial API use. Then Fred turns it on and today's paid behavior comes back unchanged.
 
@@ -31,7 +31,7 @@ So this phase has to:
 1. **Day 1:** onboard `fantasystatnerds.com` for Cloudflare Email Sending (F2 step M3). DNS can take a few minutes.
 2. **Run 1 → Run 2** (F1 server, then F1 client). This is the must-fix: without it the deployed site shows a paywall to everyone.
 3. **Run 3** (F2 config: staging env, staging deploy script).
-4. **F2 steps M1–M6 (Cursor runs the commands; Fred tests the magic link):** create staging D1, migrate, enable Email Sending, deploy staging, test a real magic link.
+4. **F2 steps M1–M6 (Cursor runs the commands; Fred tests the sign-in code):** create staging D1, migrate, enable Email Sending, deploy staging, test a real sign-in code.
 5. **Run 4** (F3 Terms and Privacy). Fred fills the placeholder text.
 6. **Run 5** (F4 docs).
 7. **Staging smoke (Fred) → Fred says "go production" → M7–M8 (Cursor) → Fred merges `accounts-pro` → `main` → production deploy (Cursor) → production smoke (Fred).**
@@ -56,7 +56,7 @@ Fred is handing you this whole file. **You run every terminal command in this pl
 **STOP: wait for Fred at each of these, and tell him exactly what you need in plain words:**
 - Before M2 (staging deploy): wait until Runs 1–3 are done and Fred says go.
 - M3: if `wrangler email sending enable` opens a browser approval, Fred approves it.
-- M6: Fred does the real magic-link test on his phone (his inbox, his click, linking Sleeper). Tail the logs while he does it.
+- M6: Fred does the real sign-in code test on his phone (his inbox, his code, linking Sleeper). Tail the logs while he does it.
 - Run 4: Fred fills in the `[FRED: …]` text in Terms and Privacy. Show him exactly where.
 - Production: wait for Fred to say **"go production"**. Then do M7 (production D1 migrations). After Fred has merged `accounts-pro` into `main` and checked out `main`, confirm `git branch --show-current` prints `main` and run `npm run deploy`. Then tail `fantasy-stat-nerds` while Fred runs the production smoke test.
 
@@ -140,7 +140,7 @@ From `worker/db/migrations/0001_init_auth.sql`, `0002_billing.sql`, `0003_billin
 
 - `users`: email (lowercased), plan, timestamps.
 - `sessions`: hashed session id, user id, created/last seen/expires (30-day sliding).
-- `magic_link_tokens`: hashed token, email, 15-minute expiry, cleaned up.
+- `magic_link_tokens`: hashed sign-in code, email, 15-minute expiry, cleaned up.
 - `sleeper_links`: Sleeper user id, username, avatar id.
 - `auth_rate_limits`: buckets `email:<sha256>` and `ip:<address>`, a 1-hour window, cleaned up.
 - `billing`: Stripe customer and subscription ids, status, period end, interval. Only written when billing is on.
@@ -243,7 +243,7 @@ Then run lint, format:check, typecheck, test and build once at the end.
 
 ## F2: Staging and production setup
 
-Cursor writes the config in Run 3 and runs the setup commands below. Fred tests the magic link.
+Cursor writes the config in Run 3 and runs the setup commands below. Fred tests the sign-in code.
 
 ### Run 3: staging config (5 items)
 
@@ -253,7 +253,7 @@ The Cloudflare Vite plugin picks the env at **build** time via `CLOUDFLARE_ENV`.
 
 1. **`wrangler.jsonc`:** add an `"env": { "staging": { ... } }` block containing:
    - `"workers_dev": true` and **no** `routes`
-   - `vars`: `APP_NAME` (same), `"ENVIRONMENT": "staging"`, the same `AUTH_EMAIL_FROM`, `"PRO_BILLING_ENABLED": "false"`. `ENVIRONMENT` must **not** be `"development"`: that returns the magic link in the API response (`devLink`) and skips email.
+   - `vars`: `APP_NAME` (same), `"ENVIRONMENT": "staging"`, the same `AUTH_EMAIL_FROM`, `"PRO_BILLING_ENABLED": "false"`. `ENVIRONMENT` must **not** be `"development"`: that returns the sign-in code in the API response (`devCode`) and skips email.
    - `ratelimits`: the same two bindings with **new** namespace ids (`"91003"`, `"91004"`) so staging traffic doesn't share production counters.
    - `d1_databases`: binding `DB`, `database_name: "fsn-accounts-staging"`, `database_id: "<FRED_FILLS_AFTER_d1_create>"`, same `migrations_dir`.
    - A one-line comment above the block: "Staging Worker `fantasy-stat-nerds-staging` on workers.dev. Build with `npm run deploy:staging`."
@@ -290,9 +290,9 @@ Cursor runs these from the repo root on `accounts-pro`, following the STOP rules
 
 **M5. Bindings:** nothing to create by hand. After deploy, confirm the staging Worker → Settings → Bindings shows `API_RATE_LIMIT`, `HEAVY_RATE_LIMIT`, `DB`, and `EMAIL`.
 
-**M6. Real magic-link test on staging:**
-- Request a link to a real inbox. It should arrive from `signin@fantasystatnerds.com` and land in the inbox, not spam (check Gmail "Show original" for SPF/DKIM/DMARC pass).
-- Click it and finish sign-in. Link Sleeper. Open all five tools.
+**M6. Real sign-in code test on staging:**
+- Request a code to a real inbox. It should arrive from `signin@fantasystatnerds.com` and land in the inbox, not spam (check Gmail "Show original" for SPF/DKIM/DMARC pass).
+- Enter the code and finish sign-in. Link Sleeper. Open all five tools.
 - `npx wrangler tail fantasy-stat-nerds-staging` shows no errors.
 - If email fails: the API returns 503 `email_unavailable`. Check Cloudflare Email Sending for the domain.
 
@@ -331,7 +331,7 @@ There is no footer. `SidebarNav` (desktop sidebar + mobile drawer) is the persis
    - Governing law `[FRED: state]`
 3. **`src/pages/legal/PrivacyPage.tsx`:** sections with placeholders, plus these facts stated plainly:
    - **What we collect:**
-     - Email address, used only to send sign-in links. Sent by Cloudflare.
+     - Email address, used only to send sign-in codes. Sent by Cloudflare.
      - Linked Sleeper username, Sleeper user ID, and avatar, used to find your leagues.
      - One sign-in cookie (`fsn_session`, HttpOnly, about 30 days) that keeps you signed in. It's strictly necessary, and there are no ad or analytics cookies.
      - IP address and hashed email for about 1 hour, for sign-in rate limiting.
@@ -387,7 +387,7 @@ Then run lint, format:check, typecheck, test and build once at the end.
 5. **`docs/plans/README.md`:**
    - Point the Phase F row at `phases/PHASE_F_FREE_LAUNCH_DEPLOY.md`. Fred adds this file there and deletes `PHASE_F_POLISH_DEPLOY.md`. If the old file is still present when the run starts, delete it.
    - In `docs/plans/CURSOR_MASTER_ACCOUNTS_PRO.md`, add a 2-line status banner under the title: "10/3 decision: tools launch free behind sign-in; Pro is built but behind `PRO_BILLING_ENABLED` until Sleeper approves commercial use. See phases/PHASE_F_FREE_LAUNCH_DEPLOY.md." Don't rewrite the matrix.
-6. **`docs/RELEASE_CHECKLIST.md`:** update the stale "User accounts" and "Application database" rows to Complete (magic link, D1 accounts only, ADR-011), and add one row: "Tools (5) — Complete — free behind sign-in".
+6. **`docs/RELEASE_CHECKLIST.md`:** update the stale "User accounts" and "Application database" rows to Complete (sign-in code, D1 accounts only, ADR-011), and add one row: "Tools (5) — Complete — free behind sign-in".
 7. **`docs/decisions/ADR-012-free-launch-pro-switch.md`** (new, short, same format as ADR-011):
    - Context: Sleeper commercial approval is pending.
    - Decision: free tools behind sign-in + link; `PRO_BILLING_ENABLED` server flag; `/api/me` exposes `proBillingEnabled`; Stripe code kept.
@@ -403,14 +403,14 @@ Then run lint, format:check, typecheck, test and build once at the end.
 
 1. Signed out: home search → user → league → Overview / Seasons / Portfolio all load. No "PRO" anywhere in the drawer.
 2. Signed out: H2H and manager pages show the sneak peek + sign-in prompt. `/tools/lineup` shows "Sign in to view more".
-3. Sign in with a real email. The email arrives in the inbox from `signin@fantasystatnerds.com`. The link signs you in on the same phone.
+3. Sign in with a real email. The email arrives in the inbox from `signin@fantasystatnerds.com`. The code signs you in on the same phone.
 4. `/tools/lineup` before linking shows "Link Sleeper to continue". Link Sleeper → My leagues lists your leagues.
 5. All five tools load data: Lineup, Injuries, Waivers, Gameday, Playoff Machine. No paywall, no prices.
 6. Account page: avatar, email, Sleeper row, Session, Sign out. **No Plan row, no FREE/PRO badge.**
 7. Direct URL `/billing/success` lands on `/account`. `curl -X POST <staging>/api/billing/checkout` returns 404.
 8. `/terms` and `/privacy` load signed out. Drawer links work. The sign-in screen shows the agreement line.
-9. Sign out → the gates come back. Reusing the old magic link shows "This link no longer works".
-10. Rate limit: 4 link requests to one email within an hour → the fourth shows the rate-limit notice.
+9. Sign out → the gates come back. Reusing the old code shows "This code no longer works. Send a new one."
+10. Rate limit: 4 code requests to one email within an hour → the fourth shows the rate-limit notice.
 11. `npx wrangler tail fantasy-stat-nerds-staging` shows no 500s during all of the above.
 
 ### B. Merge and production
