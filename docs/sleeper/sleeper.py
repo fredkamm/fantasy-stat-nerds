@@ -1271,7 +1271,12 @@ def suggest_faab_bid(entry, remaining, budget, rank_index, market_factor=1.0):
         rate += 0.02
     rate = min(rate, 0.28)
 
-    if isinstance(owned, (int, float)) and owned > 0:
+    if (
+        isinstance(owned, (int, float))
+        and owned > 0
+        and isinstance(proj, (int, float))
+        and proj >= 3
+    ):
         bid_100 = owned * rate
     else:
         # Dynasty / no OWN: small absolute bids from score + proj.

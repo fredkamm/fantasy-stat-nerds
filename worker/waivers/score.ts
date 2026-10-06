@@ -627,6 +627,17 @@ function toMate(
   };
 }
 
+const DEFENSIVE_SLOTS = new Set(["DL", "LB", "DB", "IDP_FLEX", "DE", "DT", "CB", "S"]);
+
+/** Two-way players (DB/WR) rank as offense when the league has no IDP slots. */
+function offenseForSkillOnlyLeague(player: Player, rosterPositions: string[]): Player {
+  if (rosterPositions.some((slot) => DEFENSIVE_SLOTS.has(slot))) return player;
+  if (player.position && SKILL_SET.has(player.position)) return player;
+  const offense = player.fantasyPositions.find((position) => SKILL_SET.has(position));
+  if (!offense) return player;
+  return { ...player, position: offense };
+}
+
 function byFaabLeft(a: WaiverMate, b: WaiverMate): number {
   if (a.self !== b.self) return a.self ? 1 : -1;
   const left = a.faabLeft ?? Number.NEGATIVE_INFINITY;
@@ -681,7 +692,8 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
   }
 
   const faEntries: Entry[] = [];
-  for (const player of ctx.catalog.values()) {
+  for (const raw of ctx.catalog.values()) {
+    const player = offenseForSkillOnlyLeague(raw, positions);
     const points = projectedPoints(
       ctx.projections[player.playerId],
       scoring,

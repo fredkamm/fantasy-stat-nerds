@@ -328,12 +328,34 @@ def keep_available(player_id, player, taken, points, trend24, trend72):
     return True
 
 
+DEFENSIVE_SLOTS = frozenset({"DL", "LB", "DB", "IDP_FLEX", "DE", "DT", "CB", "S"})
+
+
+def offense_for_skill_only_league(player, roster_positions):
+    """Two-way players (DB/WR) rank as offense when the league has no IDP slots."""
+    if set(roster_positions or []) & DEFENSIVE_SLOTS:
+        return player
+    if player.get("position") in SKILL_POSITIONS:
+        return player
+    offense = next(
+        (pos for pos in (player.get("fantasy_positions") or []) if pos in SKILL_POSITIONS),
+        None,
+    )
+    if not offense:
+        return player
+    patched = dict(player)
+    patched["position"] = offense
+    return patched
+
+
 def available_entries(rosters, players, ctx, need_by_pos):
     taken = rostered_ids(rosters)
+    roster_positions = ctx.get("roster_positions") or []
     entries = []
     for player_id, player in players.items():
         if player_id in taken or not isinstance(player, dict):
             continue
+        player = offense_for_skill_only_league(player, roster_positions)
         points = projected_points(player_id, player, ctx["projections"], ctx["scoring"])
         trend24 = ctx["trending24"].get(player_id) or 0
         trend72 = ctx["trending72"].get(player_id) or 0
@@ -665,6 +687,7 @@ def display(week, use_ppg, reports):
 def evaluate_league(league, rosters, user_id, players, ctx, faab_history=None):
     ctx = dict(ctx)
     ctx["scoring"] = league.get("scoring_settings") or {}
+    ctx["roster_positions"] = league.get("roster_positions") or []
     roster = find_roster(rosters, user_id)
     if not roster:
         return [], {}, None, 0

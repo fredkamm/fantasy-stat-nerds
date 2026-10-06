@@ -21,7 +21,7 @@ export function suggestFaabBid(
   rate = Math.min(rate, 0.28);
 
   let bid100: number;
-  if (owned != null && owned > 0) {
+  if (owned != null && owned > 0 && proj != null && proj >= 3) {
     bid100 = owned * rate;
   } else {
     bid100 = 1.5 + 3 * Math.min(score, 1.2) + 2 * need;
