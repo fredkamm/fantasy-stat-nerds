@@ -459,6 +459,13 @@ export function WaiversBoard({
           Leaguemates' needs
         </button>
       </div>
+      {selected.openSpots > 0 ? (
+        <p className="text-sm text-(--text-primary)">
+          {selected.openSpots === 1
+            ? "1 open roster spot · no drop needed"
+            : `${selected.openSpots} open roster spots · no drop needed`}
+        </p>
+      ) : null}
 
       {needsOpen ? (
         <NeedsModal

@@ -672,6 +672,7 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
       faabLeft: null,
       need: null,
       rosterFull: false,
+      openSpots: 0,
       adds: [],
       leaguemates: mates,
     };
@@ -807,6 +808,7 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
     faabLeft: remaining,
     need: mates.find((mate) => mate.self)?.needs[0] ?? null,
     rosterFull,
+    openSpots,
     adds,
     leaguemates: mates,
   };

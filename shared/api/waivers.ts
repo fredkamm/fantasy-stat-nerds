@@ -48,6 +48,7 @@ export type WaiverLeague = {
   faabLeft: number | null;
   need: string | null;
   rosterFull: boolean;
+  openSpots: number;
   adds: WaiverAdd[];
   leaguemates: WaiverMate[];
 };
