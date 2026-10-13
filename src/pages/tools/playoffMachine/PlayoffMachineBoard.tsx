@@ -8,10 +8,11 @@ import type {
 import { LeagueAvatar } from "../../../components/layout/LeagueAvatar";
 import { ManagerAvatar } from "../../../components/league/ManagerAvatar";
 import { LeaguePicker } from "../../../components/tools/LeaguePicker";
+import { Badge } from "../../../components/ui/Badge";
 import { LoadingState } from "../../../components/ui/LoadingState";
 import { cn } from "../../../lib/cn";
-import { medianCap, nextMedianCall, type MedianCall } from "./median";
-import { gameKey, medianKey, projectStandings } from "./standings";
+import { effectiveMedian, medianCap, nextMedianCall, type MedianCall } from "./median";
+import { gameKey, medianKey, playoffStatus, projectStandings } from "./standings";
 
 type PickerLeague = PlayoffMachineResponse["leagues"][number] & { status: "league" };
 
@@ -65,9 +66,37 @@ export function PlayoffMachineBoard({
     for (const team of data.teams) map.set(team.rosterId, team);
     return map;
   }, [data.teams]);
+  const medianCalls = useMemo(
+    () =>
+      data.median
+        ? effectiveMedian(picks.median, data.games, data.weeks, cap)
+        : picks.median,
+    [cap, data.games, data.median, data.weeks, picks.median],
+  );
   const standings = useMemo(
-    () => projectStandings(data.teams, data.games, picks.winners, picks.median),
-    [data.games, data.teams, picks.median, picks.winners],
+    () => projectStandings(data.teams, data.games, picks.winners, medianCalls),
+    [data.games, data.teams, medianCalls, picks.winners],
+  );
+  const status = useMemo(
+    () =>
+      playoffStatus(
+        data.teams,
+        data.games,
+        picks.winners,
+        medianCalls,
+        data.median,
+        data.weeks,
+        data.playoffTeams,
+      ),
+    [
+      data.games,
+      data.median,
+      data.playoffTeams,
+      data.teams,
+      data.weeks,
+      medianCalls,
+      picks.winners,
+    ],
   );
   const showTies = standings.some((team) => team.ties > 0);
   const weekGames = data.games.filter((game) => game.week === week);
@@ -192,7 +221,8 @@ export function PlayoffMachineBoard({
                   away={teamsById.get(game.awayRosterId)}
                   winnerId={picks.winners[gameKey(game)] ?? null}
                   medianOn={data.median}
-                  median={picks.median}
+                  median={medianCalls}
+                  storedMedian={picks.median}
                   week={week}
                   onPick={(rosterId) => toggleWinner(game, rosterId)}
                   onMedian={cycleMedian}
@@ -201,7 +231,7 @@ export function PlayoffMachineBoard({
             </div>
             <p className="pt-1 text-sm text-(--text-secondary)">
               Tap a team to pick the winner. Tap Med once for above the median, twice for
-              below.
+              below. Once one side is full, the rest fill in for you.
             </p>
           </section>
         ) : (
@@ -214,6 +244,7 @@ export function PlayoffMachineBoard({
           rows={standings}
           showTies={showTies}
           playoffTeams={data.playoffTeams}
+          status={status}
         />
       ) : null}
     </div>
@@ -271,6 +302,7 @@ function GameRow({
   winnerId,
   medianOn,
   median,
+  storedMedian,
   week,
   onPick,
   onMedian,
@@ -281,10 +313,13 @@ function GameRow({
   winnerId: number | null;
   medianOn: boolean;
   median: Readonly<Record<string, MedianCall>>;
+  storedMedian: Readonly<Record<string, MedianCall>>;
   week: number;
   onPick: (rosterId: number) => void;
   onMedian: (rosterId: number) => void;
 }) {
+  const homeKey = medianKey(week, game.homeRosterId);
+  const awayKey = medianKey(week, game.awayRosterId);
   return (
     <div className="flex overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
       <TeamSide
@@ -293,7 +328,8 @@ function GameRow({
         picked={winnerId === game.homeRosterId}
         dimmed={winnerId != null && winnerId !== game.homeRosterId}
         medianOn={medianOn}
-        call={median[medianKey(week, game.homeRosterId)] ?? null}
+        call={median[homeKey] ?? null}
+        implied={storedMedian[homeKey] == null && median[homeKey] != null}
         onPick={onPick}
         onMedian={onMedian}
       />
@@ -306,7 +342,8 @@ function GameRow({
         picked={winnerId === game.awayRosterId}
         dimmed={winnerId != null && winnerId !== game.awayRosterId}
         medianOn={medianOn}
-        call={median[medianKey(week, game.awayRosterId)] ?? null}
+        call={median[awayKey] ?? null}
+        implied={storedMedian[awayKey] == null && median[awayKey] != null}
         onPick={onPick}
         onMedian={onMedian}
       />
@@ -321,6 +358,7 @@ function TeamSide({
   dimmed,
   medianOn,
   call,
+  implied,
   onPick,
   onMedian,
 }: {
@@ -330,6 +368,7 @@ function TeamSide({
   dimmed: boolean;
   medianOn: boolean;
   call: MedianCall | null;
+  implied: boolean;
   onPick: (rosterId: number) => void;
   onMedian: (rosterId: number) => void;
 }) {
@@ -363,19 +402,28 @@ function TeamSide({
             "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
             call === "above" && "bg-(--success) text-(--accent-contrast)",
             call === "below" && "bg-(--danger) text-white",
+            implied && "opacity-60",
             call == null && "border border-(--border) text-(--text-secondary)",
             call == null &&
               picked &&
               "border-transparent bg-black/15 text-(--accent-contrast)",
           )}
+          aria-disabled={implied || undefined}
           aria-label={
-            call === "above"
-              ? "Above the median"
-              : call === "below"
-                ? "Below the median"
-                : "Median, not set"
+            implied && call === "below"
+              ? "Below the median (filled in)"
+              : implied && call === "above"
+                ? "Above the median (filled in)"
+                : call === "above"
+                  ? "Above the median"
+                  : call === "below"
+                    ? "Below the median"
+                    : "Median, not set"
           }
-          onClick={() => onMedian(rosterId)}
+          onClick={() => {
+            if (implied) return;
+            onMedian(rosterId);
+          }}
         >
           Med
         </button>
@@ -388,10 +436,12 @@ function Standings({
   rows,
   showTies,
   playoffTeams,
+  status,
 }: {
   rows: PlayoffMachineTeam[];
   showTies: boolean;
   playoffTeams: number | null;
+  status: Map<number, "clinched" | "eliminated">;
 }) {
   return (
     <section className="overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
@@ -426,6 +476,11 @@ function Standings({
                 >
                   {team.name}
                 </span>
+                {status.get(team.rosterId) === "clinched" ? (
+                  <Badge tone="success">Clinched</Badge>
+                ) : status.get(team.rosterId) === "eliminated" ? (
+                  <Badge tone="neutral">Out</Badge>
+                ) : null}
                 <span className="text-sm font-semibold tabular-nums">
                   {recordLabel(team, showTies)}
                 </span>
@@ -443,9 +498,11 @@ function Standings({
           );
         })}
       </ol>
-      <p className="px-3 py-2.5 text-xs text-(--text-secondary)">
-        Ties broken by points for, then points against.
-      </p>
+      {status.size > 0 ? (
+        <p className="px-3 py-2.5 text-xs text-(--text-secondary)">
+          Clinched and Out count every game and median call you haven't picked.
+        </p>
+      ) : null}
     </section>
   );
 }
