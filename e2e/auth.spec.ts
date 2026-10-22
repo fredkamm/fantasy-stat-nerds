@@ -21,7 +21,6 @@ async function enterCode(page: Page, code: string) {
       .getByRole("textbox", { name: `Digit ${index + 1} of 6` })
       .fill(code[index] ?? "");
   }
-  await page.getByRole("button", { name: "Verify code" }).click();
 }
 
 test("signs in at phone width and signs out", async ({ page }) => {
