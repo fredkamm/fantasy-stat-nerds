@@ -3,6 +3,7 @@ import type { ChampionPreview } from "../../../shared/api/overview";
 import { cn } from "../../lib/cn";
 import { Card } from "../ui/Card";
 import { IconWell, type IconTone } from "../ui/IconWell";
+import { ManagerAvatar } from "./ManagerAvatar";
 import { ManagerName } from "./ManagerName";
 
 export function FinishHighlight({
@@ -10,6 +11,7 @@ export function FinishHighlight({
   icon,
   iconTone,
   finish,
+  avatarUrl,
   leagueId,
   empty,
   detail,
@@ -20,6 +22,8 @@ export function FinishHighlight({
   icon?: LucideIcon;
   iconTone?: IconTone;
   finish: ChampionPreview | null;
+  /** When set, show the manager photo (or initials) the way leaguemates does. */
+  avatarUrl?: string | null;
   leagueId: string;
   empty: string;
   detail?: string;
@@ -30,11 +34,21 @@ export function FinishHighlight({
   const subtitle = [showSeason ? (finish?.season ?? "Unknown season") : null, detail]
     .filter((part): part is string => Boolean(part))
     .join(" · ");
+  const showAvatar = avatarUrl !== undefined && Boolean(finish?.managerId);
 
   return (
     <Card padded={false} className="p-3 sm:p-4">
-      <div className={cn("flex items-center gap-3", !icon && "block space-y-1")}>
-        {icon && iconTone ? <IconWell icon={icon} tone={iconTone} /> : null}
+      <div className={cn(showAvatar || icon ? "flex items-center gap-3" : "space-y-1")}>
+        {showAvatar && finish ? (
+          <ManagerAvatar
+            url={avatarUrl}
+            displayName={finish.displayName}
+            username={finish.username}
+            size="sm"
+          />
+        ) : icon && iconTone ? (
+          <IconWell icon={icon} tone={iconTone} />
+        ) : null}
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold tracking-[0.14em] text-(--text-secondary) uppercase">
             {label}

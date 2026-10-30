@@ -10,6 +10,7 @@ type OverviewBoardRow = {
   managerId: string;
   displayName: string | null;
   username: string | null;
+  avatarUrl: string | null;
   value: number;
   display?: string;
   detail?: string;
@@ -123,6 +124,7 @@ export function OverviewLeaderboardBoard({
                           managerId={row.managerId}
                           displayName={row.displayName}
                           username={row.username}
+                          avatarUrl={row.avatarUrl}
                           value={row.value}
                           display={row.display}
                           valueClass={board.valueClass}

@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
-import type { LeagueOverviewResponse } from "../../../shared/api/overview";
+import type {
+  ChampionPreview,
+  LeagueOverviewResponse,
+} from "../../../shared/api/overview";
 import { countLabel } from "../../lib/format/count";
 import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { FinishHighlight } from "./FinishHighlight";
@@ -43,7 +46,11 @@ export function LeagueOverviewContent({
     : 0;
   const honorSeason = champion?.season ?? runnerUp?.season;
 
-  const boardsByCategory = useMemo(() => buildCategoryBoards(overview), [overview]);
+  const avatars = useMemo(() => avatarByManager(overview), [overview]);
+  const boardsByCategory = useMemo(
+    () => buildCategoryBoards(overview, avatars),
+    [overview, avatars],
+  );
 
   const categoryBoards = boardsByCategory[category];
 
@@ -67,6 +74,7 @@ export function LeagueOverviewContent({
           <FinishHighlight
             label="Champion"
             finish={champion}
+            avatarUrl={avatarFor(champion, avatars)}
             leagueId={leagueId}
             empty="No champ on record yet."
             detail={champion ? countLabel(championTitles, "title") : undefined}
@@ -76,6 +84,7 @@ export function LeagueOverviewContent({
           <FinishHighlight
             label="Second place"
             finish={runnerUp}
+            avatarUrl={avatarFor(runnerUp, avatars)}
             leagueId={leagueId}
             empty="No second-place finish on record yet."
             detail={runnerUp ? countLabel(runnerUpFinishes, "second") : undefined}
@@ -110,13 +119,14 @@ export function LeagueOverviewContent({
 
 function buildCategoryBoards(
   overview: LeagueOverviewResponse,
+  avatars: ReadonlyMap<string, string | null>,
 ): Record<LeaderboardCategory, OverviewBoardSpec[]> {
   const titles: OverviewBoardSpec[] = [
     {
       id: "championships",
       title: "Championships",
       empty: "No titles yet.",
-      rows: finishRows(overview.leaderboards.championships),
+      rows: withAvatars(finishRows(overview.leaderboards.championships), avatars),
       valueClass: "text-(--accent)",
       valueNoun: "title",
     },
@@ -124,7 +134,7 @@ function buildCategoryBoards(
       id: "runnerUps",
       title: "Second place",
       empty: "No second-place finishes yet.",
-      rows: finishRows(overview.leaderboards.runnerUps),
+      rows: withAvatars(finishRows(overview.leaderboards.runnerUps), avatars),
       valueClass: "text-(--accent)",
       valueNoun: "2nd place",
       valueNounPlural: "2nd place",
@@ -136,8 +146,11 @@ function buildCategoryBoards(
       id: "careerWins",
       title: "H2H wins",
       empty: "No wins yet.",
-      rows: winsRows(overview.leaderboards.careerWins, (entry) =>
-        countLabel(entry.seasons, "season"),
+      rows: withAvatars(
+        winsRows(overview.leaderboards.careerWins, (entry) =>
+          countLabel(entry.seasons, "season"),
+        ),
+        avatars,
       ),
       valueClass: "text-(--accent)",
     },
@@ -147,8 +160,11 @@ function buildCategoryBoards(
       id: "medianWins",
       title: "Median wins",
       empty: "No median wins yet.",
-      rows: winsRows(overview.leaderboards.medianWins, (entry) =>
-        countLabel(entry.seasons, "median season"),
+      rows: withAvatars(
+        winsRows(overview.leaderboards.medianWins, (entry) =>
+          countLabel(entry.seasons, "median season"),
+        ),
+        avatars,
       ),
       valueClass: "text-(--accent)",
     });
@@ -159,14 +175,14 @@ function buildCategoryBoards(
       id: "highestScores",
       title: "Highest scores",
       empty: "No scored games yet.",
-      rows: highScoreRows(overview.leaderboards.highestScores),
+      rows: withAvatars(highScoreRows(overview.leaderboards.highestScores), avatars),
       valueClass: "text-(--accent)",
     },
     {
       id: "seasonScoring",
       title: "Avg points per season",
       empty: "No season scoring yet.",
-      rows: seasonScoringRows(overview.leaderboards.seasonScoring),
+      rows: withAvatars(seasonScoringRows(overview.leaderboards.seasonScoring), avatars),
       valueClass: "text-(--accent)",
     },
   ];
@@ -176,8 +192,11 @@ function buildCategoryBoards(
       id: "playoffWins",
       title: "Playoff wins",
       empty: "No playoff wins yet.",
-      rows: winsRows(overview.leaderboards.playoffWins, (entry) =>
-        countLabel(entry.playoffAppearances, "appearance"),
+      rows: withAvatars(
+        winsRows(overview.leaderboards.playoffWins, (entry) =>
+          countLabel(entry.playoffAppearances, "appearance"),
+        ),
+        avatars,
       ),
       valueClass: "text-(--accent)",
     },
@@ -185,14 +204,42 @@ function buildCategoryBoards(
       id: "playoffLosses",
       title: "Playoff losses",
       empty: "No playoff losses yet.",
-      rows: winsRows(overview.leaderboards.playoffLosses, (entry) =>
-        countLabel(entry.playoffAppearances, "appearance"),
+      rows: withAvatars(
+        winsRows(overview.leaderboards.playoffLosses, (entry) =>
+          countLabel(entry.playoffAppearances, "appearance"),
+        ),
+        avatars,
       ),
       valueClass: "text-(--accent)",
     },
   ];
 
   return { titles, wins, scoring, playoffs };
+}
+
+function avatarByManager(overview: LeagueOverviewResponse) {
+  return new Map(
+    overview.managers.map((manager) => [manager.managerId, manager.avatarUrl]),
+  );
+}
+
+/** Undefined when there is no manager, so the card stays text-only. */
+function avatarFor(
+  finish: ChampionPreview | null,
+  avatars: ReadonlyMap<string, string | null>,
+): string | null | undefined {
+  if (!finish?.managerId) return undefined;
+  return avatars.get(finish.managerId) ?? null;
+}
+
+function withAvatars<T extends { managerId: string }>(
+  rows: T[],
+  avatars: ReadonlyMap<string, string | null>,
+) {
+  return rows.map((row) => ({
+    ...row,
+    avatarUrl: avatars.get(row.managerId) ?? null,
+  }));
 }
 
 function titlesFor(overview: LeagueOverviewResponse, managerId: string): number {

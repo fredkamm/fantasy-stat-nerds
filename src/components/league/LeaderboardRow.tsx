@@ -1,4 +1,5 @@
 import { cn } from "../../lib/cn";
+import { ManagerAvatar } from "./ManagerAvatar";
 import { ManagerName } from "./ManagerName";
 
 export function LeaderboardRow({
@@ -7,6 +8,7 @@ export function LeaderboardRow({
   managerId,
   displayName,
   username,
+  avatarUrl,
   value,
   display,
   valueClass,
@@ -19,6 +21,7 @@ export function LeaderboardRow({
   managerId: string;
   displayName: string | null;
   username: string | null;
+  avatarUrl?: string | null;
   value: number;
   display?: string;
   valueClass: string;
@@ -27,10 +30,16 @@ export function LeaderboardRow({
   dense?: boolean;
 }) {
   return (
-    <li className={cn("flex items-start gap-3", dense ? "py-2" : "py-3")}>
-      <span className="font-stat w-5 shrink-0 pt-0.5 text-right text-xs text-(--text-secondary)">
+    <li className={cn("flex items-center gap-3", dense ? "py-2" : "py-3")}>
+      <span className="font-stat w-5 shrink-0 text-right text-xs text-(--text-secondary)">
         {rank}
       </span>
+      <ManagerAvatar
+        url={avatarUrl}
+        displayName={displayName}
+        username={username}
+        size={dense ? "xs" : "sm"}
+      />
       <div className="min-w-0 flex-1">
         <p className="font-medium wrap-break-word text-(--text-primary)">
           <ManagerName
@@ -44,7 +53,7 @@ export function LeaderboardRow({
           <p className="mt-0.5 text-xs text-(--text-secondary)">{detail}</p>
         ) : null}
       </div>
-      <div className="shrink-0 pt-0.5 text-right">
+      <div className="shrink-0 text-right">
         <p
           className={cn(
             "font-display leading-none font-semibold tabular-nums",
