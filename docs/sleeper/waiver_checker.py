@@ -58,6 +58,7 @@ from sleeper import (
     rostered_ids,
     starting_slots,
     suggest_faab_bid,
+    team_schedule,
     visible_len,
 )
 
@@ -177,24 +178,19 @@ def recent_usage(player_id, player, recent_stats):
     return sum(samples) / len(samples)
 
 
-def roster_need_by_position(league, roster, players, projections, scoring):
-    """Map position -> need 0..1 (1 = thinnest / most needed)."""
-    demand = position_demand(league)
-    supply = defaultdict(list)
+BLEND_DYNASTY = 0.30
+BLEND_REDRAFT = 0.50
+_WEEK_ZERO_INJURY = frozenset({"out", "doubtful", "ir"})
 
-    for player_id in roster.get("players") or []:
-        if not player_id or player_id == "0":
-            continue
-        player = players.get(player_id) or {}
-        pos = player.get("position")
-        if pos not in SKILL_POSITIONS:
-            continue
-        if is_unplayable(player):
-            points = 0.0
-        else:
-            points = projected_points(player_id, player, projections, scoring) or 0.0
-        supply[pos].append(points)
 
+def on_bye(player, schedule):
+    """A team missing from the week schedule. An empty schedule is not a bye."""
+    team = player_team(player)
+    return bool(team and schedule and team not in schedule)
+
+
+def position_coverage(supply, demand):
+    """Starters plus 0.35 times the next two bench players."""
     coverage = {}
     for pos in SKILL_POSITIONS:
         ranked = sorted(supply.get(pos) or [], reverse=True)
@@ -203,10 +199,122 @@ def roster_need_by_position(league, roster, players, projections, scoring):
         starter_cov = sum(ranked[:take])
         bench_cov = sum(ranked[take:take + 2]) * 0.35
         coverage[pos] = starter_cov + bench_cov
+    return coverage
 
+
+def scale_need(coverage):
+    """1 is the thinnest position."""
     positions = list(SKILL_POSITIONS)
     scaled = minmax([coverage[pos] for pos in positions], reverse=True)
     return {pos: scaled[index] for index, pos in enumerate(positions)}
+
+
+def this_week_points(
+    player_id, player, projections, scoring, week_projections, dynasty, schedule
+):
+    injury = (player.get("injury_status") or "").strip().lower()
+    if injury in _WEEK_ZERO_INJURY:
+        return 0.0
+    if on_bye(player, schedule):
+        if dynasty:
+            return entry_ros4(
+                {"player_id": player_id, "player": player},
+                week_projections,
+                scoring,
+            )
+        return 0.0
+    return projected_points(player_id, player, projections, scoring) or 0.0
+
+
+def season_points(player_id, player, week_projections, scoring, fc_map):
+    entry = {"player_id": player_id, "player": player}
+    ros = entry_ros4(entry, week_projections, scoring)
+    return ros * (1.0 + entry_fc_value(entry, fc_map) / 100.0)
+
+
+def roster_need_blend(
+    league,
+    roster,
+    players,
+    projections,
+    scoring,
+    week_projections,
+    fc_map,
+    schedule,
+):
+    """Fred's change. Position -> need 0..1 (1 = thinnest).
+
+    This week and the season are scaled on their own, then blended
+    0.30 / 0.70 in dynasty and 0.50 / 0.50 in redraft. The blend is
+    scaled again so the biggest need is 1.
+    """
+    dynasty = is_dynasty(league)
+    demand = position_demand(league)
+    week_supply = defaultdict(list)
+    season_supply = defaultdict(list)
+    for player_id in roster.get("players") or []:
+        if not player_id or player_id == "0":
+            continue
+        player = players.get(player_id) or {}
+        pos = player.get("position")
+        if pos not in SKILL_POSITIONS:
+            continue
+        week_supply[pos].append(
+            this_week_points(
+                player_id,
+                player,
+                projections,
+                scoring,
+                week_projections,
+                dynasty,
+                schedule,
+            )
+        )
+        season_supply[pos].append(
+            season_points(player_id, player, week_projections, scoring, fc_map)
+        )
+    week_need = scale_need(position_coverage(week_supply, demand))
+    season_need = scale_need(position_coverage(season_supply, demand))
+    weight = BLEND_DYNASTY if dynasty else BLEND_REDRAFT
+    positions = list(SKILL_POSITIONS)
+    blended = [
+        weight * week_need[pos] + (1.0 - weight) * season_need[pos]
+        for pos in positions
+    ]
+    scaled = minmax(blended, reverse=False)
+    return {pos: scaled[index] for index, pos in enumerate(positions)}
+
+
+def leaguemate_needs(
+    league,
+    rosters,
+    user_id,
+    players,
+    projections,
+    scoring,
+    week_projections,
+    fc_map,
+    schedule,
+):
+    """roster_need_blend for every roster except the user's."""
+    mine = find_roster(rosters, user_id)
+    mine_id = mine.get("roster_id") if mine else None
+    needs = {}
+    for roster in rosters or []:
+        roster_id = roster.get("roster_id")
+        if mine_id is not None and roster_id == mine_id:
+            continue
+        needs[roster_id] = roster_need_blend(
+            league,
+            roster,
+            players,
+            projections,
+            scoring,
+            week_projections,
+            fc_map,
+            schedule,
+        )
+    return needs
 
 
 def active_weights(use_ppg, use_owned, use_usage, use_snap):
@@ -784,12 +892,20 @@ def evaluate_league(league, rosters, user_id, players, ctx, faab_history=None):
     if not roster:
         return [], {}, None, 0
 
-    need_by_pos = roster_need_by_position(
+    try:
+        fc_map = load_fantasycalc_values(league)
+    except RuntimeError:
+        fc_map = None
+    week_projections = load_ros_week_projections()
+    need_by_pos = roster_need_blend(
         league,
         roster,
         players,
         ctx["projections"],
         ctx["scoring"],
+        week_projections,
+        fc_map or {},
+        ctx.get("schedule") or {},
     )
     fa_entries = available_entries(rosters, players, ctx, need_by_pos)
 
@@ -845,7 +961,7 @@ def evaluate_league(league, rosters, user_id, players, ctx, faab_history=None):
 
     drops = {}
     open_spots = open_roster_slots(league, roster)
-    if open_spots == 0:
+    if open_spots == 0 and fc_map is not None:
         roster_list = list(roster_by_id.values())
         drops = assign_drops(
             fa_ranked,
@@ -874,6 +990,7 @@ def load_inputs(season, week, state, leagues, need_owned):
             ),
             "rosters": pool.submit(load_league_data, leagues),
             "faab_histories": pool.submit(load_faab_histories, leagues),
+            "schedule": pool.submit(team_schedule, season, week),
         }
         if need_owned:
             jobs["owned_map"] = pool.submit(
@@ -942,6 +1059,7 @@ def main():
                 "owned_map": data["owned_map"],
                 "use_ppg": use_ppg,
                 "use_owned": use_owned,
+                "schedule": data.get("schedule") or {},
             },
             faab_history=faab_histories.get(league["league_id"]),
         )
