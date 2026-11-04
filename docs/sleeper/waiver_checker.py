@@ -180,6 +180,7 @@ def recent_usage(player_id, player, recent_stats):
 
 BLEND_DYNASTY = 0.30
 BLEND_REDRAFT = 0.50
+NEED_TIEBREAK = 0.10  # Fred's change
 _WEEK_ZERO_INJURY = frozenset({"out", "doubtful", "ir"})
 
 
@@ -202,18 +203,12 @@ def position_coverage(supply, demand):
     return coverage
 
 
-def scale_need(coverage):
-    """1 is the thinnest position."""
-    positions = list(SKILL_POSITIONS)
-    scaled = minmax([coverage[pos] for pos in positions], reverse=True)
-    return {pos: scaled[index] for index, pos in enumerate(positions)}
-
-
 def this_week_points(
     player_id, player, projections, scoring, week_projections, dynasty, schedule
 ):
     injury = (player.get("injury_status") or "").strip().lower()
-    if injury in _WEEK_ZERO_INJURY:
+    # Fred's change: suspended and any other unavailable status count as 0.
+    if is_unplayable(player) or injury in _WEEK_ZERO_INJURY:
         return 0.0
     if on_bye(player, schedule):
         if dynasty:
@@ -232,7 +227,7 @@ def season_points(player_id, player, week_projections, scoring, fc_map):
     return ros * (1.0 + entry_fc_value(entry, fc_map) / 100.0)
 
 
-def roster_need_blend(
+def roster_coverage_pair(
     league,
     roster,
     players,
@@ -242,12 +237,7 @@ def roster_need_blend(
     fc_map,
     schedule,
 ):
-    """Fred's change. Position -> need 0..1 (1 = thinnest).
-
-    This week and the season are scaled on their own, then blended
-    0.30 / 0.70 in dynasty and 0.50 / 0.50 in redraft. The blend is
-    scaled again so the biggest need is 1.
-    """
+    """Fred's change. This-week coverage and season coverage by position."""
     dynasty = is_dynasty(league)
     demand = position_demand(league)
     week_supply = defaultdict(list)
@@ -273,22 +263,36 @@ def roster_need_blend(
         season_supply[pos].append(
             season_points(player_id, player, week_projections, scoring, fc_map)
         )
-    week_need = scale_need(position_coverage(week_supply, demand))
-    season_need = scale_need(position_coverage(season_supply, demand))
-    weight = BLEND_DYNASTY if dynasty else BLEND_REDRAFT
-    positions = list(SKILL_POSITIONS)
-    blended = [
-        weight * week_need[pos] + (1.0 - weight) * season_need[pos]
-        for pos in positions
-    ]
-    scaled = minmax(blended, reverse=False)
-    return {pos: scaled[index] for index, pos in enumerate(positions)}
+    return (
+        position_coverage(week_supply, demand),
+        position_coverage(season_supply, demand),
+    )
 
 
-def leaguemate_needs(
+def _percentile_weakness(values):
+    """Fred's change. Weakest coverage is 1, strongest is 0."""
+    count = len(values)
+    weakness = []
+    for value in values:
+        weaker = 0
+        stronger = 0
+        for other in values:
+            if other < value:
+                weaker += 1
+            elif other > value:
+                stronger += 1
+        if count <= 1:
+            weakness.append(0.0)
+            continue
+        tied = count - stronger - weaker
+        avg_rank = weaker + (tied - 1) / 2.0
+        weakness.append(1.0 - avg_rank / (count - 1))
+    return weakness
+
+
+def league_roster_needs(
     league,
     rosters,
-    user_id,
     players,
     projections,
     scoring,
@@ -296,15 +300,15 @@ def leaguemate_needs(
     fc_map,
     schedule,
 ):
-    """roster_need_blend for every roster except the user's."""
-    mine = find_roster(rosters, user_id)
-    mine_id = mine.get("roster_id") if mine else None
-    needs = {}
-    for roster in rosters or []:
-        roster_id = roster.get("roster_id")
-        if mine_id is not None and roster_id == mine_id:
-            continue
-        needs[roster_id] = roster_need_blend(
+    """Fred's change. roster_id -> position need, stretched to 0..1.
+
+    This week and the season are ranked against the league, then blended
+    0.30 / 0.70 in dynasty and 0.50 / 0.50 in redraft.
+    """
+    weight = BLEND_DYNASTY if is_dynasty(league) else BLEND_REDRAFT
+    rows = list(rosters or [])
+    pairs = [
+        roster_coverage_pair(
             league,
             roster,
             players,
@@ -314,6 +318,47 @@ def leaguemate_needs(
             fc_map,
             schedule,
         )
+        for roster in rows
+    ]
+    positions = list(SKILL_POSITIONS)
+    week_weak = {}
+    season_weak = {}
+    for pos in positions:
+        week_weak[pos] = _percentile_weakness([pair[0].get(pos, 0.0) for pair in pairs])
+        season_weak[pos] = _percentile_weakness(
+            [pair[1].get(pos, 0.0) for pair in pairs]
+        )
+    needs = {}
+    for index, roster in enumerate(rows):
+        blended = [
+            weight * week_weak[pos][index] + (1.0 - weight) * season_weak[pos][index]
+            for pos in positions
+        ]
+        scaled = minmax(blended, reverse=False)
+        needs[roster.get("roster_id")] = {
+            pos: scaled[pos_index] for pos_index, pos in enumerate(positions)
+        }
+    return needs
+
+
+def roster_need_blend(roster, league_needs):
+    """Fred's change. Fred's row from league_roster_needs."""
+    row = (league_needs or {}).get(roster.get("roster_id"))
+    if row:
+        return row
+    return {pos: 0.0 for pos in SKILL_POSITIONS}
+
+
+def leaguemate_needs(rosters, user_id, league_needs):
+    """Fred's change. Other rosters' rows from league_roster_needs."""
+    mine = find_roster(rosters, user_id)
+    mine_id = mine.get("roster_id") if mine else None
+    needs = {}
+    for roster in rosters or []:
+        roster_id = roster.get("roster_id")
+        if mine_id is not None and roster_id == mine_id:
+            continue
+        needs[roster_id] = roster_need_blend(roster, league_needs)
     return needs
 
 
@@ -391,10 +436,13 @@ def build_entry(player_id, player, ctx, points=None, need=0.0):
 
 def score_entries(entries, use_ppg, use_owned, use_usage, use_snap, superflex=False):
     weights = active_weights(use_ppg, use_owned, use_usage, use_snap)
+    # Fred's change: need is a tiebreaker, not part of the weighted sum.
+    weights.pop("need", None)
+    total = sum(weights.values()) or 1.0
+    weights = {key: value / total for key, value in weights.items()}
     n = len(entries)
     scaled = {
         "proj": minmax([entry["proj"] for entry in entries]),
-        "need": minmax([entry.get("need") for entry in entries]),
         "usage": minmax([entry.get("usage") for entry in entries]),
         "snap": minmax_by_position(
             [{**entry, "snap": snap_role(entry)} for entry in entries],
@@ -411,7 +459,9 @@ def score_entries(entries, use_ppg, use_owned, use_usage, use_snap, superflex=Fa
     scored = []
     for index, entry in enumerate(entries):
         item = dict(entry)
-        item["score"] = sum(weights.get(key, 0) * scaled[key][index] for key in scaled)
+        base = sum(weights.get(key, 0) * scaled[key][index] for key in scaled)
+        need = float(item.get("need") or 0.0)
+        item["score"] = base * (1.0 + NEED_TIEBREAK * need)
         if superflex and is_qb(item["player"]):
             item["score"] += SF_QB_BONUS
         scored.append(item)
@@ -897,9 +947,10 @@ def evaluate_league(league, rosters, user_id, players, ctx, faab_history=None):
     except RuntimeError:
         fc_map = None
     week_projections = load_ros_week_projections()
-    need_by_pos = roster_need_blend(
+    # Fred's change: one league-relative need map, then Fred's row.
+    league_needs = league_roster_needs(
         league,
-        roster,
+        rosters,
         players,
         ctx["projections"],
         ctx["scoring"],
@@ -907,6 +958,7 @@ def evaluate_league(league, rosters, user_id, players, ctx, faab_history=None):
         fc_map or {},
         ctx.get("schedule") or {},
     )
+    need_by_pos = roster_need_blend(roster, league_needs)
     fa_entries = available_entries(rosters, players, ctx, need_by_pos)
 
     slots = starting_slots(league, roster)

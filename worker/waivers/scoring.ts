@@ -2,6 +2,7 @@ import { playerName } from "../../shared/sleeper/slots";
 import { type Entry, MIN_PROJ_KEEP, isQb } from "./entries";
 
 const SF_QB_BONUS = 0.2;
+const NEED_TIEBREAK = 0.1; // Fred's change
 const WEIGHTS: Record<string, number> = {
   snap: 0.36,
   proj: 0.34,
@@ -84,10 +85,15 @@ export function scoreEntries(
   superflex: boolean,
 ): Entry[] {
   const weights = activeWeights(usePpg, useOwned, useUsage, useSnap);
+  // Fred's change: need is a tiebreaker, not part of the weighted sum.
+  delete weights.need;
+  const weightTotal = Object.values(weights).reduce((sum, value) => sum + value, 0) || 1;
+  for (const key of Object.keys(weights)) {
+    weights[key] = (weights[key] ?? 0) / weightTotal;
+  }
   const snapped = entries.map((entry) => ({ ...entry, snap: snapRole(entry) }));
   const scaled: Record<string, number[]> = {
     proj: minmax(entries.map((entry) => entry.proj)),
-    need: minmax(entries.map((entry) => entry.need)),
     usage: minmax(entries.map((entry) => entry.usage)),
     snap: useSnap ? minmaxByPosition(snapped, "snap") : entries.map(() => 0),
     trend72: minmax(entries.map((entry) => entry.trend72)),
@@ -100,10 +106,11 @@ export function scoreEntries(
     ppg: usePpg ? minmax(entries.map((entry) => entry.ppg)) : entries.map(() => 0),
   };
   const scored = entries.map((entry, index) => {
-    let score = 0;
+    let base = 0;
     for (const [key, weight] of Object.entries(weights)) {
-      score += weight * (scaled[key]?.[index] ?? 0);
+      base += weight * (scaled[key]?.[index] ?? 0);
     }
+    let score = base * (1 + NEED_TIEBREAK * (entry.need || 0));
     if (superflex && isQb(entry.player)) score += SF_QB_BONUS;
     return { ...entry, score };
   });

@@ -36,6 +36,7 @@ import {
   type WaiverContext,
   asNumber,
   buildEntry,
+  isUnplayable,
   keepAvailable,
   seasonHasPpg,
   takeTop,
@@ -120,14 +121,6 @@ function positionCoverage(
   return coverage;
 }
 
-function scaleNeed(coverage: Record<string, number>): Record<string, number> {
-  const scaled = minmax(
-    SKILL.map((pos) => coverage[pos] ?? 0),
-    true,
-  );
-  return Object.fromEntries(SKILL.map((pos, index) => [pos, scaled[index] ?? 0]));
-}
-
 function thisWeekPoints(
   playerId: string,
   player: Player,
@@ -138,7 +131,8 @@ function thisWeekPoints(
   schedule: ReadonlySet<string>,
 ): number {
   const injury = (player.injuryStatus ?? "").trim().toLowerCase();
-  if (WEEK_ZERO_INJURY.has(injury)) return 0;
+  // Fred's change: suspended and any other unavailable status count as 0.
+  if (isUnplayable(player) || WEEK_ZERO_INJURY.has(injury)) return 0;
   if (onBye(player, schedule)) {
     if (dynasty) return entryRos4(rosStub(playerId, player), weekProjections, scoring);
     return 0;
@@ -158,8 +152,8 @@ function seasonPoints(
   return ros * (1 + entryFcValue(entry, fcMap) / 100);
 }
 
-/** Fred's change. Position -> need 0..1 (1 = thinnest). */
-function rosterNeedBlend(
+/** Fred's change. This-week coverage and season coverage by position. */
+function rosterCoveragePair(
   rosterPositions: string[],
   playerIds: readonly string[] | null | undefined,
   catalog: ReadonlyMap<string, Player>,
@@ -169,7 +163,7 @@ function rosterNeedBlend(
   fcMap: Record<string, number>,
   schedule: ReadonlySet<string>,
   dynasty: boolean,
-): Record<string, number> {
+): [Record<string, number>, Record<string, number>] {
   const demand = positionDemand(rosterPositions);
   const weekSupply: Record<string, number[]> = { QB: [], RB: [], WR: [], TE: [] };
   const seasonSupply: Record<string, number[]> = { QB: [], RB: [], WR: [], TE: [] };
@@ -193,14 +187,106 @@ function rosterNeedBlend(
       seasonPoints(playerId, player, weekProjections, scoring, fcMap),
     );
   }
-  const weekNeed = scaleNeed(positionCoverage(weekSupply, demand));
-  const seasonNeed = scaleNeed(positionCoverage(seasonSupply, demand));
+  return [positionCoverage(weekSupply, demand), positionCoverage(seasonSupply, demand)];
+}
+
+/** Fred's change. Weakest coverage is 1, strongest is 0. */
+function percentileWeakness(values: number[]): number[] {
+  const count = values.length;
+  const weakness: number[] = [];
+  for (const value of values) {
+    let weaker = 0;
+    let stronger = 0;
+    for (const other of values) {
+      if (other < value) weaker += 1;
+      else if (other > value) stronger += 1;
+    }
+    if (count <= 1) {
+      weakness.push(0);
+      continue;
+    }
+    const tied = count - stronger - weaker;
+    const avgRank = weaker + (tied - 1) / 2;
+    weakness.push(1 - avgRank / (count - 1));
+  }
+  return weakness;
+}
+
+/** Fred's change. roster_id -> position need, stretched to 0..1. */
+function leagueRosterNeeds(
+  rosterPositions: string[],
+  rosters: readonly SleeperRoster[],
+  catalog: ReadonlyMap<string, Player>,
+  projections: StatMap,
+  scoring: Record<string, unknown> | null,
+  weekProjections: Record<string, StatMap>,
+  fcMap: Record<string, number>,
+  schedule: ReadonlySet<string>,
+  dynasty: boolean,
+): Map<number, Record<string, number>> {
   const weight = dynasty ? BLEND_DYNASTY : BLEND_REDRAFT;
-  const blended = SKILL.map(
-    (pos) => weight * (weekNeed[pos] ?? 0) + (1 - weight) * (seasonNeed[pos] ?? 0),
+  const rows = [...rosters];
+  const pairs = rows.map((roster) =>
+    rosterCoveragePair(
+      rosterPositions,
+      roster.players,
+      catalog,
+      projections,
+      scoring,
+      weekProjections,
+      fcMap,
+      schedule,
+      dynasty,
+    ),
   );
-  const scaled = minmax(blended, false);
-  return Object.fromEntries(SKILL.map((pos, index) => [pos, scaled[index] ?? 0]));
+  const weekWeak: Record<string, number[]> = {};
+  const seasonWeak: Record<string, number[]> = {};
+  for (const pos of SKILL) {
+    weekWeak[pos] = percentileWeakness(pairs.map((pair) => pair[0][pos] ?? 0));
+    seasonWeak[pos] = percentileWeakness(pairs.map((pair) => pair[1][pos] ?? 0));
+  }
+  const needs = new Map<number, Record<string, number>>();
+  rows.forEach((roster, index) => {
+    const blended = SKILL.map(
+      (pos) =>
+        weight * (weekWeak[pos]?.[index] ?? 0) +
+        (1 - weight) * (seasonWeak[pos]?.[index] ?? 0),
+    );
+    const scaled = minmax(blended, false);
+    needs.set(
+      roster.roster_id,
+      Object.fromEntries(SKILL.map((pos, posIndex) => [pos, scaled[posIndex] ?? 0])),
+    );
+  });
+  return needs;
+}
+
+function emptyNeed(): Record<string, number> {
+  return { QB: 0, RB: 0, WR: 0, TE: 0 };
+}
+
+/** Fred's change. Fred's row from leagueRosterNeeds. */
+function rosterNeedBlend(
+  roster: SleeperRoster,
+  leagueNeeds: ReadonlyMap<number, Record<string, number>>,
+): Record<string, number> {
+  return leagueNeeds.get(roster.roster_id) ?? emptyNeed();
+}
+
+/** Fred's change. Other rosters' rows from leagueRosterNeeds. */
+function leaguemateNeeds(
+  rosters: readonly SleeperRoster[],
+  userId: string,
+  leagueNeeds: ReadonlyMap<number, Record<string, number>>,
+): Map<number, Record<string, number>> {
+  const mine = findRoster(rosters, userId);
+  const mineId = mine?.roster_id;
+  const needs = new Map<number, Record<string, number>>();
+  for (const roster of rosters) {
+    if (mineId != null && roster.roster_id === mineId) continue;
+    needs.set(roster.roster_id, rosterNeedBlend(roster, leagueNeeds));
+  }
+  return needs;
 }
 
 function tendencyLabel(
@@ -363,27 +449,10 @@ function onBye(
 }
 
 function rosterChaseScores(
-  rosterPositions: string[],
   roster: SleeperRoster,
-  players: ReadonlyMap<string, Player>,
-  projections: StatMap,
-  scoring: Record<string, unknown> | null,
-  weekProjections: Record<string, StatMap>,
-  fcMap: Record<string, number>,
-  schedule: ReadonlySet<string>,
-  dynasty: boolean,
+  leagueNeeds: ReadonlyMap<number, Record<string, number>>,
 ): Record<string, number> {
-  return rosterNeedBlend(
-    rosterPositions,
-    roster.players,
-    players,
-    projections,
-    scoring,
-    weekProjections,
-    fcMap,
-    schedule,
-    dynasty,
-  );
+  return rosterNeedBlend(roster, leagueNeeds);
 }
 
 function rankedNeeds(
@@ -470,7 +539,10 @@ function mateBid(profile: BidProfile | undefined): {
   };
 }
 
-function findRoster(rosters: SleeperRoster[], userId: string): SleeperRoster | null {
+function findRoster(
+  rosters: readonly SleeperRoster[],
+  userId: string,
+): SleeperRoster | null {
   return (
     rosters.find(
       (roster) => roster.owner_id === userId || (roster.co_owners ?? []).includes(userId),
@@ -482,27 +554,12 @@ function toMate(
   ctx: WaiverContext,
   roster: SleeperRoster,
   self: boolean,
-  fcMap: Record<string, number>,
-  weekProjections: Record<string, StatMap>,
-  dynasty: boolean,
+  scores: Record<string, number>,
 ): WaiverMate {
   const userId = self ? ctx.userId : roster.owner_id;
   const user =
     ctx.users.find((row) => row.user_id === userId) ??
     ctx.users.find((row) => row.user_id === roster.owner_id);
-  const positions = ctx.league.roster_positions ?? [];
-  const scoring = ctx.league.scoring_settings ?? null;
-  const scores = rosterChaseScores(
-    positions,
-    roster,
-    ctx.catalog,
-    ctx.projections,
-    scoring,
-    weekProjections,
-    fcMap,
-    ctx.playingTeams,
-    dynasty,
-  );
   const ownerId = roster.owner_id ?? "";
   const profile = ownerId ? ctx.history?.byOwner[ownerId] : undefined;
   return {
@@ -566,10 +623,27 @@ export async function evaluateLeague(ctx: WaiverContext): Promise<WaiverLeague> 
     ctx.week,
     ctx.projections,
   );
+  // Fred's change: one league-relative need map, then each roster's row.
+  const leagueNeeds = leagueRosterNeeds(
+    positions,
+    ctx.rosters,
+    ctx.catalog,
+    ctx.projections,
+    scoring,
+    weekProjections,
+    fcValues,
+    ctx.playingTeams,
+    dynasty,
+  );
+  const mateNeeds = leaguemateNeeds(ctx.rosters, ctx.userId, leagueNeeds);
   const mates = ctx.rosters
-    .map((roster) =>
-      toMate(ctx, roster, roster === mine, fcValues, weekProjections, dynasty),
-    )
+    .map((roster) => {
+      const self = roster === mine;
+      const scores = self
+        ? rosterChaseScores(roster, leagueNeeds)
+        : (mateNeeds.get(roster.roster_id) ?? emptyNeed());
+      return toMate(ctx, roster, self, scores);
+    })
     .sort(byFaabLeft);
 
   if (!mine) {
@@ -585,17 +659,7 @@ export async function evaluateLeague(ctx: WaiverContext): Promise<WaiverLeague> 
     };
   }
 
-  const myNeed = rosterNeedBlend(
-    positions,
-    mine.players,
-    ctx.catalog,
-    ctx.projections,
-    scoring,
-    weekProjections,
-    fcValues,
-    ctx.playingTeams,
-    dynasty,
-  );
+  const myNeed = rosterNeedBlend(mine, leagueNeeds);
   const taken = new Set<string>();
   for (const roster of ctx.rosters) {
     for (const playerId of roster.players ?? []) {
