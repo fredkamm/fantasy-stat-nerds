@@ -20,7 +20,7 @@ import type { BidProfile } from "./history";
 import { faabBudget, isDynastyLeague, isFaabLeague } from "./leagueFacts";
 import type { DailyRanks } from "./ranks";
 import { bidForAdd, suggestFaabBid } from "./bid";
-import { pickDrop } from "./drops";
+import { assignDrops } from "./drops";
 import {
   type Entry,
   MIN_PROJ_KEEP,
@@ -646,7 +646,7 @@ function byFaabLeft(a: WaiverMate, b: WaiverMate): number {
   return a.name.localeCompare(b.name);
 }
 
-export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
+export async function evaluateLeague(ctx: WaiverContext): Promise<WaiverLeague> {
   const positions = ctx.league.roster_positions ?? [];
   const scoring = ctx.league.scoring_settings ?? null;
   const settings = ctx.league.settings ?? null;
@@ -716,9 +716,9 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
       .map(([, playerId]) => playerId)
       .filter((playerId) => playerId && playerId !== "0"),
   );
-  const bench = new Set(benchIds(mine, starterIds));
+  const benchList = benchIds(mine, starterIds);
   const rosterEntries: Entry[] = [];
-  for (const playerId of [...starterIds, ...bench]) {
+  for (const playerId of [...starterIds, ...benchList]) {
     const player = ctx.catalog.get(playerId);
     if (!player || !player.position || !SKILL_SET.has(player.position)) continue;
     rosterEntries.push(
@@ -780,13 +780,33 @@ export function evaluateLeague(ctx: WaiverContext): WaiverLeague {
   const remaining = faabRemaining(settings, mine);
   const budget = faabBudget(settings);
 
-  const adds: WaiverAdd[] = faRanked.map((entry, index) => {
+  let chosen = faRanked;
+  let drops = new Map<string, Entry>();
+  if (rosterFull) {
+    const assigned = await assignDrops(
+      faRanked,
+      rosterRanked,
+      starterIds,
+      ctx.league,
+      scoring,
+      {
+        client: ctx.client,
+        season: ctx.season,
+        week: ctx.week,
+        currentWeek: ctx.projections,
+      },
+    );
+    chosen = assigned.kept;
+    drops = assigned.drops;
+  }
+  const rankIndex = new Map(faRanked.map((entry, index) => [entry.playerId, index]));
+
+  const adds: WaiverAdd[] = chosen.map((entry) => {
+    const index = rankIndex.get(entry.playerId) ?? 0;
     const suggested =
       remaining == null ? null : suggestFaabBid(entry, remaining, budget, index);
     const bid = remaining == null ? null : bidForAdd(suggested, remaining);
-    const drop = rosterFull
-      ? pickDrop(entry, rosterRanked, bench, true, superflex)
-      : null;
+    const drop = rosterFull ? (drops.get(entry.playerId) ?? null) : null;
     const starterId = isChartHandcuff(entry.player, startersByTeam);
     return {
       playerId: entry.playerId,

@@ -42,6 +42,8 @@ function normalizePlayer(
     active: dto.active ?? null,
     fantasyPositions: asStringArray(dto.fantasy_positions),
     searchRank: positiveRank(dto.search_rank),
+    age: finiteNumber((dto as Record<string, unknown>).age),
+    yearsExp: finiteNumber((dto as Record<string, unknown>).years_exp),
     depthChartOrder: finiteNumber(dto.depth_chart_order),
     depthChartPosition: optionalString(
       typeof dto.depth_chart_position === "string" ? dto.depth_chart_position : null,

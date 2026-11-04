@@ -5,6 +5,7 @@ Usage: python waiver_checker.py
 """
 
 import sys
+import time
 import urllib.error
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -28,6 +29,7 @@ from sleeper import (
     configure_stdout,
     faab_budget_info,
     faab_market_factor,
+    fetch_json,
     find_roster,
     format_points,
     is_dynasty,
@@ -38,6 +40,7 @@ from sleeper import (
     load_bootstrap,
     load_faab_histories,
     load_league_data,
+    load_nfl_state,
     load_players,
     load_projections,
     load_recent_week_stats,
@@ -474,133 +477,221 @@ def divider_row(use_ppg, use_owned, use_faab):
     )
 
 
+FC_BOTTOM_TIER = 100
+FC_PROJ_EDGE = 1.0
+_FC_VALUE_CACHE = {}
+_ROS_PROJ_CACHE = None
+
+
+def fantasycalc_league_key(league):
+    """Match FantasyCalc to dynasty/redraft, QB count, teams, and PPR."""
+    dynasty = is_dynasty(league)
+    num_qbs = 2 if league_is_superflex(league) else 1
+    num_teams = int(league.get("total_rosters") or 12)
+    rec = float((league.get("scoring_settings") or {}).get("rec") or 0)
+    if rec >= 0.9:
+        ppr = 1
+    elif rec >= 0.4:
+        ppr = 0.5
+    else:
+        ppr = 0
+    return dynasty, num_qbs, num_teams, ppr
+
+
+def load_fantasycalc_values(league):
+    """sleeperId -> FantasyCalc value for this league's format."""
+    key = fantasycalc_league_key(league)
+    cached = _FC_VALUE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    dynasty, num_qbs, num_teams, ppr = key
+    url = (
+        "https://api.fantasycalc.com/values/current"
+        f"?isDynasty={str(dynasty).lower()}"
+        f"&numQbs={num_qbs}&numTeams={num_teams}&ppr={ppr}"
+    )
+    rows = None
+    last_error = None
+    for attempt in range(4):
+        try:
+            rows = fetch_json(url) or []
+            break
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            last_error = error
+            time.sleep(0.5 * (attempt + 1))
+    if rows is None:
+        raise RuntimeError(f"FantasyCalc fetch failed for {key}: {last_error}")
+    values = {}
+    for row in rows:
+        player = row.get("player") or {}
+        sleeper_id = player.get("sleeperId")
+        if sleeper_id:
+            values[str(sleeper_id)] = float(row.get("value") or 0)
+    _FC_VALUE_CACHE[key] = values
+    return values
+
+
+def load_ros_week_projections():
+    """Next 4 planning weeks of Sleeper projections (bye weeks omitted later)."""
+    global _ROS_PROJ_CACHE
+    state = load_nfl_state()
+    season = state.get("league_season") or state.get("season")
+    week = planning_week(state)
+    if (
+        _ROS_PROJ_CACHE
+        and _ROS_PROJ_CACHE[0] == season
+        and _ROS_PROJ_CACHE[1] == week
+    ):
+        return _ROS_PROJ_CACHE[2]
+    weeks = {}
+    if season and week:
+        for offset in range(4):
+            weeks[int(week) + offset] = load_projections(season, int(week) + offset) or {}
+    _ROS_PROJ_CACHE = (season, week, weeks)
+    return weeks
+
+
+def entry_fc_value(entry, fc_map):
+    return float(fc_map.get(str(entry["player_id"]), 0) or 0)
+
+
+def entry_ros4(entry, week_projections, scoring):
+    """Next-4 average projection; bye/missing weeks skipped. Never zero on injury alone."""
+    player_id = entry["player_id"]
+    player = entry.get("player") or {}
+    samples = []
+    for projections in (week_projections or {}).values():
+        points = projected_points(player_id, player, projections, scoring)
+        if isinstance(points, (int, float)):
+            samples.append(float(points))
+    if samples:
+        return sum(samples) / len(samples)
+    ppg = entry.get("ppg")
+    if isinstance(ppg, (int, float)) and ppg > 0:
+        return float(ppg)
+    proj = entry.get("proj")
+    if isinstance(proj, (int, float)) and proj > 0:
+        return float(proj)
+    return 0.0
+
+
+def is_ir_status(player):
+    injury = (player.get("injury_status") or "").strip().lower()
+    return injury == "ir"
+
+
 def entry_pos(entry):
     return (entry.get("player") or {}).get("position") or "?"
 
 
-def within_reason(add, drop, cushion=3.0):
-    """True if dropping `drop` for `add` isn't a clear downgrade."""
-    add_proj = add.get("proj")
-    drop_proj = drop.get("proj")
-    if isinstance(add_proj, (int, float)) and isinstance(drop_proj, (int, float)):
-        return drop_proj <= add_proj + cushion
-    if drop_proj is None:
+def is_young_player(player):
+    """Dynasty/redraft shield: age <= 24 or years_exp <= 1."""
+    age = player.get("age")
+    exp = player.get("years_exp")
+    if isinstance(age, (int, float)) and age <= 24:
         return True
-    if add_proj is None and isinstance(drop_proj, (int, float)):
-        return drop_proj <= cushion
-    return (add.get("score") or 0) + 0.05 >= (drop.get("score") or 0)
-
-
-def is_drop_protected(entry, superflex=False):
-    """Hold real assets. Start/bench doesn't matter — ownership/value does.
-
-    Out this week alone is not a reason to cut (Darnold stays via OWN%).
-    """
-    player = entry.get("player") or {}
-    owned = entry.get("owned")
-
-    if isinstance(owned, (int, float)):
-        if owned >= 25:
-            return True
-        if is_qb(player) and owned >= 18:
-            return True
-        if not is_qb(player) and owned >= 20:
-            return True
-        return False
-
-    # No OWN data (dynasty): protect QBs hard in SF; else top search ranks.
-    if is_qb(player) and superflex:
-        return True
-    rank = search_rank(player)
-    if rank is not None and rank <= 120:
-        return True
-    if is_qb(player) and rank is not None and rank <= 250:
+    if isinstance(exp, (int, float)) and exp <= 1:
         return True
     return False
 
 
-def drop_sort_key(entry, bench_ids_set=None):
-    """Worst / safest cut first. Soft-prefer bench over starters as a tiebreak."""
-    bench_ids_set = bench_ids_set or set()
-    proj = entry.get("proj")
-    owned = entry.get("owned")
-    rank = search_rank(entry.get("player") or {})
-    on_bench = 0 if entry["player_id"] in bench_ids_set else 1
-    return (
-        proj is not None,
-        proj if proj is not None else 0.0,
-        owned if isinstance(owned, (int, float)) else 12.0,
-        on_bench,
-        -(rank if rank is not None else 9999),
-        entry.get("score") or 0.0,
-    )
-
-
-def pick_drop(
+def is_droppable_for_add(
     add,
-    roster_entries,
-    bench_ids_set,
-    roster_full,
-    exclude_ids=None,
-    superflex=False,
+    add_fc,
+    add_ros,
+    drop,
+    drop_fc,
+    drop_ros,
+    *,
+    superflex,
+    starter_ids,
 ):
-    """Prefer weak same-pos bodies, then any weak roster spot.
+    """FantasyCalc value gate plus +1 ROS4 edge. Blocks IR and SF backup QBs.
 
-    Start vs bench is only a soft preference — low-owned starters can be cut.
-    High-owned / real SF assets stay protected (e.g. Darnold at ~40% OWN).
+    Rule 5: starters and young players (age <= 24 or years_exp <= 1) may only
+    be dropped for an add at the same position.
     """
-    if not roster_full or not roster_entries:
-        return None
-
-    skip = set(exclude_ids or ())
-    pool = [
-        entry for entry in roster_entries
-        if entry["player_id"] not in skip
-        and not is_drop_protected(entry, superflex=superflex)
-    ]
-    if not pool:
-        return None
-
-    add_pos = entry_pos(add)
-    same = [entry for entry in pool if entry_pos(entry) == add_pos]
-    key = lambda entry: drop_sort_key(entry, bench_ids_set)
-
-    # 1) Same-pos swap (bench preferred via sort, starters allowed).
-    if same:
-        cands = [entry for entry in same if within_reason(add, entry)]
-        if cands:
-            return min(cands, key=key)
-        return min(same, key=key)
-
-    # 2) Weakest unprotected body anywhere on the roster.
-    return min(pool, key=key)
+    player = drop.get("player") or {}
+    if is_ir_status(player):
+        return False
+    if superflex and is_qb(player) and drop["player_id"] not in starter_ids:
+        return False
+    bottom_tier = drop_fc < FC_BOTTOM_TIER
+    value_ok = bottom_tier or add_fc >= drop_fc
+    proj_ok = add_ros >= drop_ros + FC_PROJ_EDGE
+    if not (value_ok and proj_ok):
+        return False
+    # Rule 5 — same-pos only for starters or young assets.
+    needs_same_pos = (
+        drop["player_id"] in starter_ids
+        or is_young_player(player)
+    )
+    if needs_same_pos and entry_pos(add) != entry_pos(drop):
+        return False
+    return True
 
 
-def pick_drops(
-    add,
-    roster_entries,
-    bench_ids_set,
-    roster_full,
-    limit=2,
-    superflex=False,
-):
-    """Primary drop plus one alternate (if available)."""
-    picks = []
-    exclude = set()
-    for _ in range(limit):
-        drop = pick_drop(
-            add,
-            roster_entries,
-            bench_ids_set,
-            roster_full,
-            exclude_ids=exclude,
-            superflex=superflex,
+def assign_drops(adds, roster_entries, starter_ids, league, scoring):
+    """One drop per add, lowest FantasyCalc first. Adds with no drop are hidden.
+
+    Taxi/reserve players are already absent from roster_entries (bench_ids).
+    """
+    if not adds:
+        return {}, []
+    if not roster_entries:
+        return {}, []
+
+    fc_map = load_fantasycalc_values(league)
+    week_projections = load_ros_week_projections()
+    superflex = league_is_superflex(league)
+    starter_ids = set(starter_ids or ())
+
+    pool = []
+    for entry in roster_entries:
+        if is_ir_status(entry.get("player") or {}):
+            continue
+        item = dict(entry)
+        item["_fc"] = entry_fc_value(entry, fc_map)
+        item["_ros4"] = entry_ros4(entry, week_projections, scoring)
+        pool.append(item)
+
+    drops = {}
+    kept = []
+    used = set()
+    for add in adds:
+        add_fc = entry_fc_value(add, fc_map)
+        add_ros = entry_ros4(add, week_projections, scoring)
+        cands = [
+            entry
+            for entry in pool
+            if entry["player_id"] not in used
+            and is_droppable_for_add(
+                add,
+                add_fc,
+                add_ros,
+                entry,
+                entry["_fc"],
+                entry["_ros4"],
+                superflex=superflex,
+                starter_ids=starter_ids,
+            )
+        ]
+        if not cands:
+            continue
+        cands.sort(
+            key=lambda entry: (
+                entry["_fc"],
+                entry["_ros4"],
+                0 if entry["player_id"] not in starter_ids else 1,
+                player_name(entry.get("player") or {}, entry["player_id"]),
+            )
         )
-        if not drop:
-            break
-        picks.append(drop)
-        exclude.add(drop["player_id"])
-    return picks
+        chosen = cands[0]
+        used.add(chosen["player_id"])
+        clean = {key: value for key, value in chosen.items() if not key.startswith("_")}
+        drops[add["player_id"]] = [clean]
+        kept.append(add)
+    return drops, kept
 
 
 def unique_drops(adds, drops_needed):
@@ -669,14 +760,13 @@ def display(week, use_ppg, reports):
                 drops = unique_drops(adds, drops_needed)
                 if drops:
                     print(f"  {colorize(ORANGE, 'drop')}")
-                    for index, drop in enumerate(drops):
+                    for drop in drops:
                         print(player_row(
                             drop,
                             use_ppg,
                             use_owned,
                             False,
                             proj_color=ORANGE,
-                            muted=index > 0,
                         ))
         print()
 
@@ -708,7 +798,6 @@ def evaluate_league(league, rosters, user_id, players, ctx, faab_history=None):
         if player_id and player_id != "0"
     }
     bench_id_list = bench_ids(roster, starter_ids)
-    bench_ids_set = set(bench_id_list)
 
     roster_entries = []
     for player_id in list(starter_ids) + bench_id_list:
@@ -756,18 +845,13 @@ def evaluate_league(league, rosters, user_id, players, ctx, faab_history=None):
     open_spots = open_roster_slots(league, roster)
     if open_spots == 0:
         roster_list = list(roster_by_id.values())
-        superflex = league_is_superflex(league)
-        for add in fa_ranked:
-            picks = pick_drops(
-                add,
-                roster_list,
-                bench_ids_set,
-                True,
-                limit=2,
-                superflex=superflex,
-            )
-            if picks:
-                drops[add["player_id"]] = picks
+        drops, fa_ranked = assign_drops(
+            fa_ranked,
+            roster_list,
+            starter_ids,
+            league,
+            ctx["scoring"],
+        )
     return fa_ranked, drops, remaining, open_spots
 
 

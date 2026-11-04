@@ -127,7 +127,7 @@ export async function assembleWaivers(
     );
     const users = await client.getLeagueUsers(board.league.league_id).catch(() => []);
     leagues.push(
-      evaluateLeague({
+      await evaluateLeague({
         league: board.league,
         rosters: board.rosters,
         userId,
@@ -145,6 +145,9 @@ export async function assembleWaivers(
         playingTeams: new Set(buildTeamSchedule(scores, now).keys()),
         ranks,
         users,
+        client,
+        season: nfl.season,
+        week,
       }),
     );
   }

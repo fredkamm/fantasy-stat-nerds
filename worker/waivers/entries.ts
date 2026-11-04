@@ -1,5 +1,6 @@
 import type { Player } from "../../shared/domain/player";
 import { projectedPoints } from "../lineup/projection";
+import type { SleeperClient } from "../sleeper/client";
 import type {
   SleeperLeague,
   SleeperLeagueUser,
@@ -50,6 +51,9 @@ export type WaiverContext = {
   playingTeams: ReadonlySet<string>;
   ranks: DailyRanks;
   users: SleeperLeagueUser[];
+  client: SleeperClient;
+  season: string;
+  week: number;
 };
 
 export function asNumber(value: unknown): number | null {

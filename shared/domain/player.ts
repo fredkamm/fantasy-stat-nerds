@@ -13,6 +13,8 @@ export type Player = {
   active: boolean | null;
   fantasyPositions: string[];
   searchRank?: number | null;
+  age?: number | null;
+  yearsExp?: number | null;
   depthChartOrder?: number | null;
   depthChartPosition?: string | null;
   availability: DataAvailability;
