@@ -697,7 +697,7 @@ def assign_drops(adds, roster_entries, starter_ids, league, scoring):
 
 
 def unique_drops(adds, drops_needed):
-    """Drop suggestions for the league — tied to the top add (primary + alt)."""
+    """Drop suggestion for the top add. Each add gets at most one drop."""
     if not adds:
         return []
     return list(drops_needed.get(adds[0]["player_id"]) or [])
