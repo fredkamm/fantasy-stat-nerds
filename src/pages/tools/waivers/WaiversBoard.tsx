@@ -465,8 +465,6 @@ export function WaiversBoard({
             ? "1 open roster spot · no drop needed"
             : `${selected.openSpots} open roster spots · no drop needed`}
         </p>
-      ) : selected.rosterFull && selected.adds.length === 0 ? (
-        <p className="text-sm text-(--text-primary)">No adds worth a drop this week.</p>
       ) : null}
 
       {needsOpen ? (
@@ -477,29 +475,27 @@ export function WaiversBoard({
         />
       ) : null}
 
-      {selected.rosterFull && selected.adds.length === 0 ? null : (
-        <section className="overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
-          {selected.adds.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-(--text-secondary)">
-              No adds worth making in this league.
-            </p>
-          ) : (
-            <ul className="divide-y divide-(--border)">
-              {selected.adds.map((add) => (
-                <AddRow
-                  key={add.playerId}
-                  add={add}
-                  rosterFull={selected.rosterFull}
-                  openTip={openTip}
-                  onToggle={(key) =>
-                    setOpenTip((current) => (current === key ? null : key))
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      <section className="overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
+        {selected.adds.length === 0 ? (
+          <p className="px-4 py-4 text-sm text-(--text-secondary)">
+            No adds worth making in this league.
+          </p>
+        ) : (
+          <ul className="divide-y divide-(--border)">
+            {selected.adds.map((add) => (
+              <AddRow
+                key={add.playerId}
+                add={add}
+                rosterFull={selected.rosterFull}
+                openTip={openTip}
+                onToggle={(key) =>
+                  setOpenTip((current) => (current === key ? null : key))
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </section>
 
       <p className="text-center text-xs text-(--text-secondary)">
         Trending data from Sleeper

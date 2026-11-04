@@ -632,16 +632,20 @@ def is_droppable_for_add(
 
 
 def assign_drops(adds, roster_entries, starter_ids, league, scoring):
-    """One drop per add, lowest FantasyCalc first. Adds with no drop are hidden.
+    """One drop per add, lowest FantasyCalc first. An add with no drop is kept without one.
 
     Taxi/reserve players are already absent from roster_entries (bench_ids).
     """
     if not adds:
-        return {}, []
+        return {}
     if not roster_entries:
-        return {}, []
+        return {}
 
-    fc_map = load_fantasycalc_values(league)
+    # Fred's change: if FantasyCalc is still down after 4 tries, keep the adds and skip drops.
+    try:
+        fc_map = load_fantasycalc_values(league)
+    except RuntimeError:
+        return {}
     week_projections = load_ros_week_projections()
     superflex = league_is_superflex(league)
     starter_ids = set(starter_ids or ())
@@ -656,7 +660,6 @@ def assign_drops(adds, roster_entries, starter_ids, league, scoring):
         pool.append(item)
 
     drops = {}
-    kept = []
     used = set()
     for add in adds:
         add_fc = entry_fc_value(add, fc_map)
@@ -690,8 +693,7 @@ def assign_drops(adds, roster_entries, starter_ids, league, scoring):
         used.add(chosen["player_id"])
         clean = {key: value for key, value in chosen.items() if not key.startswith("_")}
         drops[add["player_id"]] = [clean]
-        kept.append(add)
-    return drops, kept
+    return drops
 
 
 def unique_drops(adds, drops_needed):
@@ -845,7 +847,7 @@ def evaluate_league(league, rosters, user_id, players, ctx, faab_history=None):
     open_spots = open_roster_slots(league, roster)
     if open_spots == 0:
         roster_list = list(roster_by_id.values())
-        drops, fa_ranked = assign_drops(
+        drops = assign_drops(
             fa_ranked,
             roster_list,
             starter_ids,

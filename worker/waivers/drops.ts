@@ -261,7 +261,7 @@ function compareName(left: string, right: string): number {
 }
 
 /**
- * One drop per add, lowest FantasyCalc first. Adds with no drop are hidden.
+ * One drop per add, lowest FantasyCalc first. An add with no drop is kept without one.
  * Taxi/reserve players are already absent from rosterEntries (benchIds).
  */
 export async function assignDrops(
@@ -271,11 +271,22 @@ export async function assignDrops(
   league: SleeperLeague,
   scoring: Record<string, unknown> | null,
   source: DropSource,
-): Promise<{ drops: Map<string, Entry>; kept: Entry[] }> {
-  if (adds.length === 0) return { drops: new Map(), kept: [] };
-  if (rosterEntries.length === 0) return { drops: new Map(), kept: [] };
+): Promise<Map<string, Entry>> {
+  if (adds.length === 0) return new Map();
+  if (rosterEntries.length === 0) return new Map();
 
-  const fcMap = await loadFantasycalcValues(league);
+  let fcMap: Record<string, number>;
+  try {
+    fcMap = await loadFantasycalcValues(league);
+  } catch (error) {
+    if (
+      !(error instanceof Error) ||
+      !error.message.startsWith("FantasyCalc fetch failed")
+    ) {
+      throw error;
+    }
+    return new Map();
+  }
   const weekProjections = await loadRosWeekProjections(
     source.client,
     source.season,
@@ -296,7 +307,6 @@ export async function assignDrops(
   }
 
   const drops = new Map<string, Entry>();
-  const kept: Entry[] = [];
   const used = new Set<string>();
   for (const add of adds) {
     const addFc = entryFcValue(add, fcMap);
@@ -325,7 +335,6 @@ export async function assignDrops(
     if (!chosen) continue;
     used.add(chosen.entry.playerId);
     drops.set(add.playerId, chosen.entry);
-    kept.push(add);
   }
-  return { drops, kept };
+  return drops;
 }

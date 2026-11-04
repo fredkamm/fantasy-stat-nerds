@@ -780,29 +780,16 @@ export async function evaluateLeague(ctx: WaiverContext): Promise<WaiverLeague> 
   const remaining = faabRemaining(settings, mine);
   const budget = faabBudget(settings);
 
-  let chosen = faRanked;
-  let drops = new Map<string, Entry>();
-  if (rosterFull) {
-    const assigned = await assignDrops(
-      faRanked,
-      rosterRanked,
-      starterIds,
-      ctx.league,
-      scoring,
-      {
+  const drops = rosterFull
+    ? await assignDrops(faRanked, rosterRanked, starterIds, ctx.league, scoring, {
         client: ctx.client,
         season: ctx.season,
         week: ctx.week,
         currentWeek: ctx.projections,
-      },
-    );
-    chosen = assigned.kept;
-    drops = assigned.drops;
-  }
-  const rankIndex = new Map(faRanked.map((entry, index) => [entry.playerId, index]));
+      })
+    : new Map<string, Entry>();
 
-  const adds: WaiverAdd[] = chosen.map((entry) => {
-    const index = rankIndex.get(entry.playerId) ?? 0;
+  const adds: WaiverAdd[] = faRanked.map((entry, index) => {
     const suggested =
       remaining == null ? null : suggestFaabBid(entry, remaining, budget, index);
     const bid = remaining == null ? null : bidForAdd(suggested, remaining);
