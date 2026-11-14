@@ -7,6 +7,10 @@ const CAM = 4.2;
 const NEAR = 1.2;
 const FAR = 150;
 const YARD_NUMBERS = [10, 20, 30, 40, 50, 40, 30, 20, 10];
+const FIELD_SPEED = 2;
+const SCAN_SPEED = 3;
+const PARALLAX_EASE = 0.01;
+const PARALLAX_RANGE = { x: 12, y: 6 };
 
 type FieldCanvasProps = {
   heroRef: RefObject<HTMLElement | null>;
@@ -72,8 +76,8 @@ export function FieldCanvas({ heroRef, boardRef }: FieldCanvasProps) {
       if (width < 2 || height < 2) return;
       const seconds = time / 1000;
       if (!reduced) {
-        px += (tx - px) * 0.05;
-        py += (ty - py) * 0.05;
+        px += (tx - px) * PARALLAX_EASE;
+        py += (ty - py) * PARALLAX_EASE;
       } else {
         px = 0;
         py = 0;
@@ -81,17 +85,17 @@ export function FieldCanvas({ heroRef, boardRef }: FieldCanvasProps) {
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       context.clearRect(0, 0, width, height);
       const mobile = width < 700;
-      const horizon = height * (mobile ? 0.47 : 0.34) - py * 14;
+      const horizon = height * (mobile ? 0.47 : 0.34) - py * PARALLAX_RANGE.y;
       const focal = mobile ? height * 0.5 : Math.max(height * 0.62, width * 0.38);
       const camX = px * 3;
-      const offset = reduced ? 0 : (seconds * 9) % 10;
-      const scanZ = reduced ? 30 : NEAR + ((seconds * 38) % 170);
+      const offset = reduced ? 0 : (seconds * FIELD_SPEED) % 10;
+      const scanZ = reduced ? 30 : NEAR + ((seconds * SCAN_SPEED) % 170);
 
       const glow = context.createRadialGradient(
-        width / 2 - px * 30,
+        width / 2 - px * PARALLAX_RANGE.x,
         horizon,
         0,
-        width / 2 - px * 30,
+        width / 2 - px * PARALLAX_RANGE.x,
         horizon,
         width * 0.7,
       );
@@ -135,7 +139,7 @@ export function FieldCanvas({ heroRef, boardRef }: FieldCanvasProps) {
         context.lineTo(end, y);
         context.stroke();
         if (!major || z <= 6 || z >= 90) continue;
-        const spun = seconds * 9;
+        const spun = seconds * FIELD_SPEED;
         const yardIndex = ((Math.round(z + offset + (spun - (spun % 10))) / 10) | 0) % 9;
         const number = YARD_NUMBERS[yardIndex] ?? 50;
         const size = (2.2 * focal) / z;
@@ -210,7 +214,7 @@ export function FieldCanvas({ heroRef, boardRef }: FieldCanvasProps) {
         const band = Math.max(2, (focal / scanZ) * 0.8);
         const sweep = context.createLinearGradient(0, y - band * 3, 0, y + band);
         sweep.addColorStop(0, "rgba(69,199,184,0)");
-        sweep.addColorStop(0.75, `rgba(69,199,184,${0.45 * (1 - scanZ / FAR)})`);
+        sweep.addColorStop(0.75, `rgba(69,199,184,${0.3 * (1 - scanZ / FAR)})`);
         sweep.addColorStop(1, "rgba(111,242,225,0)");
         context.fillStyle = sweep;
         context.fillRect(
