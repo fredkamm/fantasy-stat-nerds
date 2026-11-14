@@ -19,7 +19,7 @@ export async function handleDiscoveryByUserId(userIdRaw: string): Promise<Respon
   if ("response" in user) return user.response;
 
   return uncachedSleeperJson((client) =>
-    discoverByUserId(client, user.id, { enrichParticipation: true }),
+    discoverByUserId(client, user.id, { enrichParticipation: true, boardStats: true }),
   );
 }
 

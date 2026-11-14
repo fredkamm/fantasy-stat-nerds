@@ -24,6 +24,8 @@ import type { SleeperUser } from "../sleeper/schemas/user";
 type AssembleOptions = {
   /** Walk league history so titles and age are on the first profile payload. */
   enrichParticipation?: boolean;
+  /** Record, seed, and points. Lists that never show them leave this off. */
+  boardStats?: boolean;
 };
 
 function toDiscoveryUser(dto: SleeperUser): DiscoveryUser {
@@ -196,16 +198,18 @@ function boardFromRosterMap(
   });
 }
 
-/** One roster fetch feeds titles and the record, seed, and points. */
+/** One roster fetch feeds titles and, when asked, the record, seed, and points. */
 async function withParticipationAndBoard(
   client: SleeperClient,
   discovery: DiscoveryResponse,
-  enrichParticipation: boolean,
+  options: { enrichParticipation: boolean; boardStats: boolean },
 ): Promise<DiscoveryResponse> {
   if (discovery.leagues.length === 0) return discovery;
   const managerId = discovery.user.managerId;
-  if (!enrichParticipation) {
-    discovery.leagues = await attachBoardStats(client, managerId, discovery.leagues);
+  if (!options.enrichParticipation) {
+    if (options.boardStats) {
+      discovery.leagues = await attachBoardStats(client, managerId, discovery.leagues);
+    }
     return discovery;
   }
   const rostersById = await loadTipRosters(client, discovery.leagues);
@@ -215,7 +219,9 @@ async function withParticipationAndBoard(
     discovery.leagues,
     tipRosterMap(discovery.leagues, rostersById),
   );
-  discovery.leagues = boardFromRosterMap(managerId, discovery.leagues, rostersById);
+  if (options.boardStats) {
+    discovery.leagues = boardFromRosterMap(managerId, discovery.leagues, rostersById);
+  }
   return discovery;
 }
 
@@ -297,7 +303,10 @@ export async function discoverByUsername(
 ): Promise<DiscoveryResponse> {
   const userDto = await client.getUser(username);
   const discovery = await assembleDiscovery(client, userDto);
-  return withParticipationAndBoard(client, discovery, true);
+  return withParticipationAndBoard(client, discovery, {
+    enrichParticipation: true,
+    boardStats: true,
+  });
 }
 
 export async function discoverByUserId(
@@ -307,11 +316,10 @@ export async function discoverByUserId(
 ): Promise<DiscoveryResponse> {
   const userDto = await client.getUser(userId);
   const discovery = await assembleDiscovery(client, userDto);
-  return withParticipationAndBoard(
-    client,
-    discovery,
-    options.enrichParticipation === true,
-  );
+  return withParticipationAndBoard(client, discovery, {
+    enrichParticipation: options.enrichParticipation === true,
+    boardStats: options.boardStats === true,
+  });
 }
 
 export async function getLeagueSummary(
