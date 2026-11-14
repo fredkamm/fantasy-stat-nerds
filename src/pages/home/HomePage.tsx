@@ -1,20 +1,25 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
-import { Button } from "../../components/ui/Button";
-import { TextInput } from "../../components/ui/TextInput";
+import type { DiscoveryResponse } from "../../../shared/api/discovery";
 import { fetchDiscoveryByUsername } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
-import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
+import { rememberFocusUserId } from "../../lib/discovery/focusUser";
 import { DEFAULT_TITLE } from "../../lib/seo/site";
+import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { validateSleeperUsername } from "../../../shared/validation/username";
+import { FinaleSection, HeroSection, type BoardPhase } from "./HeroSection";
+import { ToolPlaybook } from "./ToolPlaybook";
+import "./home.css";
 
 export function HomePage() {
   useDocumentTitle(DEFAULT_TITLE);
-  const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<DiscoveryResponse | null>(null);
+  const [dealKey, setDealKey] = useState(0);
+
+  const phase: BoardPhase = pending ? "pulling" : result ? "found" : "idle";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -27,11 +32,15 @@ export function HomePage() {
     }
 
     setFieldError(undefined);
+    setResult(null);
     setPending(true);
     try {
       const discovery = await fetchDiscoveryByUsername(validation.username);
-      void navigate(`/users/${encodeURIComponent(discovery.user.managerId)}`);
+      rememberFocusUserId(discovery.user.managerId);
+      setResult(discovery);
+      setDealKey((value) => value + 1);
     } catch (error) {
+      setResult(null);
       if (error instanceof ApiError) {
         if (error.code === "not_found") {
           setFormError("No Sleeper user found with that username.");
@@ -51,50 +60,27 @@ export function HomePage() {
   }
 
   return (
-    <div className="flex min-h-[70vh] items-center px-4 py-10">
-      <section className="mx-auto w-full max-w-xl space-y-6 text-center">
-        <div className="space-y-2">
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-(--text-primary) sm:text-5xl">
-            Fantasy Stat Nerds
-          </h1>
-          <p className="text-base text-(--text-secondary)">
-            Look up a Sleeper username for league history.
-          </p>
-        </div>
-
-        <form onSubmit={onSubmit} className="space-y-3" noValidate>
-          <div className="flex items-start gap-2 text-left">
-            <div className="min-w-0 flex-1">
-              <TextInput
-                label="Sleeper username"
-                labelClassName="sr-only"
-                name="username"
-                autoComplete="username"
-                placeholder="Sleeper username"
-                value={username}
-                onChange={(event) => {
-                  setUsername(event.target.value);
-                  if (fieldError) setFieldError(undefined);
-                }}
-                error={fieldError}
-                disabled={pending}
-              />
-            </div>
-            <Button
-              type="submit"
-              className="mt-0 shrink-0 font-semibold"
-              disabled={pending}
-            >
-              {pending ? "Searching…" : "Search"}
-            </Button>
-          </div>
-          {formError ? (
-            <p className="text-sm text-(--danger)" role="alert">
-              {formError}
-            </p>
-          ) : null}
-        </form>
-      </section>
-    </div>
+    <>
+      <HeroSection
+        username={username}
+        onUsername={(value) => {
+          setUsername(value);
+          if (fieldError) setFieldError(undefined);
+          if (formError) setFormError(undefined);
+        }}
+        onSubmit={onSubmit}
+        pending={pending}
+        fieldError={fieldError}
+        formError={formError}
+        phase={phase}
+        foundCount={result?.leagues.length ?? 0}
+        leagues={result?.leagues ?? null}
+        notes={result?.notes ?? []}
+        managerId={result?.user.managerId ?? null}
+        dealKey={dealKey}
+      />
+      <ToolPlaybook />
+      <FinaleSection />
+    </>
   );
 }

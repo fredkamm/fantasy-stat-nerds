@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Menu } from "lucide-react";
 import { InstallPromptBanner } from "../pwa/InstallPromptBanner";
@@ -39,16 +39,6 @@ function AppShellFrame() {
 
   useFocusTrap(drawerOpen, drawerRef, () => setDrawerPath(null));
 
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const media = window.matchMedia("(min-width: 768px)");
-    function onChange() {
-      if (media.matches) setDrawerPath(null);
-    }
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
-
   return (
     <div className="flex min-h-dvh overflow-x-clip pb-[env(safe-area-inset-bottom)]">
       <a
@@ -58,12 +48,8 @@ function AppShellFrame() {
         Skip to content
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-(--border) md:block">
-        <SidebarNav />
-      </aside>
-
       {drawerOpen ? (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-0 z-40">
           <button
             type="button"
             aria-label="Close menu"
@@ -91,7 +77,7 @@ function AppShellFrame() {
         >
           <button
             type="button"
-            className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[8px] border border-(--border) bg-(--surface) px-2.5 text-[13px] font-bold text-(--text-primary) md:hidden"
+            className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[8px] border border-(--border) bg-(--surface) px-2.5 text-[13px] font-bold text-(--text-primary)"
             aria-expanded={drawerOpen}
             aria-controls={drawerId}
             onClick={() => setDrawerPath(pathname)}
