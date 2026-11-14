@@ -15,6 +15,8 @@ const PARALLAX_RANGE = { x: 12, y: 6 };
 type FieldCanvasProps = {
   heroRef: RefObject<HTMLElement | null>;
   boardRef: RefObject<HTMLElement | null>;
+  /** Multiplies focal length by 1 + this value. Stays 0 when motion is reduced. */
+  dollyRef?: RefObject<number>;
 };
 
 function requestMotionPermission(): (() => Promise<string>) | null {
@@ -27,7 +29,7 @@ function requestMotionPermission(): (() => Promise<string>) | null {
   return () => ask();
 }
 
-export function FieldCanvas({ heroRef, boardRef }: FieldCanvasProps) {
+export function FieldCanvas({ heroRef, boardRef, dollyRef }: FieldCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -86,7 +88,9 @@ export function FieldCanvas({ heroRef, boardRef }: FieldCanvasProps) {
       context.clearRect(0, 0, width, height);
       const mobile = width < 700;
       const horizon = height * (mobile ? 0.47 : 0.34) - py * PARALLAX_RANGE.y;
-      const focal = mobile ? height * 0.5 : Math.max(height * 0.62, width * 0.38);
+      const dolly = reduced ? 0 : (dollyRef?.current ?? 0);
+      const focalBase = mobile ? height * 0.5 : Math.max(height * 0.62, width * 0.38);
+      const focal = focalBase * (1 + dolly);
       const camX = px * 3;
       const offset = reduced ? 0 : (seconds * FIELD_SPEED) % 10;
       const scanZ = reduced ? 30 : NEAR + ((seconds * SCAN_SPEED) % 170);
@@ -372,7 +376,7 @@ export function FieldCanvas({ heroRef, boardRef }: FieldCanvasProps) {
       stopReduced();
       if (board) board.style.transform = "";
     };
-  }, [boardRef, heroRef]);
+  }, [boardRef, dollyRef, heroRef]);
 
   return <canvas ref={canvasRef} className="home-field" aria-hidden="true" />;
 }

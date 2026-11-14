@@ -121,6 +121,11 @@ function toLeagueCard(dto: SleeperLeague): DiscoveryLeagueCard {
     receptionScoring: mapReceptionScoring(league.scoringSettings),
     isSuperflex: mapSuperflex(league.rosterPositions),
     isTePremium: mapTePremium(league.scoringSettings),
+    wins: null,
+    losses: null,
+    ties: null,
+    pointsFor: null,
+    seed: null,
   };
 }
 

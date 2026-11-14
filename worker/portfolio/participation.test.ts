@@ -47,6 +47,11 @@ function card(
     receptionScoring: null,
     isSuperflex: null,
     isTePremium: null,
+    wins: null,
+    losses: null,
+    ties: null,
+    pointsFor: null,
+    seed: null,
     ...overrides,
   };
 }

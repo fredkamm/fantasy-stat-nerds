@@ -70,6 +70,17 @@ export type DiscoveryLeagueCard = {
    * Null when scoring settings are unavailable.
    */
   isTePremium: boolean | null;
+  /**
+   * Searched user's roster settings for this season.
+   * Null when rosters failed, the user has no roster, or the record is 0-0.
+   */
+  wins: number | null;
+  losses: number | null;
+  ties: number | null;
+  /** Rounded fpts + fpts_decimal / 100. Null in the same cases as wins. */
+  pointsFor: number | null;
+  /** 1-based standing. Null in the same cases as wins. */
+  seed: number | null;
 };
 
 export type DiscoveryResponse = {

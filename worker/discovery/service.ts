@@ -11,10 +11,12 @@ import {
   mapTePremium,
   sleeperAvatarUrl,
 } from "../../shared/sleeper/display";
+import { compareByStandings } from "../../shared/sleeper/standingsOrder";
 import { normalizeLeague, normalizeSleeperUser } from "../normalize";
 import { enrichLeaguesWithParticipation } from "../portfolio/participation";
 import type { SleeperClient } from "../sleeper/client";
-import type { SleeperLeague } from "../sleeper/schemas/league";
+import { mapWithConcurrency } from "../sleeper/concurrency";
+import type { SleeperLeague, SleeperRoster } from "../sleeper/schemas/league";
 import type { SleeperUser } from "../sleeper/schemas/user";
 
 type AssembleOptions = {
@@ -59,7 +61,89 @@ function toLeagueCard(
     receptionScoring: mapReceptionScoring(league.scoringSettings),
     isSuperflex: mapSuperflex(league.rosterPositions),
     isTePremium: mapTePremium(league.scoringSettings),
+    wins: null,
+    losses: null,
+    ties: null,
+    pointsFor: null,
+    seed: null,
   };
+}
+
+function settingNumber(
+  settings: Record<string, unknown> | null | undefined,
+  key: string,
+): number {
+  const value = settings?.[key];
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
+}
+
+function rosterPoints(
+  settings: Record<string, unknown> | null | undefined,
+  base: string,
+  decimal: string,
+): number {
+  return Math.round(
+    settingNumber(settings, base) + settingNumber(settings, decimal) / 100,
+  );
+}
+
+function rosterOwnedBy(roster: SleeperRoster, managerId: string): boolean {
+  if (roster.owner_id === managerId) return true;
+  return roster.co_owners?.includes(managerId) ?? false;
+}
+
+function withoutBoard(card: DiscoveryLeagueCard): DiscoveryLeagueCard {
+  return { ...card, wins: null, losses: null, ties: null, pointsFor: null, seed: null };
+}
+
+function boardFromRosters(
+  card: DiscoveryLeagueCard,
+  managerId: string,
+  rosters: readonly SleeperRoster[],
+): DiscoveryLeagueCard {
+  const rows = rosters.map((roster) => {
+    const settings = roster.settings ?? null;
+    return {
+      owned: rosterOwnedBy(roster, managerId),
+      wins: settingNumber(settings, "wins"),
+      losses: settingNumber(settings, "losses"),
+      ties: settingNumber(settings, "ties"),
+      pointsFor: rosterPoints(settings, "fpts", "fpts_decimal"),
+      pointsAgainst: rosterPoints(settings, "fpts_against", "fpts_against_decimal"),
+    };
+  });
+  const mine = rows.find((row) => row.owned);
+  if (!mine || (mine.wins === 0 && mine.losses === 0)) return withoutBoard(card);
+  const seed = [...rows].sort(compareByStandings).findIndex((row) => row.owned) + 1;
+  if (seed < 1) return withoutBoard(card);
+  return {
+    ...card,
+    wins: mine.wins,
+    losses: mine.losses,
+    ties: mine.ties,
+    pointsFor: mine.pointsFor,
+    seed,
+  };
+}
+
+async function attachBoardStats(
+  client: SleeperClient,
+  managerId: string,
+  leagues: DiscoveryLeagueCard[],
+): Promise<DiscoveryLeagueCard[]> {
+  return mapWithConcurrency(leagues, 5, async (card) => {
+    try {
+      const rosters = await client.getLeagueRosters(card.leagueSeasonId);
+      return boardFromRosters(card, managerId, rosters);
+    } catch {
+      return withoutBoard(card);
+    }
+  });
 }
 
 export function compareLeagueOrder(
@@ -148,7 +232,13 @@ export async function discoverByUsername(
   username: string,
 ): Promise<DiscoveryResponse> {
   const userDto = await client.getUser(username);
-  return assembleDiscovery(client, userDto);
+  const discovery = await assembleDiscovery(client, userDto);
+  discovery.leagues = await attachBoardStats(
+    client,
+    discovery.user.managerId,
+    discovery.leagues,
+  );
+  return discovery;
 }
 
 export async function discoverByUserId(

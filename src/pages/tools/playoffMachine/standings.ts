@@ -2,6 +2,7 @@ import type {
   PlayoffMachineGame,
   PlayoffMachineTeam,
 } from "../../../../shared/api/playoffMachine";
+import { compareByStandings } from "../../../../shared/sleeper/standingsOrder";
 import type { MedianCall } from "./median";
 
 export function gameKey(
@@ -49,13 +50,7 @@ export function projectStandings(
     bump(rosterId, call === "above" ? "wins" : "losses");
   }
 
-  return [...rows.values()].sort((a, b) => {
-    if (b.wins !== a.wins) return b.wins - a.wins;
-    if (a.losses !== b.losses) return a.losses - b.losses;
-    if (b.ties !== a.ties) return b.ties - a.ties;
-    if (b.pointsFor !== a.pointsFor) return b.pointsFor - a.pointsFor;
-    return b.pointsAgainst - a.pointsAgainst;
-  });
+  return [...rows.values()].sort(compareByStandings);
 }
 
 export function playoffStatus(

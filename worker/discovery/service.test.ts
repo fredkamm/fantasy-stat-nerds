@@ -9,6 +9,7 @@ function createClientMock(overrides: Partial<SleeperClient> = {}): SleeperClient
     getNflState: vi.fn(),
     getUserLeagues: vi.fn(),
     getLeague: vi.fn(),
+    getLeagueRosters: vi.fn().mockResolvedValue([]),
     ...overrides,
   } as unknown as SleeperClient;
 }

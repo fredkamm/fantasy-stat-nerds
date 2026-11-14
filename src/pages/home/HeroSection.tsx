@@ -1,23 +1,21 @@
-import { useEffect, useMemo, useRef, type FormEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import { Link } from "react-router";
 import type { DiscoveryLeagueCard } from "../../../shared/api/discovery";
-import { formatLeagueStatus } from "../../../shared/sleeper/display";
-import { SignInPrompt } from "../../components/account/SignInPrompt";
-import {
-  compareBySleeperOrder,
-  LeagueNotes,
-  NoNflLeagues,
-  PUBLIC_LEAGUE_CLEAR,
-  PUBLIC_LEAGUE_PEEK,
-} from "../../components/discovery/discoveryList";
-import { useAuth } from "../../lib/auth/useAuth";
+import { LeagueNotes, NoNflLeagues } from "../../components/discovery/discoveryList";
 import { cn } from "../../lib/cn";
-import { initials } from "../../lib/format/managerLabel";
+import { BigBoard } from "./BigBoard";
 import { FieldCanvas } from "./FieldCanvas";
 import { LedTicker } from "./LedTicker";
 import { SplitFlapRow, type SplitFlapHandle } from "./splitFlap";
-import { prefersReducedMotion, watchPlayback } from "./useHomeMotion";
+import { prefersReducedMotion, watchPlayback, watchReducedMotion } from "./useHomeMotion";
 
 const CYCLE_WORDS = ["LEAGUE.", "SEASON.", "TRADE.", "RIVALRY.", "DRAFT.", "SUNDAY."];
 
@@ -43,210 +41,12 @@ function foundLabel(count: number): string {
   return `FOUND ${count}`;
 }
 
-function leagueSubtitle(league: DiscoveryLeagueCard): string {
-  const parts: string[] = [];
-  if (league.totalRosters != null) parts.push(`${league.totalRosters} TEAM`);
-  if (league.leagueType) parts.push(league.leagueType.toUpperCase());
-  else if (league.season) parts.push(league.season);
-  return parts.join(" · ");
-}
-
-function leagueStats(
-  league: DiscoveryLeagueCard,
-): Array<{ label: string; value: string }> {
-  const stats: Array<{ label: string; value: string }> = [];
-  if (league.championships != null) {
-    stats.push({ label: "TITLES", value: String(league.championships) });
-  }
-  if (league.seasonsParticipated != null) {
-    stats.push({ label: "SEASONS", value: String(league.seasonsParticipated) });
-  }
-  if (stats.length > 0) return stats.slice(0, 2);
-  const status = formatLeagueStatus(league.status);
-  if (status) stats.push({ label: "STATUS", value: status });
-  if (league.season) stats.push({ label: "SEASON", value: league.season });
-  return stats.slice(0, 2);
-}
-
-function LeagueCardBody({ league }: { league: DiscoveryLeagueCard }) {
-  const title = league.name ?? "Unnamed league";
-  const subtitle = leagueSubtitle(league);
-  const stats = leagueStats(league);
-  return (
-    <>
-      {league.avatarUrl ? (
-        <img src={league.avatarUrl} alt="" className="home-av" />
-      ) : (
-        <div className="home-av" aria-hidden="true">
-          {initials(title)}
-        </div>
-      )}
-      <p className="home-lc-name">{title}</p>
-      {subtitle ? <p className="home-lc-meta">{subtitle}</p> : null}
-      {stats.length > 0 ? (
-        <div className="home-st">
-          {stats.map((stat) => (
-            <span key={stat.label}>
-              {stat.label}
-              <b>{stat.value}</b>
-            </span>
-          ))}
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-function LeagueDeck({
-  leagues,
-  boardRef,
-  dealKey,
-}: {
-  leagues: DiscoveryLeagueCard[];
-  boardRef: RefObject<HTMLElement | null>;
-  dealKey: number;
-}) {
-  const deckRef = useRef<HTMLDivElement>(null);
-  const { status } = useAuth();
-  const signedIn = status === "signedIn";
-  const ordered = useMemo(() => [...leagues].sort(compareBySleeperOrder), [leagues]);
-  const shown = signedIn
-    ? ordered
-    : ordered.slice(0, PUBLIC_LEAGUE_CLEAR + PUBLIC_LEAGUE_PEEK);
-  const peekFrom =
-    !signedIn && ordered.length > PUBLIC_LEAGUE_CLEAR
-      ? PUBLIC_LEAGUE_CLEAR
-      : shown.length;
-  const showSignIn = status === "signedOut" && ordered.length > PUBLIC_LEAGUE_CLEAR;
-  const fan = shown.length < 5;
-  const visibleKey = shown.map((league) => league.leagueSeasonId).join(",");
-
-  useEffect(() => {
-    const deck = deckRef.current;
-    const board = boardRef.current;
-    if (!deck || !board) return;
-    const cards = [...deck.querySelectorAll<HTMLElement>(".home-lc")];
-    if (cards.length === 0) return;
-
-    const mobile = window.innerWidth < 900;
-    const spread = mobile ? 44 : 150;
-    const tilt = mobile ? 7 : 5;
-    const drop = mobile ? 10 : 14;
-    const finFor = (index: number) => {
-      if (!fan) return "none";
-      const k = index - (cards.length - 1) / 2;
-      return `translate(${k * spread}px, ${Math.abs(k) * drop}px) rotate(${k * tilt}deg)`;
-    };
-
-    for (const [index, card] of cards.entries()) {
-      card.style.zIndex = String(10 + index);
-      if (fan) card.style.transform = finFor(index);
-    }
-    if (prefersReducedMotion()) return;
-
-    let cancelled = false;
-    const cleanups: Array<() => void> = [];
-    const frame = requestAnimationFrame(() => {
-      if (cancelled) return;
-      const boardBox = board.getBoundingClientRect();
-      const deckBox = deck.getBoundingClientRect();
-      const hover = window.matchMedia("(pointer: fine)").matches;
-      for (const [index, card] of cards.entries()) {
-        const fin = finFor(index);
-        const k = index - (cards.length - 1) / 2;
-        let fromX =
-          boardBox.left + boardBox.width / 2 - (deckBox.left + deckBox.width / 2);
-        let fromY = boardBox.top + boardBox.height / 2 - (deckBox.top + 40);
-        if (!fan) {
-          const cardBox = card.getBoundingClientRect();
-          fromX = boardBox.left + boardBox.width / 2 - (cardBox.left + cardBox.width / 2);
-          fromY = boardBox.top + boardBox.height / 2 - (cardBox.top + cardBox.height / 2);
-        }
-        const mid = fan
-          ? `translate(${k * spread * 0.4}px, -30px) rotate(${k * tilt * 2.5}deg) scale(1.05)`
-          : "translate(0px, -12px) scale(1.02)";
-        card.animate(
-          [
-            {
-              transform: `translate(${fromX}px, ${fromY}px) rotate(${(Math.random() - 0.5) * 40}deg) scale(0.25)`,
-              opacity: 0,
-            },
-            { opacity: 1, offset: 0.25 },
-            { transform: mid, offset: 0.7 },
-            { transform: fin, opacity: 1 },
-          ],
-          {
-            duration: 900,
-            delay: Math.min(index, 7) * 130,
-            easing: "cubic-bezier(.2,.8,.2,1)",
-            fill: "backwards",
-          },
-        );
-        if (!fan || !hover) continue;
-        const onEnter = () => {
-          card.animate([{ transform: fin }, { transform: `${fin} translateY(-18px)` }], {
-            duration: 250,
-            fill: "forwards",
-            easing: "ease-out",
-          });
-        };
-        const onLeave = () => {
-          card.animate([{ transform: `${fin} translateY(-18px)` }, { transform: fin }], {
-            duration: 250,
-            fill: "forwards",
-            easing: "ease-out",
-          });
-        };
-        card.addEventListener("mouseenter", onEnter);
-        card.addEventListener("mouseleave", onLeave);
-        cleanups.push(() => {
-          card.removeEventListener("mouseenter", onEnter);
-          card.removeEventListener("mouseleave", onLeave);
-        });
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-      for (const cleanup of cleanups) cleanup();
-      for (const card of cards) {
-        for (const animation of card.getAnimations()) animation.cancel();
-      }
-    };
-  }, [boardRef, dealKey, fan, visibleKey]);
-
-  return (
-    <>
-      <div ref={deckRef} className={cn("home-deck", fan ? "is-fan" : "is-grid")}>
-        {shown.map((league, index) => {
-          const peek = index >= peekFrom;
-          if (peek) {
-            return (
-              <div
-                key={league.leagueSeasonId}
-                className="home-lc is-peek"
-                inert
-                aria-hidden="true"
-              >
-                <LeagueCardBody league={league} />
-              </div>
-            );
-          }
-          return (
-            <Link
-              key={league.leagueSeasonId}
-              to={`/leagues/${league.leagueSeasonId}`}
-              className="home-lc"
-            >
-              <LeagueCardBody league={league} />
-            </Link>
-          );
-        })}
-      </div>
-      {showSignIn ? <SignInPrompt embedded /> : null}
-    </>
-  );
+function randomFlaps(): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  return Array.from(
+    { length: 8 },
+    () => alphabet[Math.floor(Math.random() * alphabet.length)] ?? "A",
+  ).join("");
 }
 
 export function HeroSection({
@@ -265,14 +65,31 @@ export function HeroSection({
 }: HeroSectionProps) {
   const heroRef = useRef<HTMLElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const dollyRef = useRef(0);
   const topRef = useRef<SplitFlapHandle>(null);
   const bottomRef = useRef<SplitFlapHandle>(null);
+  const [boardNode, setBoardNode] = useState<HTMLDivElement | null>(null);
+  const setBoard = useCallback((node: HTMLDivElement | null) => {
+    boardRef.current = node;
+    setBoardNode((current) => (current === node ? current : node));
+  }, []);
+  const [reduced, setReduced] = useState(prefersReducedMotion);
+  const [reopenKey, setReopenKey] = useState<number | null>(null);
+  const [foldedKey, setFoldedKey] = useState<number | null>(null);
+  const [armedKey, setArmedKey] = useState<number | null>(null);
+  const [fromHeight, setFromHeight] = useState(0);
   const describedBy = [
     fieldError ? "username-error" : "",
     formError ? "username-form-error" : "",
   ]
     .filter(Boolean)
     .join(" ");
+  const hasLeagues = (leagues?.length ?? 0) > 0;
+  const boardOn = phase === "found" && hasLeagues && reopenKey !== dealKey;
+  const folded = boardOn && (reduced || foldedKey === dealKey);
+  const showBoard = boardOn && (reduced || armedKey === dealKey);
+
+  useEffect(() => watchReducedMotion(setReduced), []);
 
   useEffect(() => {
     const hero = heroRef.current;
@@ -302,6 +119,8 @@ export function HeroSection({
       stopCycle();
       topRef.current?.show("FINDING", 30);
       bottomRef.current?.show("LEAGUES.", 30);
+    } else if (boardOn && !reduced) {
+      stopCycle();
     } else if (phase === "found") {
       stopCycle();
       topRef.current?.show(foundLabel(foundCount), 30);
@@ -322,14 +141,161 @@ export function HeroSection({
       stopCycle();
       stopWatch();
     };
-  }, [foundCount, phase]);
+  }, [boardOn, foundCount, phase, reduced]);
+
+  useLayoutEffect(() => {
+    if (!boardOn) {
+      dollyRef.current = 0;
+      return;
+    }
+    const hero = heroRef.current;
+    const board = boardRef.current;
+    if (!hero || !board) return;
+
+    if (reduced) {
+      dollyRef.current = 0;
+      const who = hero.querySelector<HTMLElement>(".home-userline");
+      const fade = who?.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 350,
+        easing: "ease",
+        fill: "both",
+      });
+      return () => fade?.cancel();
+    }
+
+    let stopped = false;
+    const timers = new Set<number>();
+    const animations: Animation[] = [];
+    let frame = 0;
+    const wait = (ms: number) =>
+      new Promise<boolean>((resolve) => {
+        const id = window.setTimeout(() => {
+          timers.delete(id);
+          resolve(!stopped);
+        }, ms);
+        timers.add(id);
+      });
+
+    topRef.current?.show(randomFlaps(), 22);
+    bottomRef.current?.show(randomFlaps(), 22);
+
+    const started = performance.now();
+    const step = (now: number) => {
+      if (stopped) return;
+      const progress = Math.min(1, (now - started) / 1500);
+      const eased = progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
+      dollyRef.current = eased * 0.16;
+      if (progress < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+
+    const lede = hero.querySelector<HTMLElement>(".home-lede");
+    if (lede) {
+      animations.push(
+        lede.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 200,
+          fill: "forwards",
+        }),
+      );
+      const collapse = window.setTimeout(() => {
+        if (stopped) return;
+        animations.push(
+          lede.animate(
+            [
+              {
+                height: `${lede.offsetHeight}px`,
+                marginTop: "22px",
+                opacity: 0,
+                overflow: "hidden",
+              },
+              { height: "0px", marginTop: "0px", opacity: 0, overflow: "hidden" },
+            ],
+            { duration: 380, fill: "forwards" },
+          ),
+        );
+      }, 160);
+      timers.add(collapse);
+    }
+
+    for (const part of [
+      hero.querySelector<HTMLElement>(".home-entry label"),
+      hero.querySelector<HTMLElement>(".home-line"),
+    ]) {
+      if (!part) continue;
+      animations.push(
+        part.animate(
+          [
+            { transform: "scaleY(1)", opacity: 1 },
+            { transform: "scaleY(0.2)", opacity: 0 },
+          ],
+          { duration: 220, easing: "ease-in", fill: "forwards" },
+        ),
+      );
+    }
+
+    const foldTimer = window.setTimeout(() => {
+      if (!stopped) setFoldedKey(dealKey);
+    }, 230);
+    timers.add(foldTimer);
+
+    void (async () => {
+      if (!(await wait(330))) return;
+      const rows = board.querySelector<HTMLElement>(".home-rows");
+      if (rows) {
+        animations.push(
+          rows.animate(
+            [
+              { transform: "scaleY(1)", opacity: 1 },
+              { transform: "scaleY(0)", opacity: 0 },
+            ],
+            { duration: 130, easing: "ease-in", fill: "forwards" },
+          ),
+        );
+      }
+      if (!(await wait(130))) return;
+      if (stopped) return;
+      setFromHeight(board.offsetHeight);
+      setArmedKey(dealKey);
+    })();
+
+    return () => {
+      stopped = true;
+      dollyRef.current = 0;
+      if (frame) cancelAnimationFrame(frame);
+      for (const id of timers) window.clearTimeout(id);
+      for (const animation of animations) animation.cancel();
+    };
+  }, [boardOn, dealKey, reduced]);
+
+  useLayoutEffect(() => {
+    if (!folded || reduced) return;
+    const who = heroRef.current?.querySelector<HTMLElement>(".home-userline");
+    if (!who) return;
+    const animation = who.animate(
+      [
+        { letterSpacing: "0.4em", opacity: 0 },
+        { letterSpacing: "0.08em", opacity: 1 },
+      ],
+      { duration: 420, delay: 300, fill: "backwards" },
+    );
+    return () => animation.cancel();
+  }, [dealKey, folded, reduced]);
 
   const dealt = phase === "found";
+  const whoName = username.trim().toUpperCase() || "USERNAME";
 
   return (
-    <section ref={heroRef} className={cn("home-hero", dealt && "is-dealt")}>
-      <FieldCanvas heroRef={heroRef} boardRef={boardRef} />
-      <div className="home-board" ref={boardRef}>
+    <section
+      ref={heroRef}
+      className={cn(
+        "home-hero",
+        dealt && "is-dealt",
+        folded && "is-folded",
+        showBoard && "is-board",
+      )}
+    >
+      <FieldCanvas heroRef={heroRef} boardRef={boardRef} dollyRef={dollyRef} />
+      <div className={cn("home-board", showBoard && "is-res")} ref={setBoard}>
         <div className="home-bolts" aria-hidden="true">
           <i />
           <i />
@@ -390,10 +356,29 @@ export function HeroSection({
             {formError}
           </p>
         ) : null}
+        <p className="home-userline">
+          @<b>{whoName}</b> · {foundCount} LEAGUES ·{" "}
+          <button
+            type="button"
+            className="home-change"
+            onClick={() => {
+              dollyRef.current = 0;
+              setReopenKey(dealKey);
+            }}
+          >
+            CHANGE
+          </button>
+        </p>
       </form>
 
-      {dealt && leagues && leagues.length > 0 ? (
-        <LeagueDeck leagues={leagues} boardRef={boardRef} dealKey={dealKey} />
+      {showBoard && leagues && boardNode ? (
+        <BigBoard
+          key={dealKey}
+          host={boardNode}
+          leagues={leagues}
+          introduce={!reduced}
+          fromHeight={reduced ? 0 : fromHeight}
+        />
       ) : null}
       {dealt && leagues && leagues.length === 0 ? (
         <div className="home-follow">

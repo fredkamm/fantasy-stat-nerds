@@ -34,6 +34,11 @@ test("public league page loads", async ({ page }) => {
           receptionScoring: null,
           isSuperflex: null,
           isTePremium: null,
+          wins: null,
+          losses: null,
+          ties: null,
+          pointsFor: null,
+          seed: null,
         },
         historyImport: {
           status: "assembled_on_request",

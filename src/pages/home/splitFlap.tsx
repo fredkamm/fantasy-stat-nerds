@@ -1,16 +1,20 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { cn } from "../../lib/cn";
 import { prefersReducedMotion } from "./useHomeMotion";
 
-const CHARACTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.!?";
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const DIGITS = "0123456789";
 
 export type SplitFlapHandle = {
   show: (text: string, stagger?: number) => void;
+  /** Spin to the next character, taking the short path when both are digits. */
+  roll: (text: string, delay?: number, stagger?: number) => void;
 };
 
 type SplitFlapRowProps = {
   count: number;
   hot?: boolean;
+  compact?: boolean;
 };
 
 class Flap {
@@ -22,6 +26,7 @@ class Flap {
   private char = " ";
   private queue: string[] = [];
   private busy = false;
+  private fast = false;
   private timer = 0;
   private disposed = false;
 
@@ -55,9 +60,11 @@ class Flap {
 
   set(next: string, delay = 0) {
     if (this.disposed) return;
+    this.el.classList.remove("is-gone");
     if (prefersReducedMotion()) {
       window.clearTimeout(this.timer);
       this.queue = [];
+      this.fast = false;
       this.setNow(next);
       return;
     }
@@ -65,9 +72,49 @@ class Flap {
     const steps = 2 + Math.floor(Math.random() * 5);
     const sequence: string[] = [];
     for (let index = 0; index < steps; index += 1) {
-      sequence.push(CHARACTERS[1 + Math.floor(Math.random() * 26)] ?? "A");
+      sequence.push(LETTERS[Math.floor(Math.random() * LETTERS.length)] ?? "A");
     }
     sequence.push(next);
+    this.fast = false;
+    this.queue = sequence;
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => void this.run(), delay);
+  }
+
+  /** Short digit path, or a brief spin. A space collapses the tile. */
+  roll(next: string, delay = 0) {
+    if (this.disposed) return;
+    this.el.classList.toggle("is-gone", next === " ");
+    if (prefersReducedMotion() || next === " ") {
+      window.clearTimeout(this.timer);
+      this.queue = [];
+      this.fast = false;
+      this.setNow(next === " " ? " " : next);
+      return;
+    }
+    if (next === this.char && this.queue.length === 0) return;
+    const sequence: string[] = [];
+    if (DIGITS.includes(next) && DIGITS.includes(this.char)) {
+      let digit = Number(this.char);
+      const target = Number(next);
+      const up = (target - digit + 10) % 10;
+      const step = up <= 5 ? 1 : -1;
+      let guard = 0;
+      while (digit !== target && guard < 5) {
+        digit = (digit + step + 10) % 10;
+        sequence.push(String(digit));
+        guard += 1;
+      }
+    } else {
+      const pool = DIGITS.includes(next) ? DIGITS : LETTERS;
+      const steps = 2 + Math.floor(Math.random() * 3);
+      for (let index = 0; index < steps; index += 1) {
+        sequence.push(pool[Math.floor(Math.random() * pool.length)] ?? "A");
+      }
+      sequence.push(next);
+    }
+    if (sequence.length === 0) return;
+    this.fast = true;
     this.queue = sequence;
     window.clearTimeout(this.timer);
     this.timer = window.setTimeout(() => void this.run(), delay);
@@ -98,6 +145,7 @@ class Flap {
       if (next) await this.flip(next);
     }
     this.busy = false;
+    this.fast = false;
   }
 
   private async flip(next: string) {
@@ -114,7 +162,7 @@ class Flap {
           { transform: "rotateX(0deg)", filter: "brightness(1)" },
           { transform: "rotateX(-90deg)", filter: "brightness(0.5)" },
         ],
-        { duration: 55, easing: "ease-in" },
+        { duration: this.fast ? 42 : 55, easing: "ease-in" },
       ).finished;
     } catch {
       return;
@@ -128,7 +176,7 @@ class Flap {
           { transform: "rotateX(90deg)", filter: "brightness(1.6)" },
           { transform: "rotateX(0deg)", filter: "brightness(1)" },
         ],
-        { duration: 65, easing: "ease-out" },
+        { duration: this.fast ? 50 : 65, easing: "ease-out" },
       ).finished;
     } catch {
       return;
@@ -141,11 +189,11 @@ class Flap {
 }
 
 export const SplitFlapRow = forwardRef<SplitFlapHandle, SplitFlapRowProps>(
-  function SplitFlapRow({ count, hot }, ref) {
+  function SplitFlapRow({ count, hot, compact }, ref) {
     const rowRef = useRef<HTMLDivElement>(null);
     const flapsRef = useRef<Flap[]>([]);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
       const row = rowRef.current;
       if (!row) return;
       const flaps = Array.from({ length: count }, () => new Flap());
@@ -167,12 +215,22 @@ export const SplitFlapRow = forwardRef<SplitFlapHandle, SplitFlapRowProps>(
             flap.set(padded[index] ?? " ", index * stagger);
           });
         },
+        roll(text: string, delay = 0, stagger = 55) {
+          const padded = text.padEnd(count).slice(0, count);
+          flapsRef.current.forEach((flap, index) => {
+            flap.roll(padded[index] ?? " ", delay + index * stagger);
+          });
+        },
       }),
       [count],
     );
 
     return (
-      <div ref={rowRef} className={cn("home-row", hot && "is-hot")} aria-hidden="true" />
+      <div
+        ref={rowRef}
+        className={cn("home-row", hot && "is-hot", compact && "is-stat")}
+        aria-hidden="true"
+      />
     );
   },
 );
