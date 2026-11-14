@@ -305,7 +305,6 @@ export function BigBoard({
   const showSignIn = status === "signedOut" && filtered.length > PUBLIC_LEAGUE_CLEAR;
   const typeOptions = useMemo(() => leagueTypeOptions(leagues), [leagues]);
   const [selected, setSelected] = useState(0);
-  const [previousName, setPreviousName] = useState("");
   const league = shown[Math.min(selected, Math.max(shown.length - 1, 0))] ?? shown[0];
 
   const selectedRef = useRef(selected);
@@ -375,12 +374,9 @@ export function BigBoard({
 
   function flipName(run: Run, delay: number) {
     const root = nameRef.current;
-    const card = shownRef.current[selectedRef.current];
-    if (card) setPreviousName(leagueName(card).toUpperCase());
     if (!root || prefersReducedMotion()) return;
     const letters = [...root.querySelectorAll<HTMLElement>("[data-letter]")];
     for (const [index, letter] of letters.entries()) {
-      if (letter.dataset.same === "1") continue;
       run.track(
         letter.animate(
           [
@@ -398,14 +394,29 @@ export function BigBoard({
     }
   }
 
-  function scrollRail() {
+  function scrollRail(mode: "center" | "reveal" = "center") {
     const rail = railRef.current;
     const button = rail?.querySelectorAll<HTMLElement>(".home-ch")[selectedRef.current];
     if (!rail || !button) return;
-    const left = button.offsetLeft - (rail.clientWidth - button.offsetWidth) / 2;
+    const inset = 4;
+    const viewLeft = inset;
+    const viewRight = rail.clientWidth - inset;
+    const left = button.offsetLeft - rail.scrollLeft;
+    const right = left + button.offsetWidth;
+    const inFrame = left >= viewLeft && right <= viewRight;
+    if (mode === "reveal" && inFrame) return;
+    const delta =
+      mode === "center"
+        ? left - (rail.clientWidth - button.offsetWidth) / 2
+        : left < viewLeft
+          ? left - viewLeft
+          : right - viewRight;
+    const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const next = Math.min(max, Math.max(0, rail.scrollLeft + delta));
+    if (Math.abs(next - rail.scrollLeft) < 1) return;
     rail.scrollTo({
-      left: Math.max(0, left),
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      left: next,
+      behavior: mode === "reveal" || prefersReducedMotion() ? "auto" : "smooth",
     });
   }
 
@@ -427,6 +438,7 @@ export function BigBoard({
       rail.style.height = "";
       rail.style.overflow = "";
       open.cancel();
+      scrollRail("reveal");
     });
     for (const [index, tile] of [
       ...rail.querySelectorAll<HTMLElement>(".home-ch"),
@@ -463,9 +475,9 @@ export function BigBoard({
     const card = shownRef.current[0];
     if (!card) return;
     rollStats(card, 0, immediate ? 0 : 90, immediate);
-    if (immediate) setPreviousName(leagueName(card).toUpperCase());
-    else flipName(run, 0);
+    if (!immediate) flipName(run, 0);
     placeMark(true);
+    scrollRail("reveal");
   }
 
   function choose(index: number, moveFocus = false) {
@@ -481,8 +493,12 @@ export function BigBoard({
   useLayoutEffect(() => {
     const rail = railRef.current;
     if (!rail) return;
-    const observer = new ResizeObserver(() => placeMark(true));
+    const observer = new ResizeObserver(() => {
+      placeMark(true);
+      scrollRail("reveal");
+    });
     observer.observe(rail);
+    scrollRail("reveal");
     return () => observer.disconnect();
   }, [shown.length]);
 
@@ -506,19 +522,19 @@ export function BigBoard({
     if (still) {
       rollStats(card, 0, 0, true);
       placeMark(true);
-      setPreviousName(leagueName(card).toUpperCase());
+      scrollRail("reveal");
       return stop;
     }
 
     if (!introduce) {
       rollStats(card, 0, 0);
       placeMark(true);
+      scrollRail("reveal");
       const fade = { duration: 350, easing: "ease", fill: "both" as const };
       if (host) run.track(host.animate([{ opacity: 0 }, { opacity: 1 }], fade));
       if (railRef.current) {
         run.track(railRef.current.animate([{ opacity: 0 }, { opacity: 1 }], fade));
       }
-      setPreviousName(leagueName(card).toUpperCase());
       return stop;
     }
 
@@ -754,11 +770,7 @@ export function BigBoard({
         <div className="home-id-copy">
           <h2 ref={nameRef} className="home-name">
             {[...upperName].map((character, index) => (
-              <span
-                key={`${index}-${character}`}
-                data-letter=""
-                data-same={character === previousName[index] ? "1" : undefined}
-              >
+              <span key={`${index}-${character}`} data-letter="">
                 {character === " " ? "\u00a0" : character}
               </span>
             ))}
