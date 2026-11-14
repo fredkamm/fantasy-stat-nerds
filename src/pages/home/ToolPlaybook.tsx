@@ -3,9 +3,9 @@ import { Link } from "react-router";
 import { prefersReducedMotion, watchPlayback, watchReducedMotion } from "./useHomeMotion";
 
 const WAIVER_TARGETS: Array<[string, number]> = [
-  ["I. Breakout", 17],
-  ["J. Sleeper", 9],
-  ["K. Handcuff", 24],
+  ["RB1", 17],
+  ["RB2", 9],
+  ["RB3", 24],
 ];
 
 const GAMEDAY_PLAYS: Array<[1 | 2, number, string, number]> = [
@@ -623,9 +623,9 @@ export function ToolPlaybook() {
           </div>
           <div className="home-inj">
             <div className="home-ip is-main">
-              <div className="home-ph">FH</div>
+              <div className="home-ph">WR</div>
               <div className="home-nm">
-                <b>F. Hamstring</b>
+                <b>WR1</b>
                 <small>WR · STARTING IN 2 LEAGUES</small>
               </div>
               <div className="home-st8">
@@ -635,17 +635,17 @@ export function ToolPlaybook() {
               </div>
             </div>
             <div className="home-ip is-sm">
-              <div className="home-ph">GA</div>
+              <div className="home-ph">RB</div>
               <div className="home-nm">
-                <b>G. Ankle</b>
+                <b>RB1</b>
                 <small>RB · BENCH</small>
               </div>
               <span className="home-badge is-doubtful">D</span>
             </div>
             <div className="home-ip is-sm">
-              <div className="home-ph">HK</div>
+              <div className="home-ph">TE</div>
               <div className="home-nm">
-                <b>H. Knee</b>
+                <b>TE1</b>
                 <small>TE · STARTING</small>
               </div>
               <span className="home-badge is-active">ACT</span>
@@ -672,7 +672,7 @@ export function ToolPlaybook() {
           </div>
           <div className="home-who">
             <div>
-              <b className="home-wv-name">I. Breakout</b>
+              <b className="home-wv-name">RB1</b>
               <small>RB · ADD TARGET #1</small>
             </div>
             <svg className="home-trend" viewBox="0 0 84 34" aria-hidden="true">

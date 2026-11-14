@@ -34,7 +34,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
           className="min-h-touch flex items-center gap-2.5 text-(--text-primary)"
         >
           <img
-            src="/brand/FSNlogo.png"
+            src="/brand/logo96.png"
             alt=""
             width={28}
             height={28}

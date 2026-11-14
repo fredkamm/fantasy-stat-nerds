@@ -300,7 +300,7 @@ export function HeroSection({
 
     if (phase === "pulling") {
       stopCycle();
-      topRef.current?.show("PULLING", 30);
+      topRef.current?.show("FINDING", 30);
       bottomRef.current?.show("LEAGUES.", 30);
     } else if (phase === "found") {
       stopCycle();
@@ -344,8 +344,8 @@ export function HeroSection({
       </div>
 
       <p className="home-lede">
-        <strong>Your Sleeper leagues, decoded.</strong> Head to head records, playoff
-        runs, drafts and pick lineage. History needs no account.
+        <strong>Your league's history, by the numbers.</strong> Head to head records,
+        playoff runs, drafts and pick lineage. History needs no account.
       </p>
 
       <form className="home-entry" onSubmit={onSubmit} noValidate aria-busy={pending}>
@@ -376,7 +376,7 @@ export function HeroSection({
             </div>
           </div>
           <button className="home-go" type="submit" disabled={pending}>
-            {pending ? "Searching…" : "PULL LEAGUES"}
+            {pending ? "Searching…" : "FIND LEAGUES"}
             <ArrowRight aria-hidden className="size-3.5" />
           </button>
         </div>
@@ -458,7 +458,7 @@ export function FinaleSection() {
         <SplitFlapRow ref={rowRef} count={7} />
       </div>
       <h2>Your league has a story.</h2>
-      <p>One username pulls every season you've played on Sleeper.</p>
+      <p>One username brings up every season you've played on Sleeper.</p>
       <button
         type="button"
         className="home-finale"

@@ -87,11 +87,11 @@ function AppShellFrame() {
           </button>
           <Link to="/" aria-label="Fantasy Stat Nerds" className="inline-flex shrink-0">
             <img
-              src="/brand/FSNlogo.png"
+              src="/brand/logo96.png"
               alt=""
               width={32}
               height={32}
-              className="size-8 [filter:drop-shadow(0_0_10px_#45c7b866)]"
+              className="size-8 drop-shadow-[0_0_10px_#45c7b866]"
             />
           </Link>
           {leagueChrome ? (

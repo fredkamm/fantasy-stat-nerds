@@ -8,7 +8,7 @@ const NEAR = 1.2;
 const FAR = 150;
 const YARD_NUMBERS = [10, 20, 30, 40, 50, 40, 30, 20, 10];
 const FIELD_SPEED = 2;
-const SCAN_SPEED = 3;
+const SCAN_SPEED = 1;
 const PARALLAX_EASE = 0.01;
 const PARALLAX_RANGE = { x: 12, y: 6 };
 
