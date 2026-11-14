@@ -76,7 +76,6 @@ export function HomePage() {
         foundCount={result?.leagues.length ?? 0}
         leagues={result?.leagues ?? null}
         notes={result?.notes ?? []}
-        managerId={result?.user.managerId ?? null}
         user={result?.user ?? null}
         dealKey={dealKey}
       />

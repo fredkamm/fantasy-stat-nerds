@@ -468,13 +468,14 @@ export function BigBoard({
     placeMark(true);
   }
 
-  function choose(index: number) {
+  function choose(index: number, moveFocus = false) {
     if (index < 0 || index >= clearCount || index === selectedRef.current) return;
     picking.current = true;
     stopRef.current?.();
     setSelected(index);
+    if (!moveFocus) return;
     const button = railRef.current?.querySelectorAll<HTMLElement>(".home-ch")[index];
-    if (button instanceof HTMLButtonElement) button.focus();
+    if (button instanceof HTMLButtonElement) button.focus({ preventScroll: true });
   }
 
   useLayoutEffect(() => {
@@ -871,7 +872,7 @@ export function BigBoard({
           onKeyDown={(event) => {
             if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
             event.preventDefault();
-            choose(selectedRef.current + (event.key === "ArrowRight" ? 1 : -1));
+            choose(selectedRef.current + (event.key === "ArrowRight" ? 1 : -1), true);
           }}
         >
           <div ref={markRef} className="home-mark" aria-hidden="true" />

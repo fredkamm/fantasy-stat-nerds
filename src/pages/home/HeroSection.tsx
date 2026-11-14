@@ -32,7 +32,6 @@ type HeroSectionProps = {
   foundCount: number;
   leagues: DiscoveryLeagueCard[] | null;
   notes: string[];
-  managerId: string | null;
   dealKey: number;
   user: DiscoveryUser | null;
 };
@@ -61,7 +60,6 @@ export function HeroSection({
   foundCount,
   leagues,
   notes,
-  managerId,
   dealKey,
   user,
 }: HeroSectionProps) {
@@ -94,6 +92,12 @@ export function HeroSection({
   const boardOn = phase === "found" && hasLeagues && reopenKey !== dealKey;
   const folded = boardOn && (reduced || foldedKey === dealKey);
   const showBoard = boardOn && (reduced || armedKey === dealKey);
+
+  useLayoutEffect(() => {
+    const input = document.getElementById("sleeper-username");
+    if (!(input instanceof HTMLInputElement)) return;
+    input.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => watchReducedMotion(setReduced), []);
 
@@ -374,10 +378,10 @@ export function HeroSection({
           <NoNflLeagues />
         </div>
       ) : null}
-      {dealt && managerId ? (
+      {dealt && user ? (
         <div className="home-follow">
           <LeagueNotes notes={notes} className="home-notes" />
-          <Link to={`/users/${encodeURIComponent(managerId)}`}>Full profile</Link>
+          <Link to={`/users/${encodeURIComponent(user.managerId)}`}>Full profile</Link>
         </div>
       ) : null}
 

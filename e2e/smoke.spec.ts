@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("home route is username-first", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Fantasy Stat Nerds" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Every league. Every season. Every trade." }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "Fantasy Stat Nerds" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Sleeper username" })).toBeVisible();
 });

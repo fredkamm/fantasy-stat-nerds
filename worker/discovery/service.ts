@@ -4,6 +4,7 @@ import type {
   DiscoveryUser,
   LeagueSummaryResponse,
 } from "../../shared/api/discovery";
+import type { SeasonRoster } from "../../shared/domain/league";
 import {
   mapReceptionScoring,
   mapSleeperLeagueType,
@@ -13,6 +14,7 @@ import {
 } from "../../shared/sleeper/display";
 import { compareByStandings } from "../../shared/sleeper/standingsOrder";
 import { normalizeLeague, normalizeSleeperUser } from "../normalize";
+import { normalizeRosters } from "../normalize/roster";
 import { enrichLeaguesWithParticipation } from "../portfolio/participation";
 import type { SleeperClient } from "../sleeper/client";
 import { mapWithConcurrency } from "../sleeper/concurrency";
@@ -144,6 +146,79 @@ async function attachBoardStats(
   });
 }
 
+async function loadTipRosters(
+  client: SleeperClient,
+  leagues: DiscoveryLeagueCard[],
+): Promise<Map<string, SleeperRoster[]>> {
+  const rows = await mapWithConcurrency(leagues, 5, async (card) => {
+    try {
+      const rosters = await client.getLeagueRosters(card.leagueSeasonId);
+      return [card.leagueSeasonId, rosters] as const;
+    } catch {
+      return [card.leagueSeasonId, null] as const;
+    }
+  });
+  const byId = new Map<string, SleeperRoster[]>();
+  for (const [leagueSeasonId, rosters] of rows) {
+    if (rosters) byId.set(leagueSeasonId, rosters);
+  }
+  return byId;
+}
+
+function tipRosterMap(
+  leagues: DiscoveryLeagueCard[],
+  rostersById: Map<string, SleeperRoster[]>,
+): Map<string, SeasonRoster[]> {
+  const tips = new Map<string, SeasonRoster[]>();
+  for (const league of leagues) {
+    const rosters = rostersById.get(league.leagueSeasonId);
+    if (!rosters) continue;
+    tips.set(
+      league.leagueSeasonId,
+      normalizeRosters(rosters, {
+        leagueSeasonId: league.leagueSeasonId,
+        season: league.season,
+      }),
+    );
+  }
+  return tips;
+}
+
+function boardFromRosterMap(
+  managerId: string,
+  leagues: DiscoveryLeagueCard[],
+  rostersById: Map<string, SleeperRoster[]>,
+): DiscoveryLeagueCard[] {
+  return leagues.map((card) => {
+    const rosters = rostersById.get(card.leagueSeasonId);
+    if (!rosters) return withoutBoard(card);
+    return boardFromRosters(card, managerId, rosters);
+  });
+}
+
+/** One roster fetch feeds titles and the record, seed, and points. */
+async function withParticipationAndBoard(
+  client: SleeperClient,
+  discovery: DiscoveryResponse,
+  enrichParticipation: boolean,
+): Promise<DiscoveryResponse> {
+  if (discovery.leagues.length === 0) return discovery;
+  const managerId = discovery.user.managerId;
+  if (!enrichParticipation) {
+    discovery.leagues = await attachBoardStats(client, managerId, discovery.leagues);
+    return discovery;
+  }
+  const rostersById = await loadTipRosters(client, discovery.leagues);
+  discovery.leagues = await enrichLeaguesWithParticipation(
+    client,
+    managerId,
+    discovery.leagues,
+    tipRosterMap(discovery.leagues, rostersById),
+  );
+  discovery.leagues = boardFromRosterMap(managerId, discovery.leagues, rostersById);
+  return discovery;
+}
+
 export function compareLeagueOrder(
   a: { displayOrder: number | null; name: string | null },
   b: { displayOrder: number | null; name: string | null },
@@ -171,7 +246,6 @@ function mergeLeagueCards(
 async function assembleDiscovery(
   client: SleeperClient,
   userDto: SleeperUser,
-  options: AssembleOptions = {},
 ): Promise<DiscoveryResponse> {
   const user = toDiscoveryUser(userDto);
   const nflState = await client.getNflState();
@@ -206,15 +280,7 @@ async function assembleDiscovery(
     }
   }
 
-  let leagues = mergeLeagueCards(primaryCards, adjacentCards);
-  if (options.enrichParticipation && leagues.length > 0) {
-    leagues = await enrichLeaguesWithParticipation(
-      client,
-      user.managerId,
-      leagues,
-      new Map(),
-    );
-  }
+  const leagues = mergeLeagueCards(primaryCards, adjacentCards);
 
   return {
     user,
@@ -230,15 +296,8 @@ export async function discoverByUsername(
   username: string,
 ): Promise<DiscoveryResponse> {
   const userDto = await client.getUser(username);
-  const discovery = await assembleDiscovery(client, userDto, {
-    enrichParticipation: true,
-  });
-  discovery.leagues = await attachBoardStats(
-    client,
-    discovery.user.managerId,
-    discovery.leagues,
-  );
-  return discovery;
+  const discovery = await assembleDiscovery(client, userDto);
+  return withParticipationAndBoard(client, discovery, true);
 }
 
 export async function discoverByUserId(
@@ -247,7 +306,12 @@ export async function discoverByUserId(
   options: AssembleOptions = {},
 ): Promise<DiscoveryResponse> {
   const userDto = await client.getUser(userId);
-  return assembleDiscovery(client, userDto, options);
+  const discovery = await assembleDiscovery(client, userDto);
+  return withParticipationAndBoard(
+    client,
+    discovery,
+    options.enrichParticipation === true,
+  );
 }
 
 export async function getLeagueSummary(

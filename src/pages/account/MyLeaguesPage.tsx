@@ -7,7 +7,7 @@ import { IconWell } from "../../components/ui/IconWell";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { MainContainer } from "../../components/layout/MainContainer";
-import { fetchDiscoveryByUsername } from "../../lib/api/discovery";
+import { fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
 import { useAuth } from "../../lib/auth/useAuth";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
@@ -18,16 +18,22 @@ import "../home/home.css";
 export function MyLeaguesPage() {
   useDocumentTitle(formatPageTitle("My leagues"));
   const { me } = useAuth();
-  const username = me?.sleeper?.username ?? null;
+  const sleeperUserId = me?.sleeper?.userId ?? null;
   const [result, setResult] = useState<DiscoveryResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const loading = Boolean(username) && result == null && error == null;
+  const [accountId, setAccountId] = useState(sleeperUserId);
+  if (accountId !== sleeperUserId) {
+    setAccountId(sleeperUserId);
+    setResult(null);
+    setError(null);
+  }
+  const loading = Boolean(sleeperUserId) && result == null && error == null;
 
   useEffect(() => {
-    if (!username) return;
+    if (!sleeperUserId) return;
     let cancelled = false;
-    fetchDiscoveryByUsername(username)
+    fetchDiscoveryByUserId(sleeperUserId)
       .then((discovery) => {
         if (!cancelled) setResult(discovery);
       })
@@ -38,7 +44,7 @@ export function MyLeaguesPage() {
     return () => {
       cancelled = true;
     };
-  }, [attempt, username]);
+  }, [attempt, sleeperUserId]);
 
   if (!me?.sleeper) {
     return (
