@@ -9,11 +9,11 @@ const WAIVER_TARGETS: Array<[string, number]> = [
 ];
 
 const GAMEDAY_PLAYS: Array<[1 | 2, number, string, number]> = [
-  [1, 6, "E. Mockman 12 yd TD", 71],
+  [1, 6, "RB2 12 yd TD", 71],
   [2, 3.2, "Opp WR 32 yd catch", 63],
-  [1, 1.8, "B. Sample 18 yd run", 67],
+  [1, 1.8, "RB1 18 yd run", 67],
   [2, 6.4, "Opp RB 4 yd TD", 52],
-  [1, 4.1, "C. Demo 41 yd catch", 64],
+  [1, 4.1, "WR1 41 yd catch", 64],
 ];
 
 const LINEUP_SLOTS = [
@@ -25,11 +25,11 @@ const LINEUP_SLOTS = [
 ];
 
 const LINEUP_PLAYERS = [
-  { name: "A. Example", points: "21.4", y: 0, slot: "" },
-  { name: "B. Sample", points: "15.2", y: 34, slot: "" },
-  { name: "C. Demo", points: "13.8", y: 68, slot: "" },
-  { name: "D. Placeholder", points: "6.1", y: 102, slot: "flex" },
-  { name: "E. Mockman", points: "14.7", y: 146, slot: "bench" },
+  { name: "QB1", points: "21.4", y: 0, slot: "" },
+  { name: "RB1", points: "15.2", y: 34, slot: "" },
+  { name: "WR1", points: "13.8", y: 68, slot: "" },
+  { name: "WR2", points: "6.1", y: 102, slot: "flex" },
+  { name: "RB2", points: "14.7", y: 146, slot: "bench" },
 ];
 
 function ToolTitle({ to, text }: { to: string; text: string }) {
@@ -315,7 +315,7 @@ function calm(tool: HTMLElement) {
       const row = document.createElement("div");
       const gain = document.createElement("b");
       gain.textContent = "+6.0";
-      row.append(gain, document.createTextNode(" E. Mockman 12 yd TD"));
+      row.append(gain, document.createTextNode(" RB2 12 yd TD"));
       feed.append(row);
     }
     if (you) you.textContent = "90.2";

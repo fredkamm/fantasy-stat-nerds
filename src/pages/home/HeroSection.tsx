@@ -1,17 +1,16 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type RefObject,
-} from "react";
+import { useEffect, useMemo, useRef, type FormEvent, type RefObject } from "react";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import { Link } from "react-router";
 import type { DiscoveryLeagueCard } from "../../../shared/api/discovery";
 import { formatLeagueStatus } from "../../../shared/sleeper/display";
 import { SignInPrompt } from "../../components/account/SignInPrompt";
-import { EmptyState } from "../../components/ui/EmptyState";
+import {
+  compareBySleeperOrder,
+  LeagueNotes,
+  NoNflLeagues,
+  PUBLIC_LEAGUE_CLEAR,
+  PUBLIC_LEAGUE_PEEK,
+} from "../../components/discovery/discoveryList";
 import { useAuth } from "../../lib/auth/useAuth";
 import { cn } from "../../lib/cn";
 import { initials } from "../../lib/format/managerLabel";
@@ -21,8 +20,6 @@ import { SplitFlapRow, type SplitFlapHandle } from "./splitFlap";
 import { prefersReducedMotion, watchPlayback } from "./useHomeMotion";
 
 const CYCLE_WORDS = ["LEAGUE.", "SEASON.", "TRADE.", "RIVALRY.", "DRAFT.", "SUNDAY."];
-const PUBLIC_LEAGUE_CLEAR = 3;
-const PUBLIC_LEAGUE_PEEK = 2;
 
 export type BoardPhase = "idle" | "pulling" | "found";
 
@@ -44,13 +41,6 @@ type HeroSectionProps = {
 function foundLabel(count: number): string {
   if (count > 99) return "FOUND";
   return `FOUND ${count}`;
-}
-
-function bySleeperOrder(a: DiscoveryLeagueCard, b: DiscoveryLeagueCard): number {
-  const orderA = a.displayOrder ?? Number.POSITIVE_INFINITY;
-  const orderB = b.displayOrder ?? Number.POSITIVE_INFINITY;
-  if (orderA !== orderB) return orderA - orderB;
-  return (a.name ?? "").localeCompare(b.name ?? "");
 }
 
 function leagueSubtitle(league: DiscoveryLeagueCard): string {
@@ -119,7 +109,7 @@ function LeagueDeck({
   const deckRef = useRef<HTMLDivElement>(null);
   const { status } = useAuth();
   const signedIn = status === "signedIn";
-  const ordered = useMemo(() => [...leagues].sort(bySleeperOrder), [leagues]);
+  const ordered = useMemo(() => [...leagues].sort(compareBySleeperOrder), [leagues]);
   const shown = signedIn
     ? ordered
     : ordered.slice(0, PUBLIC_LEAGUE_CLEAR + PUBLIC_LEAGUE_PEEK);
@@ -187,7 +177,7 @@ function LeagueDeck({
           ],
           {
             duration: 900,
-            delay: index * 130,
+            delay: Math.min(index, 7) * 130,
             easing: "cubic-bezier(.2,.8,.2,1)",
             fill: "backwards",
           },
@@ -259,31 +249,6 @@ function LeagueDeck({
   );
 }
 
-function useClock(): string {
-  const [time, setTime] = useState("--:--");
-  useEffect(() => {
-    const tick = () => {
-      if (document.hidden) return;
-      setTime(
-        new Date()
-          .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-          .toUpperCase(),
-      );
-    };
-    tick();
-    const id = window.setInterval(tick, 15000);
-    const onVisibility = () => {
-      if (!document.hidden) tick();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, []);
-  return time;
-}
-
 export function HeroSection({
   username,
   onUsername,
@@ -302,7 +267,6 @@ export function HeroSection({
   const boardRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<SplitFlapHandle>(null);
   const bottomRef = useRef<SplitFlapHandle>(null);
-  const clock = useClock();
   const describedBy = [
     fieldError ? "username-error" : "",
     formError ? "username-form-error" : "",
@@ -372,10 +336,6 @@ export function HeroSection({
           <i />
           <i />
         </div>
-        <div className="home-board-top">
-          <span className="home-live">FSN BOARD</span>
-          <span>{clock}</span>
-        </div>
         <div className="home-rows">
           <SplitFlapRow ref={topRef} count={8} />
           <SplitFlapRow ref={bottomRef} count={8} hot />
@@ -389,10 +349,7 @@ export function HeroSection({
       </p>
 
       <form className="home-entry" onSubmit={onSubmit} noValidate aria-busy={pending}>
-        <label htmlFor="sleeper-username">
-          <span>ENTER SLEEPER USERNAME</span>
-          <em>NO PASSWORD</em>
-        </label>
+        <label htmlFor="sleeper-username">ENTER SLEEPER USERNAME</label>
         <div className={cn("home-line", fieldError && "is-shake")}>
           <span className="home-pr" aria-hidden="true">
             &gt;
@@ -440,21 +397,12 @@ export function HeroSection({
       ) : null}
       {dealt && leagues && leagues.length === 0 ? (
         <div className="home-follow">
-          <EmptyState
-            title="No NFL leagues found"
-            description="This user has no leagues for the current Sleeper NFL season (and no prior-season fallback)."
-          />
+          <NoNflLeagues />
         </div>
       ) : null}
       {dealt && managerId ? (
         <div className="home-follow">
-          {notes.length > 0 ? (
-            <ul className="home-notes">
-              {notes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          ) : null}
+          <LeagueNotes notes={notes} className="home-notes" />
           <Link to={`/users/${encodeURIComponent(managerId)}`}>Full profile</Link>
         </div>
       ) : null}

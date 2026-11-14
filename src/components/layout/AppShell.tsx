@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
 import { Menu } from "lucide-react";
 import { InstallPromptBanner } from "../pwa/InstallPromptBanner";
 import { LeagueChromeHeader } from "./LeagueChromeHeader";
@@ -85,6 +85,15 @@ function AppShellFrame() {
             <Menu aria-hidden className="size-4" />
             Menu
           </button>
+          <Link to="/" aria-label="Fantasy Stat Nerds" className="inline-flex shrink-0">
+            <img
+              src="/brand/FSNlogo.png"
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 [filter:drop-shadow(0_0_10px_#45c7b866)]"
+            />
+          </Link>
           {leagueChrome ? (
             <LeagueChromeHeader key={leagueChrome.leagueId} league={leagueChrome} />
           ) : pathname.startsWith("/leagues/") && leaguePhase === "error" ? (

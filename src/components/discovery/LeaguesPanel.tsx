@@ -7,6 +7,13 @@ import { Button } from "../ui/Button";
 import { ChipToggleGroup, type ChipOption } from "../ui/ChipToggleGroup";
 import { EmptyState } from "../ui/EmptyState";
 import { FilterBar } from "../ui/FilterBar";
+import {
+  compareBySleeperOrder,
+  LeagueNotes,
+  NoNflLeagues,
+  PUBLIC_LEAGUE_CLEAR,
+  PUBLIC_LEAGUE_PEEK,
+} from "./discoveryList";
 import { LeagueDiscoveryCard } from "./LeagueDiscoveryCard";
 
 type LeagueTypeFilter = "all" | "Dynasty" | "Keeper" | "Redraft" | "other";
@@ -35,10 +42,6 @@ type LeaguesPanelProps = {
   notes: string[];
 };
 
-/** Clear leagues above the sign-in card, then two faded rows behind it. */
-const PUBLIC_LEAGUE_CLEAR = 3;
-const PUBLIC_LEAGUE_PEEK = 2;
-
 function seasonKey(season: string | null): string {
   return season ?? "";
 }
@@ -52,28 +55,12 @@ function tipIdKey(league: DiscoveryLeagueCard): bigint {
   }
 }
 
-function LeagueNotes({ notes }: { notes: string[] }) {
-  if (notes.length === 0) return null;
-  return (
-    <ul className="space-y-1 rounded-md border border-l-2 border-(--border) border-l-(--accent) bg-(--surface) px-4 py-3 text-sm text-(--text-secondary)">
-      {notes.map((note) => (
-        <li key={note}>{note}</li>
-      ))}
-    </ul>
-  );
-}
-
 function compareLeagues(
   a: DiscoveryLeagueCard,
   b: DiscoveryLeagueCard,
   sort: LeagueSort,
 ): number {
-  if (sort === "sleeper") {
-    const orderA = a.displayOrder ?? Number.POSITIVE_INFINITY;
-    const orderB = b.displayOrder ?? Number.POSITIVE_INFINITY;
-    if (orderA !== orderB) return orderA - orderB;
-    return (a.name ?? "").localeCompare(b.name ?? "");
-  }
+  if (sort === "sleeper") return compareBySleeperOrder(a, b);
 
   const seasonCmp = seasonKey(a.season).localeCompare(seasonKey(b.season));
   if (seasonCmp !== 0) {
@@ -143,10 +130,7 @@ export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
     return (
       <div className="space-y-4">
         <LeagueNotes notes={notes} />
-        <EmptyState
-          title="No NFL leagues found"
-          description="This user has no leagues for the current Sleeper NFL season (and no prior-season fallback)."
-        />
+        <NoNflLeagues />
       </div>
     );
   }
