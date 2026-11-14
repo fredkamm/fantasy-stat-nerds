@@ -87,9 +87,7 @@ function rosterPoints(
   base: string,
   decimal: string,
 ): number {
-  return Math.round(
-    settingNumber(settings, base) + settingNumber(settings, decimal) / 100,
-  );
+  return settingNumber(settings, base) + settingNumber(settings, decimal) / 100;
 }
 
 function rosterOwnedBy(roster: SleeperRoster, managerId: string): boolean {
@@ -126,7 +124,7 @@ function boardFromRosters(
     wins: mine.wins,
     losses: mine.losses,
     ties: mine.ties,
-    pointsFor: mine.pointsFor,
+    pointsFor: Math.round(mine.pointsFor),
     seed,
   };
 }
@@ -232,7 +230,9 @@ export async function discoverByUsername(
   username: string,
 ): Promise<DiscoveryResponse> {
   const userDto = await client.getUser(username);
-  const discovery = await assembleDiscovery(client, userDto);
+  const discovery = await assembleDiscovery(client, userDto, {
+    enrichParticipation: true,
+  });
   discovery.leagues = await attachBoardStats(
     client,
     discovery.user.managerId,

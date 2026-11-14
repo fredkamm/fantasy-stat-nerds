@@ -77,6 +77,7 @@ export function HomePage() {
         leagues={result?.leagues ?? null}
         notes={result?.notes ?? []}
         managerId={result?.user.managerId ?? null}
+        user={result?.user ?? null}
         dealKey={dealKey}
       />
       <ToolPlaybook />

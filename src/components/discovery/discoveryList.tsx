@@ -44,3 +44,118 @@ export function LeagueNotes({
     </ul>
   );
 }
+
+export type LeagueTypeFilter = "all" | "Dynasty" | "Keeper" | "Redraft" | "other";
+export type LeagueSort = "sleeper" | "oldest" | "newest";
+
+export const SORT_LABEL: Record<LeagueSort, string> = {
+  sleeper: "Sort: Sleeper order",
+  oldest: "Sort: Oldest first",
+  newest: "Sort: Newest first",
+};
+
+const SORT_WORD: Record<LeagueSort, string> = {
+  sleeper: "SLEEPER",
+  oldest: "OLDEST",
+  newest: "NEWEST",
+};
+
+export function sortWord(sort: LeagueSort): string {
+  return SORT_WORD[sort];
+}
+
+export function nextSort(sort: LeagueSort): LeagueSort {
+  if (sort === "sleeper") return "oldest";
+  if (sort === "oldest") return "newest";
+  return "sleeper";
+}
+
+const TYPE_ORDER: Array<"Dynasty" | "Keeper" | "Redraft"> = [
+  "Dynasty",
+  "Keeper",
+  "Redraft",
+];
+
+export type LeagueTypeOption = {
+  value: LeagueTypeFilter;
+  label: string;
+  count: number;
+};
+
+function seasonKey(season: string | null): string {
+  return season ?? "";
+}
+
+function tipIdKey(league: DiscoveryLeagueCard): bigint {
+  try {
+    return BigInt(league.leagueSeasonId);
+  } catch {
+    return 0n;
+  }
+}
+
+export function compareLeagues(
+  a: DiscoveryLeagueCard,
+  b: DiscoveryLeagueCard,
+  sort: LeagueSort,
+): number {
+  if (sort === "sleeper") return compareBySleeperOrder(a, b);
+
+  const seasonCmp = seasonKey(a.season).localeCompare(seasonKey(b.season));
+  if (seasonCmp !== 0) {
+    return sort === "newest" ? -seasonCmp : seasonCmp;
+  }
+
+  const ageA = a.leagueAgeYears;
+  const ageB = b.leagueAgeYears;
+  if (ageA != null && ageB != null && ageA !== ageB) {
+    return sort === "newest" ? ageA - ageB : ageB - ageA;
+  }
+  if (ageA != null && ageB == null) return -1;
+  if (ageA == null && ageB != null) return 1;
+
+  const tipA = tipIdKey(a);
+  const tipB = tipIdKey(b);
+  if (tipA !== tipB) {
+    if (sort === "newest") return tipA > tipB ? -1 : 1;
+    return tipA < tipB ? -1 : 1;
+  }
+
+  return (a.name ?? "").localeCompare(b.name ?? "");
+}
+
+export function leagueTypeOptions(leagues: DiscoveryLeagueCard[]): LeagueTypeOption[] {
+  const counts = new Map<"Dynasty" | "Keeper" | "Redraft" | "other", number>();
+  for (const league of leagues) {
+    const key = league.leagueType ?? "other";
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  const present: Array<"Dynasty" | "Keeper" | "Redraft" | "other"> = TYPE_ORDER.filter(
+    (type) => counts.has(type),
+  );
+  if (counts.has("other")) present.push("other");
+
+  return [
+    { value: "all", label: "All", count: leagues.length },
+    ...present.map((type) => ({
+      value: type,
+      label: type === "other" ? "Other" : type,
+      count: counts.get(type) ?? 0,
+    })),
+  ];
+}
+
+export function filterLeagues(
+  leagues: DiscoveryLeagueCard[],
+  typeFilter: LeagueTypeFilter,
+  sort: LeagueSort,
+): DiscoveryLeagueCard[] {
+  let list = leagues;
+  if (typeFilter === "other") {
+    list = list.filter((league) => league.leagueType == null);
+  } else if (typeFilter !== "all") {
+    list = list.filter((league) => league.leagueType === typeFilter);
+  }
+  return [...list].sort((a, b) => compareLeagues(a, b, sort));
+}

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import { Link } from "react-router";
-import type { DiscoveryLeagueCard } from "../../../shared/api/discovery";
+import type { DiscoveryLeagueCard, DiscoveryUser } from "../../../shared/api/discovery";
 import { LeagueNotes, NoNflLeagues } from "../../components/discovery/discoveryList";
 import { cn } from "../../lib/cn";
 import { BigBoard } from "./BigBoard";
@@ -34,6 +34,7 @@ type HeroSectionProps = {
   notes: string[];
   managerId: string | null;
   dealKey: number;
+  user: DiscoveryUser | null;
 };
 
 function foundLabel(count: number): string {
@@ -62,6 +63,7 @@ export function HeroSection({
   notes,
   managerId,
   dealKey,
+  user,
 }: HeroSectionProps) {
   const heroRef = useRef<HTMLElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -69,9 +71,13 @@ export function HeroSection({
   const topRef = useRef<SplitFlapHandle>(null);
   const bottomRef = useRef<SplitFlapHandle>(null);
   const [boardNode, setBoardNode] = useState<HTMLDivElement | null>(null);
+  const [stripNode, setStripNode] = useState<HTMLDivElement | null>(null);
   const setBoard = useCallback((node: HTMLDivElement | null) => {
     boardRef.current = node;
     setBoardNode((current) => (current === node ? current : node));
+  }, []);
+  const setStrip = useCallback((node: HTMLDivElement | null) => {
+    setStripNode((current) => (current === node ? current : node));
   }, []);
   const [reduced, setReduced] = useState(prefersReducedMotion);
   const [reopenKey, setReopenKey] = useState<number | null>(null);
@@ -154,8 +160,8 @@ export function HeroSection({
 
     if (reduced) {
       dollyRef.current = 0;
-      const who = hero.querySelector<HTMLElement>(".home-userline");
-      const fade = who?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      const strip = hero.querySelector<HTMLElement>(".home-idn");
+      const fade = strip?.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: 350,
         easing: "ease",
         fill: "both",
@@ -267,22 +273,7 @@ export function HeroSection({
     };
   }, [boardOn, dealKey, reduced]);
 
-  useLayoutEffect(() => {
-    if (!folded || reduced) return;
-    const who = heroRef.current?.querySelector<HTMLElement>(".home-userline");
-    if (!who) return;
-    const animation = who.animate(
-      [
-        { letterSpacing: "0.4em", opacity: 0 },
-        { letterSpacing: "0.08em", opacity: 1 },
-      ],
-      { duration: 420, delay: 300, fill: "backwards" },
-    );
-    return () => animation.cancel();
-  }, [dealKey, folded, reduced]);
-
   const dealt = phase === "found";
-  const whoName = username.trim().toUpperCase() || "USERNAME";
 
   return (
     <section
@@ -295,6 +286,7 @@ export function HeroSection({
       )}
     >
       <FieldCanvas heroRef={heroRef} boardRef={boardRef} dollyRef={dollyRef} />
+      <div ref={setStrip} className={cn("home-idn-slot", showBoard && "is-on")} />
       <div className={cn("home-board", showBoard && "is-res")} ref={setBoard}>
         <div className="home-bolts" aria-hidden="true">
           <i />
@@ -342,7 +334,7 @@ export function HeroSection({
             </div>
           </div>
           <button className="home-go" type="submit" disabled={pending}>
-            {pending ? "Searching…" : "FIND LEAGUES"}
+            {pending ? "Finding…" : "FIND LEAGUES"}
             <ArrowRight aria-hidden className="size-3.5" />
           </button>
         </div>
@@ -356,28 +348,25 @@ export function HeroSection({
             {formError}
           </p>
         ) : null}
-        <p className="home-userline">
-          @<b>{whoName}</b> · {foundCount} LEAGUES ·{" "}
-          <button
-            type="button"
-            className="home-change"
-            onClick={() => {
-              dollyRef.current = 0;
-              setReopenKey(dealKey);
-            }}
-          >
-            CHANGE
-          </button>
-        </p>
       </form>
 
-      {showBoard && leagues && boardNode ? (
+      {showBoard && leagues && user && boardNode ? (
         <BigBoard
           key={dealKey}
           host={boardNode}
+          stripHost={stripNode}
+          user={user}
           leagues={leagues}
           introduce={!reduced}
           fromHeight={reduced ? 0 : fromHeight}
+          onChange={() => {
+            dollyRef.current = 0;
+            setReopenKey(dealKey);
+            window.requestAnimationFrame(() => {
+              const input = document.getElementById("sleeper-username");
+              if (input instanceof HTMLInputElement) input.focus();
+            });
+          }}
         />
       ) : null}
       {dealt && leagues && leagues.length === 0 ? (

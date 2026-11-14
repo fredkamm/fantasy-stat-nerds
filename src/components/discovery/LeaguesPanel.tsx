@@ -1,130 +1,38 @@
 import { ArrowDownUp } from "lucide-react";
-import { useContext, useMemo, useState } from "react";
+import { useContext, useState } from "react";
 import type { DiscoveryLeagueCard } from "../../../shared/api/discovery";
 import { AuthContext } from "../../lib/auth/authContextObject";
 import { SignInPrompt } from "../account/SignInPrompt";
 import { Button } from "../ui/Button";
-import { ChipToggleGroup, type ChipOption } from "../ui/ChipToggleGroup";
+import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { EmptyState } from "../ui/EmptyState";
 import { FilterBar } from "../ui/FilterBar";
 import {
-  compareBySleeperOrder,
+  filterLeagues,
   LeagueNotes,
+  leagueTypeOptions,
+  nextSort,
   NoNflLeagues,
   PUBLIC_LEAGUE_CLEAR,
   PUBLIC_LEAGUE_PEEK,
+  SORT_LABEL,
+  type LeagueSort,
+  type LeagueTypeFilter,
 } from "./discoveryList";
 import { LeagueDiscoveryCard } from "./LeagueDiscoveryCard";
-
-type LeagueTypeFilter = "all" | "Dynasty" | "Keeper" | "Redraft" | "other";
-type LeagueSort = "sleeper" | "oldest" | "newest";
-
-const SORT_LABEL: Record<LeagueSort, string> = {
-  sleeper: "Sort: Sleeper order",
-  oldest: "Sort: Oldest first",
-  newest: "Sort: Newest first",
-};
-
-function nextSort(sort: LeagueSort): LeagueSort {
-  if (sort === "sleeper") return "oldest";
-  if (sort === "oldest") return "newest";
-  return "sleeper";
-}
-
-const TYPE_ORDER: Array<"Dynasty" | "Keeper" | "Redraft"> = [
-  "Dynasty",
-  "Keeper",
-  "Redraft",
-];
 
 type LeaguesPanelProps = {
   leagues: DiscoveryLeagueCard[];
   notes: string[];
 };
 
-function seasonKey(season: string | null): string {
-  return season ?? "";
-}
-
-/** Current-season tip id; snowflake order approximates when this season's league was created. */
-function tipIdKey(league: DiscoveryLeagueCard): bigint {
-  try {
-    return BigInt(league.leagueSeasonId);
-  } catch {
-    return 0n;
-  }
-}
-
-function compareLeagues(
-  a: DiscoveryLeagueCard,
-  b: DiscoveryLeagueCard,
-  sort: LeagueSort,
-): number {
-  if (sort === "sleeper") return compareBySleeperOrder(a, b);
-
-  const seasonCmp = seasonKey(a.season).localeCompare(seasonKey(b.season));
-  if (seasonCmp !== 0) {
-    return sort === "newest" ? -seasonCmp : seasonCmp;
-  }
-
-  // Prefer league age (how many seasons the league has run). Newest = fewer seasons.
-  const ageA = a.leagueAgeYears;
-  const ageB = b.leagueAgeYears;
-  if (ageA != null && ageB != null && ageA !== ageB) {
-    return sort === "newest" ? ageA - ageB : ageB - ageA;
-  }
-  if (ageA != null && ageB == null) return -1;
-  if (ageA == null && ageB != null) return 1;
-
-  // Fallback when age is missing: higher tip id ≈ more recently created season tip.
-  const tipA = tipIdKey(a);
-  const tipB = tipIdKey(b);
-  if (tipA !== tipB) {
-    if (sort === "newest") return tipA > tipB ? -1 : 1;
-    return tipA < tipB ? -1 : 1;
-  }
-
-  return (a.name ?? "").localeCompare(b.name ?? "");
-}
-
 export function LeaguesPanel({ leagues, notes }: LeaguesPanelProps) {
   const auth = useContext(AuthContext);
   const signedIn = auth?.status === "signedIn";
   const [typeFilter, setTypeFilter] = useState<LeagueTypeFilter>("all");
   const [sort, setSort] = useState<LeagueSort>("sleeper");
-
-  const typeOptions = useMemo((): ChipOption<LeagueTypeFilter>[] => {
-    const counts = new Map<"Dynasty" | "Keeper" | "Redraft" | "other", number>();
-    for (const league of leagues) {
-      const key = league.leagueType ?? "other";
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-
-    const present: Array<"Dynasty" | "Keeper" | "Redraft" | "other"> = TYPE_ORDER.filter(
-      (type) => counts.has(type),
-    );
-    if (counts.has("other")) present.push("other");
-
-    return [
-      { value: "all", label: "All", count: leagues.length },
-      ...present.map((type) => ({
-        value: type,
-        label: type === "other" ? "Other" : type,
-        count: counts.get(type) ?? 0,
-      })),
-    ];
-  }, [leagues]);
-
-  const filtered = useMemo(() => {
-    let list = leagues;
-    if (typeFilter === "other") {
-      list = list.filter((league) => league.leagueType == null);
-    } else if (typeFilter !== "all") {
-      list = list.filter((league) => league.leagueType === typeFilter);
-    }
-
-    return [...list].sort((a, b) => compareLeagues(a, b, sort));
-  }, [leagues, typeFilter, sort]);
+  const typeOptions = leagueTypeOptions(leagues);
+  const filtered = filterLeagues(leagues, typeFilter, sort);
 
   if (leagues.length === 0) {
     return (

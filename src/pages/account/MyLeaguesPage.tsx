@@ -1,19 +1,44 @@
+import { useEffect, useState } from "react";
 import { Link2 } from "lucide-react";
-import { LeaguesPanel } from "../../components/discovery/LeaguesPanel";
+import type { DiscoveryResponse } from "../../../shared/api/discovery";
 import { SleeperUsernameForm } from "../../components/account/SleeperUsernameForm";
+import { LeagueNotes } from "../../components/discovery/discoveryList";
 import { IconWell } from "../../components/ui/IconWell";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { MainContainer } from "../../components/layout/MainContainer";
+import { fetchDiscoveryByUsername } from "../../lib/api/discovery";
+import { ApiError } from "../../lib/api/parseApiJson";
 import { useAuth } from "../../lib/auth/useAuth";
-import { useMyLeagues } from "../../lib/auth/useMyLeagues";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
+import { BigBoard } from "../home/BigBoard";
+import "../home/home.css";
 
 export function MyLeaguesPage() {
   useDocumentTitle(formatPageTitle("My leagues"));
   const { me } = useAuth();
-  const leagues = useMyLeagues();
+  const username = me?.sleeper?.username ?? null;
+  const [result, setResult] = useState<DiscoveryResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const loading = Boolean(username) && result == null && error == null;
+
+  useEffect(() => {
+    if (!username) return;
+    let cancelled = false;
+    fetchDiscoveryByUsername(username)
+      .then((discovery) => {
+        if (!cancelled) setResult(discovery);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setError(err instanceof ApiError ? err.message : "Couldn't load your leagues.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt, username]);
 
   if (!me?.sleeper) {
     return (
@@ -35,22 +60,34 @@ export function MyLeaguesPage() {
   }
 
   return (
-    <MainContainer className="max-w-3xl space-y-4">
-      <h1 className="font-display text-[22px] font-extrabold tracking-tight">
-        My leagues
-      </h1>
-      {leagues.status === "loading" || leagues.status === "idle" ? (
-        <LoadingState label="Loading your leagues" />
-      ) : null}
-      {leagues.status === "error" ? (
-        <ErrorState
-          message={leagues.error ?? "Couldn't load your leagues."}
-          onRetry={() => void leagues.refresh()}
-        />
-      ) : null}
-      {leagues.status === "ready" ? (
-        <LeaguesPanel leagues={leagues.leagues} notes={leagues.notes} />
-      ) : null}
+    <MainContainer>
+      <div className="home-account">
+        {loading ? <LoadingState label="Loading your leagues" /> : null}
+        {error ? (
+          <ErrorState
+            message={error}
+            onRetry={() => {
+              setResult(null);
+              setError(null);
+              setAttempt((value) => value + 1);
+            }}
+          />
+        ) : null}
+        {result ? (
+          <>
+            <h1 className="sr-only">My leagues</h1>
+            <BigBoard
+              host={null}
+              leagues={result.leagues}
+              user={result.user}
+              introduce={false}
+              fromHeight={0}
+              still
+            />
+            <LeagueNotes notes={result.notes} />
+          </>
+        ) : null}
+      </div>
     </MainContainer>
   );
 }

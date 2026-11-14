@@ -222,18 +222,31 @@
 .home-row.is-stat .home-flap {
   --cw: 20px;
   margin-right: 2px;
+  color: #fff;
+  font-family: var(--font-digits), sans-serif;
+  font-weight: 700;
+}
+
+.home-row.is-stat .home-flap .h,
+.home-row.is-stat .home-flap .lf,
+.home-row.is-stat .home-flap .h.b,
+.home-row.is-stat .home-flap .lf.b {
+  background: #1a2430;
 }
 
 .home-row.is-stat .home-flap::before {
-  right: -1px;
-  left: -1px;
-  height: 3px;
-  margin-top: -1.5px;
+  content: none;
 }
 
 .home-row.is-stat .home-flap::after {
   height: 1px;
-  margin-top: -0.5px;
+  margin-top: 0;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: none;
+}
+
+.home-stat.is-seed .home-flap {
+  color: #7af5e6;
 }
 
 .home-row.is-stat .home-flap.is-gone {
@@ -453,38 +466,8 @@
   text-align: center;
 }
 
-.home-userline {
+.home-hero.is-folded .home-entry {
   display: none;
-  margin: 0;
-  color: #a9b6c6;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-align: center;
-}
-
-.home-userline b {
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
-.home-change {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  letter-spacing: inherit;
-  cursor: pointer;
-}
-
-.home-hero.is-folded .home-entry label,
-.home-hero.is-folded .home-line {
-  display: none;
-}
-
-.home-hero.is-folded .home-userline {
-  display: block;
 }
 
 .home-hero.is-board .home-rows {
@@ -524,6 +507,11 @@
   gap: 14px;
   align-items: center;
   min-width: 0;
+}
+
+.home-id-copy {
+  min-width: 0;
+  flex: 1;
 }
 
 .home-logo {
@@ -620,6 +608,263 @@
   width: 100%;
   max-width: 880px;
   margin-top: 16px;
+}
+
+.home-idn-slot {
+  width: 100%;
+  max-width: 880px;
+}
+
+.home-idn-slot:not(.is-on) {
+  display: none;
+}
+
+.home-idn {
+  display: grid;
+  grid-template-columns: 48px auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.home-idn-av {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.home-idn-av.is-initials {
+  display: grid;
+  place-items: center;
+  background: #1a2431;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.home-idn-name {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-chg {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #8a9bb0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.home-totals {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.home-cs {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 0 2px;
+}
+
+.home-cs + .home-cs {
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.08);
+}
+
+.home-cs b {
+  color: var(--text-primary);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-cs.is-gold b {
+  color: #f5c95a;
+}
+
+.home-cs span {
+  color: #7d8fa4;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-lmeta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  color: #8a9bb0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  line-height: 1.45;
+}
+
+.home-lmeta > span:not(:last-child)::after {
+  content: " · ";
+  color: #8a9bb0;
+}
+
+.home-tg {
+  color: var(--accent);
+}
+
+.home-au {
+  color: #f2c14e;
+}
+
+.home-lcar {
+  display: none;
+  align-items: center;
+  gap: 22px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.home-lcar-k {
+  color: #7d8fa4;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+.home-lcar div {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.home-lcar b {
+  color: var(--text-primary);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-lcar span {
+  color: #7d8fa4;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home-sw {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.home-seg {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 0;
+  padding: 3px;
+  overflow-x: auto;
+  border-radius: 999px;
+  background: #121a24;
+  scrollbar-width: none;
+}
+
+.home-knob {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 999px;
+  background: #243141;
+  transition:
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.home-seg button {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  min-height: 36px;
+  border: 0;
+  padding: 0 10px;
+  background: none;
+  color: #a9b6c6;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.home-seg button[aria-pressed="true"] {
+  color: var(--text-primary);
+}
+
+.home-seg button b {
+  font-weight: 700;
+}
+
+.home-srt {
+  flex: 0 0 auto;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 12px;
+  background: #121a24;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.home-empty {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+.home-empty button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.home-account {
+  width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
 }
 
 .home-rail {
@@ -1665,6 +1910,20 @@
   .home-name {
     font-size: 54px;
   }
+  .home-idn {
+    grid-template-columns: 52px auto auto 1fr;
+  }
+  .home-totals {
+    grid-column: 4;
+    width: 360px;
+    justify-self: end;
+  }
+  .home-au {
+    display: none;
+  }
+  .home-lcar {
+    display: flex;
+  }
   .home-open.is-mb {
     display: none;
   }
@@ -1714,6 +1973,10 @@
   .home-hero *,
   .home-hero *::before,
   .home-hero *::after,
+  .home-account,
+  .home-account *,
+  .home-account *::before,
+  .home-account *::after,
   .home-tools,
   .home-tools::before,
   .home-tools::after,

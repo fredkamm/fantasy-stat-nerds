@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { mapWithConcurrency } from "../sleeper/concurrency";
 import { discoverByUsername, discoverByUserId } from "./service";
 import type { SleeperClient } from "../sleeper/client";
 import { SleeperNotFoundError, SleeperUnavailableError } from "../sleeper/errors";
@@ -10,6 +11,11 @@ function createClientMock(overrides: Partial<SleeperClient> = {}): SleeperClient
     getUserLeagues: vi.fn(),
     getLeague: vi.fn(),
     getLeagueRosters: vi.fn().mockResolvedValue([]),
+    mapWithConcurrency: <T, R>(
+      items: readonly T[],
+      concurrency: number,
+      mapper: (item: T, index: number) => Promise<R>,
+    ) => mapWithConcurrency(items, concurrency, mapper),
     ...overrides,
   } as unknown as SleeperClient;
 }

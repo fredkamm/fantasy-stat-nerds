@@ -26,6 +26,7 @@
   --info-soft: rgb(126 176 212 / 0.14);
   --focus-ring: #45c7b8;
   --grid-line: rgb(69 199 184 / 0.045);
+  --font-digits: "Oswald", "Arial Narrow", sans-serif;
 }
 
 @theme inline {

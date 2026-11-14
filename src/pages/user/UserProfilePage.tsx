@@ -7,8 +7,13 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
-import { initials } from "../../lib/format/managerLabel";
 import { rememberFocusUserId } from "../../lib/discovery/focusUser";
+import {
+  countParticipationYears,
+  sumChampionships,
+  sumRunnerUps,
+} from "../../lib/discovery/leagueTotals";
+import { initials } from "../../lib/format/managerLabel";
 import { formatPageTitle } from "../../lib/seo/site";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 
@@ -18,33 +23,6 @@ type ProfileShell = {
   leagues: DiscoveryLeagueCard[];
   notes: string[];
 };
-
-function sumChampionships(leagues: DiscoveryLeagueCard[]): number {
-  let total = 0;
-  for (const league of leagues) {
-    total += league.championships ?? 0;
-  }
-  return total;
-}
-
-function sumRunnerUps(leagues: DiscoveryLeagueCard[]): number {
-  let total = 0;
-  for (const league of leagues) {
-    total += league.runnerUpFinishes ?? 0;
-  }
-  return total;
-}
-
-/** Distinct Sleeper season years this manager appeared on a roster. */
-function countParticipationYears(leagues: DiscoveryLeagueCard[]): number {
-  const years = new Set<string>();
-  for (const league of leagues) {
-    for (const season of league.participationSeasons ?? []) {
-      if (season.trim()) years.add(season.trim());
-    }
-  }
-  return years.size;
-}
 
 function ProfileStat({ label, value }: { label: string; value: string }) {
   return (

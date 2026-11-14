@@ -8,7 +8,7 @@ const DIGITS = "0123456789";
 export type SplitFlapHandle = {
   show: (text: string, stagger?: number) => void;
   /** Spin to the next character, taking the short path when both are digits. */
-  roll: (text: string, delay?: number, stagger?: number) => void;
+  roll: (text: string, delay?: number, stagger?: number, immediate?: boolean) => void;
 };
 
 type SplitFlapRowProps = {
@@ -79,6 +79,16 @@ class Flap {
     this.queue = sequence;
     window.clearTimeout(this.timer);
     this.timer = window.setTimeout(() => void this.run(), delay);
+  }
+
+  /** Paint the character without spinning. A space collapses the tile. */
+  present(next: string) {
+    if (this.disposed) return;
+    this.el.classList.toggle("is-gone", next === " ");
+    window.clearTimeout(this.timer);
+    this.queue = [];
+    this.fast = false;
+    this.setNow(next === " " ? " " : next);
   }
 
   /** Short digit path, or a brief spin. A space collapses the tile. */
@@ -215,10 +225,11 @@ export const SplitFlapRow = forwardRef<SplitFlapHandle, SplitFlapRowProps>(
             flap.set(padded[index] ?? " ", index * stagger);
           });
         },
-        roll(text: string, delay = 0, stagger = 55) {
+        roll(text: string, delay = 0, stagger = 55, immediate = false) {
           const padded = text.padEnd(count).slice(0, count);
           flapsRef.current.forEach((flap, index) => {
-            flap.roll(padded[index] ?? " ", delay + index * stagger);
+            if (immediate) flap.present(padded[index] ?? " ");
+            else flap.roll(padded[index] ?? " ", delay + index * stagger);
           });
         },
       }),
