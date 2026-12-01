@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GamedayReport, GamedayResponse } from "../../../shared/api/gameday";
 import { GAMEDAY_PAGE_SIZE } from "../../../shared/api/gameday";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { ToolResult } from "../../components/tools/ToolResult";
 import { fetchGameday } from "../../lib/api/gameday";
+import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
 import { GamedayBoard } from "./gameday/GamedayBoard";
@@ -50,23 +51,30 @@ export function GamedayPage() {
   const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
+  const extra = useRef<AbortController[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    void fetchGameday()
+    const request = trackPageRequest();
+    const signal = request.signal;
+    void fetchGameday({ signal })
       .then((result) => {
-        if (!cancelled) setData(result);
+        if (!cancelled && !signal.aborted) setData(result);
       })
       .catch((caught: unknown) => {
-        if (cancelled) return;
+        if (cancelled || isPageAbort(caught) || signal.aborted) return;
         setData(null);
         setError(caught instanceof Error ? caught.message : "Could not load gameday.");
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        request.finish();
+        if (!cancelled && !signal.aborted) setLoading(false);
       });
+    const controllers = extra.current;
     return () => {
       cancelled = true;
+      request.abort();
+      for (const controller of controllers) controller.abort();
     };
   }, [attempt]);
 
@@ -75,12 +83,16 @@ export function GamedayPage() {
   const refresh = useCallback(() => {
     const ids = shownKey ? shownKey.split(",") : [];
     if (ids.length === 0) return;
+    const controller = new AbortController();
+    extra.current.push(controller);
+    const signal = controller.signal;
     void Promise.all(
       chunk(ids, GAMEDAY_PAGE_SIZE).map((leagueIds) =>
-        fetchGameday({ leagueIds, fresh: true }),
+        fetchGameday({ leagueIds, fresh: true, signal }),
       ),
     )
       .then((pages) => {
+        if (signal.aborted) return;
         const incoming = new Map(
           pages.flatMap((page) =>
             page.reports.map((report) => [report.leagueId, report]),
@@ -125,8 +137,12 @@ export function GamedayPage() {
     if (nextIds.length === 0) return;
     setLoadingMore(true);
     setMoreError(null);
-    void fetchGameday({ leagueIds: nextIds })
+    const controller = new AbortController();
+    extra.current.push(controller);
+    const signal = controller.signal;
+    void fetchGameday({ leagueIds: nextIds, signal })
       .then((page) => {
+        if (signal.aborted) return;
         setData((current) => {
           if (!current) return page;
           const have = new Set(current.reports.map((report) => report.leagueId));
@@ -143,6 +159,7 @@ export function GamedayPage() {
         });
       })
       .catch((caught: unknown) => {
+        if (isPageAbort(caught) || signal.aborted) return;
         setMoreError(
           caught instanceof Error ? caught.message : "Could not load more leagues.",
         );

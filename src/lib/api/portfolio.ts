@@ -47,7 +47,12 @@ async function parsePortfolioJson(response: Response): Promise<PortfolioResponse
   return json;
 }
 
-export async function fetchUserPortfolio(userId: string): Promise<PortfolioResponse> {
-  const response = await fetch(`/api/users/${encodeURIComponent(userId)}/portfolio`);
+export async function fetchUserPortfolio(
+  userId: string,
+  signal?: AbortSignal,
+): Promise<PortfolioResponse> {
+  const response = await fetch(`/api/users/${encodeURIComponent(userId)}/portfolio`, {
+    signal,
+  });
   return parsePortfolioJson(response);
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type { H2hSeriesResponse } from "../../../shared/api/h2h";
 import { fetchH2hSeries, H2hApiError } from "../../lib/api/h2h";
+import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 import { managerLabel } from "../../lib/format/managerLabel";
 import { seriesStatItems } from "../../lib/h2h/seriesStatItems";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
@@ -49,26 +50,30 @@ export function H2hSeriesPanel({
 
   useEffect(() => {
     let cancelled = false;
+    const request = trackPageRequest();
+    const signal = request.signal;
     async function load() {
       setLoading(true);
       setError(null);
       setData(null);
       setSection("meetings");
       try {
-        const series = await fetchH2hSeries(leagueId, managerA, managerB);
-        if (!cancelled) setData(series);
+        const series = await fetchH2hSeries(leagueId, managerA, managerB, signal);
+        if (cancelled || signal.aborted) return;
+        setData(series);
       } catch (err) {
-        if (!cancelled) {
-          setData(null);
-          setError(err instanceof H2hApiError ? err.message : "Could not load series.");
-        }
+        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        setData(null);
+        setError(err instanceof H2hApiError ? err.message : "Could not load series.");
       } finally {
-        if (!cancelled) setLoading(false);
+        request.finish();
+        if (!cancelled && !signal.aborted) setLoading(false);
       }
     }
     void load();
     return () => {
       cancelled = true;
+      request.abort();
     };
   }, [leagueId, managerA, managerB]);
 

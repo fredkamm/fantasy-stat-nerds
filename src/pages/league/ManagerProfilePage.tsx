@@ -15,6 +15,7 @@ import {
   fetchManagerProfile,
   ManagerProfileApiError,
 } from "../../lib/api/managerProfile";
+import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 import { formatRecord, formatRecordSplit } from "../../lib/format/record";
 
 type SectionId = "seasons" | "rivals" | "roster" | "draft";
@@ -62,15 +63,18 @@ function ManagerProfileLoaded({
 
   useEffect(() => {
     let cancelled = false;
+    const request = trackPageRequest();
+    const signal = request.signal;
 
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        const profile = await fetchManagerProfile(leagueId, managerId);
-        if (!cancelled) setData(profile);
+        const profile = await fetchManagerProfile(leagueId, managerId, signal);
+        if (cancelled || signal.aborted) return;
+        setData(profile);
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled || isPageAbort(err) || signal.aborted) return;
         if (err instanceof ManagerProfileApiError) {
           setError(
             err.code === "not_found"
@@ -82,13 +86,15 @@ function ManagerProfileLoaded({
         }
         setData(null);
       } finally {
-        if (!cancelled) setLoading(false);
+        request.finish();
+        if (!cancelled && !signal.aborted) setLoading(false);
       }
     }
 
     void load();
     return () => {
       cancelled = true;
+      request.abort();
     };
   }, [leagueId, managerId, reloadKey]);
 

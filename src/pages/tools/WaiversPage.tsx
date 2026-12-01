@@ -9,8 +9,14 @@ import { useOpenLeagueRefresh } from "./useOpenLeagueRefresh";
 
 export function WaiversPage() {
   useDocumentTitle(formatPageTitle("Waivers"));
-  const fetchAll = useCallback(() => fetchWaivers(), []);
-  const fetchOne = useCallback((leagueId: string) => fetchWaivers(leagueId), []);
+  const fetchAll = useCallback(
+    (signal: AbortSignal) => fetchWaivers(undefined, signal),
+    [],
+  );
+  const fetchOne = useCallback(
+    (leagueId: string, signal: AbortSignal) => fetchWaivers(leagueId, signal),
+    [],
+  );
   const { data, error, loading, retry, onSelect } = useOpenLeagueRefresh(
     fetchAll,
     fetchOne,

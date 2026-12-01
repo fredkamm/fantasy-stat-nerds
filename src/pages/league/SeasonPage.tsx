@@ -17,6 +17,7 @@ import {
   PlayoffImplicationsApiError,
 } from "../../lib/api/playoffImplications";
 import { fetchSeasonDetail, SeasonsApiError } from "../../lib/api/seasons";
+import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 
 type CardId = "standings" | "bracket" | "highlights";
 
@@ -53,32 +54,38 @@ export function SeasonPage() {
   const seasonKey = `${leagueId}:${season}`;
 
   useEffect(() => {
+    if (!leagueId || !season) return;
     let cancelled = false;
+    const request = trackPageRequest();
+    const signal = request.signal;
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        const detail = await fetchSeasonDetail(leagueId, season);
-        if (!cancelled) setData(detail);
+        const detail = await fetchSeasonDetail(leagueId, season, signal);
+        if (cancelled || signal.aborted) return;
+        setData(detail);
       } catch (err) {
-        if (!cancelled) {
-          setData(null);
-          setError(
-            err instanceof SeasonsApiError ? err.message : "Could not load season.",
-          );
-        }
+        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        setData(null);
+        setError(err instanceof SeasonsApiError ? err.message : "Could not load season.");
       } finally {
-        if (!cancelled) setLoading(false);
+        request.finish();
+        if (!cancelled && !signal.aborted) setLoading(false);
       }
     }
-    if (leagueId && season) void load();
+    void load();
     return () => {
       cancelled = true;
+      request.abort();
     };
   }, [leagueId, season]);
 
   useEffect(() => {
+    if (!leagueId || !season || !data) return;
     let cancelled = false;
+    const controller = new AbortController();
+    const signal = controller.signal;
     async function loadImplications() {
       if (!data?.season.isCurrentSeason || data.summary.regularSeasonGames === 0) {
         setImplications(null);
@@ -89,24 +96,25 @@ export function SeasonPage() {
       setImplicationsLoading(true);
       setImplicationsError(null);
       try {
-        const result = await fetchPlayoffImplications(leagueId, season);
-        if (!cancelled) setImplications(result);
+        const result = await fetchPlayoffImplications(leagueId, season, signal);
+        if (cancelled || signal.aborted) return;
+        setImplications(result);
       } catch (err) {
-        if (!cancelled) {
-          setImplications(null);
-          setImplicationsError(
-            err instanceof PlayoffImplicationsApiError
-              ? err.message
-              : "Could not load playoff implications.",
-          );
-        }
+        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        setImplications(null);
+        setImplicationsError(
+          err instanceof PlayoffImplicationsApiError
+            ? err.message
+            : "Could not load playoff implications.",
+        );
       } finally {
-        if (!cancelled) setImplicationsLoading(false);
+        if (!cancelled && !signal.aborted) setImplicationsLoading(false);
       }
     }
-    if (leagueId && season && data) void loadImplications();
+    void loadImplications();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [leagueId, season, data]);
 

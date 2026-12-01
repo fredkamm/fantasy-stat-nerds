@@ -72,10 +72,12 @@ export async function fetchH2hPreview(
   leagueId: string,
   managerA: string,
   managerB: string,
+  signal?: AbortSignal,
 ): Promise<H2hPreviewResponse> {
   const params = new URLSearchParams({ managerA, managerB });
   const response = await fetch(
     `/api/leagues/${encodeURIComponent(leagueId)}/h2h/preview?${params}`,
+    { signal },
   );
   return parseJson(response, isPreview);
 }
@@ -84,10 +86,12 @@ export async function fetchH2hSeries(
   leagueId: string,
   managerA: string,
   managerB: string,
+  signal?: AbortSignal,
 ): Promise<H2hSeriesResponse> {
   const params = new URLSearchParams({ managerA, managerB });
   const response = await fetch(
     `/api/leagues/${encodeURIComponent(leagueId)}/h2h?${params}`,
+    { signal },
   );
   return parseJson(response, isSeries);
 }
@@ -96,10 +100,12 @@ export async function fetchH2hBoard(
   leagueId: string,
   managerId: string,
   sort: H2hBoardSort = "strongest_rivalry",
+  signal?: AbortSignal,
 ): Promise<H2hBoardResponse> {
   const params = new URLSearchParams({ managerId, sort });
   const response = await fetch(
     `/api/leagues/${encodeURIComponent(leagueId)}/h2h/board?${params}`,
+    { signal },
   );
   return parseJson(response, isBoard);
 }

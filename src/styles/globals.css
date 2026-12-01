@@ -84,6 +84,38 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.page-load-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgb(6 10 16 / 72%);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 1;
+  transition: opacity 200ms ease;
+}
+
+.page-load-overlay.is-leaving {
+  opacity: 0;
+}
+
+.page-load-ring {
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgb(69 199 184 / 18%);
+  border-top-color: #45c7b8;
+  border-radius: 50%;
+  animation: page-load-spin 1.2s linear infinite;
+}
+
+@keyframes page-load-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -95,6 +127,10 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .page-load-ring {
+    animation: none !important;
   }
 }
 

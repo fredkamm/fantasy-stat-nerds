@@ -14,8 +14,11 @@ function isInjuries(value: unknown): value is InjuriesResponse {
   );
 }
 
-export async function fetchInjuries(leagueId?: string): Promise<InjuriesResponse> {
+export async function fetchInjuries(
+  leagueId?: string,
+  signal?: AbortSignal,
+): Promise<InjuriesResponse> {
   const query = leagueId ? `?leagueId=${encodeURIComponent(leagueId)}` : "";
-  const response = await fetch(`/api/tools/injuries${query}`);
+  const response = await fetch(`/api/tools/injuries${query}`, { signal });
   return parseApiJson(response, isInjuries);
 }

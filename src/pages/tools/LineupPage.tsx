@@ -9,8 +9,14 @@ import { useOpenLeagueRefresh } from "./useOpenLeagueRefresh";
 
 export function LineupPage() {
   useDocumentTitle(formatPageTitle("Lineup"));
-  const fetchAll = useCallback(() => fetchLineup(), []);
-  const fetchOne = useCallback((leagueId: string) => fetchLineup(leagueId), []);
+  const fetchAll = useCallback(
+    (signal: AbortSignal) => fetchLineup(undefined, signal),
+    [],
+  );
+  const fetchOne = useCallback(
+    (leagueId: string, signal: AbortSignal) => fetchLineup(leagueId, signal),
+    [],
+  );
   const { data, error, loading, retry, onSelect } = useOpenLeagueRefresh(
     fetchAll,
     fetchOne,

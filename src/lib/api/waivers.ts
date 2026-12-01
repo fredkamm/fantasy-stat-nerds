@@ -14,8 +14,11 @@ function isWaivers(value: unknown): value is WaiversResponse {
   );
 }
 
-export async function fetchWaivers(leagueId?: string): Promise<WaiversResponse> {
+export async function fetchWaivers(
+  leagueId?: string,
+  signal?: AbortSignal,
+): Promise<WaiversResponse> {
   const query = leagueId ? `?leagueId=${encodeURIComponent(leagueId)}` : "";
-  const response = await fetch(`/api/tools/waivers${query}`);
+  const response = await fetch(`/api/tools/waivers${query}`, { signal });
   return parseApiJson(response, isWaivers);
 }

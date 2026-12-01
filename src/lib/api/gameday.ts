@@ -22,6 +22,7 @@ function isGameday(value: unknown): value is GamedayResponse {
 export async function fetchGameday(options?: {
   leagueIds?: string[];
   fresh?: boolean;
+  signal?: AbortSignal;
 }): Promise<GamedayResponse> {
   const params = new URLSearchParams();
   if (options?.leagueIds && options.leagueIds.length > 0) {
@@ -29,6 +30,6 @@ export async function fetchGameday(options?: {
   }
   if (options?.fresh) params.set("fresh", "1");
   const query = params.size > 0 ? `?${params}` : "";
-  const response = await fetch(`/api/tools/gameday${query}`);
+  const response = await fetch(`/api/tools/gameday${query}`, { signal: options?.signal });
   return parseApiJson(response, isGameday);
 }

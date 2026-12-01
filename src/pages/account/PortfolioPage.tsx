@@ -9,6 +9,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { IconWell } from "../../components/ui/IconWell";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { PortfolioApiError, fetchUserPortfolio } from "../../lib/api/portfolio";
+import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 import { useAuth } from "../../lib/auth/useAuth";
 import { formatPageTitle } from "../../lib/seo/site";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
@@ -28,30 +29,34 @@ export function PortfolioPage() {
     if (!userId) return;
     const portfolioUserId = userId;
     let cancelled = false;
+    const request = trackPageRequest();
+    const signal = request.signal;
 
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        const next = await fetchUserPortfolio(portfolioUserId);
-        if (!cancelled) setPortfolio(next);
+        const next = await fetchUserPortfolio(portfolioUserId, signal);
+        if (cancelled || signal.aborted) return;
+        setPortfolio(next);
       } catch (err) {
-        if (!cancelled) {
-          setPortfolio(null);
-          setError(
-            err instanceof PortfolioApiError
-              ? err.message
-              : "Could not load your portfolio.",
-          );
-        }
+        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        setPortfolio(null);
+        setError(
+          err instanceof PortfolioApiError
+            ? err.message
+            : "Could not load your portfolio.",
+        );
       } finally {
-        if (!cancelled) setLoading(false);
+        request.finish();
+        if (!cancelled && !signal.aborted) setLoading(false);
       }
     }
 
     void load();
     return () => {
       cancelled = true;
+      request.abort();
     };
   }, [sleeperUserId, attempt]);
 

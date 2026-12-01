@@ -8,6 +8,7 @@ import type {
 } from "../../../shared/api/h2h";
 import { cn } from "../../lib/cn";
 import { fetchH2hBoard, H2hApiError } from "../../lib/api/h2h";
+import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 import { countLabel } from "../../lib/format/count";
 import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
 import { formatRecord } from "../../lib/format/record";
@@ -58,26 +59,30 @@ export function H2hBoardPanel({
   useEffect(() => {
     if (!focusId) return;
     let cancelled = false;
+    const request = trackPageRequest();
+    const signal = request.signal;
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        const board = await fetchH2hBoard(leagueId, focusId, sort);
-        if (!cancelled) setData(board);
+        const board = await fetchH2hBoard(leagueId, focusId, sort, signal);
+        if (cancelled || signal.aborted) return;
+        setData(board);
       } catch (err) {
-        if (!cancelled) {
-          setData(null);
-          setError(
-            err instanceof H2hApiError ? err.message : "Could not load rivalry board.",
-          );
-        }
+        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        setData(null);
+        setError(
+          err instanceof H2hApiError ? err.message : "Could not load rivalry board.",
+        );
       } finally {
-        if (!cancelled) setLoading(false);
+        request.finish();
+        if (!cancelled && !signal.aborted) setLoading(false);
       }
     }
     void load();
     return () => {
       cancelled = true;
+      request.abort();
     };
   }, [leagueId, focusId, sort]);
 

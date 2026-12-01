@@ -9,6 +9,7 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
+import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 import { useAuth } from "../../lib/auth/useAuth";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
@@ -33,16 +34,20 @@ export function MyLeaguesPage() {
   useEffect(() => {
     if (!sleeperUserId) return;
     let cancelled = false;
-    fetchDiscoveryByUserId(sleeperUserId)
+    const request = trackPageRequest();
+    const signal = request.signal;
+    fetchDiscoveryByUserId(sleeperUserId, signal)
       .then((discovery) => {
-        if (!cancelled) setResult(discovery);
+        if (!cancelled && !signal.aborted) setResult(discovery);
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
+        if (cancelled || isPageAbort(err) || signal.aborted) return;
         setError(err instanceof ApiError ? err.message : "Couldn't load your leagues.");
-      });
+      })
+      .finally(() => request.finish());
     return () => {
       cancelled = true;
+      request.abort();
     };
   }, [attempt, sleeperUserId]);
 

@@ -15,6 +15,7 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { WarningList } from "../../components/ui/WarningList";
 import { cn } from "../../lib/cn";
 import { DraftApiError, fetchDraftsHub } from "../../lib/api/draft";
+import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { managerTitle } from "../../lib/format/managerIdentity";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
@@ -33,25 +34,30 @@ export function DraftPage() {
   );
 
   useEffect(() => {
+    if (!leagueId) return;
     let cancelled = false;
+    const request = trackPageRequest();
+    const signal = request.signal;
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        const hub = await fetchDraftsHub(leagueId);
-        if (!cancelled) setData(hub);
+        const hub = await fetchDraftsHub(leagueId, signal);
+        if (cancelled || signal.aborted) return;
+        setData(hub);
       } catch (err) {
-        if (!cancelled) {
-          setData(null);
-          setError(err instanceof DraftApiError ? err.message : "Could not load drafts.");
-        }
+        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        setData(null);
+        setError(err instanceof DraftApiError ? err.message : "Could not load drafts.");
       } finally {
-        if (!cancelled) setLoading(false);
+        request.finish();
+        if (!cancelled && !signal.aborted) setLoading(false);
       }
     }
-    if (leagueId) void load();
+    void load();
     return () => {
       cancelled = true;
+      request.abort();
     };
   }, [leagueId]);
 
