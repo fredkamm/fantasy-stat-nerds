@@ -14,7 +14,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { WarningList } from "../../components/ui/WarningList";
 import { fetchSeasonsHub, SeasonsApiError } from "../../lib/api/seasons";
-import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
+import { startPageRequest } from "../../lib/pageLoad";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 export function PlayoffsPage() {
@@ -32,34 +32,31 @@ export function PlayoffsPage() {
   );
 
   useEffect(() => {
-    if (!leagueId) return;
     let cancelled = false;
-    const request = trackPageRequest();
-    const signal = request.signal;
     async function load() {
+      const finish = startPageRequest();
       setLoading(true);
       setError(null);
       try {
-        const hub = await fetchSeasonsHub(leagueId, signal);
-        if (cancelled || signal.aborted) return;
-        setData(hub);
+        const hub = await fetchSeasonsHub(leagueId);
+        if (!cancelled) setData(hub);
       } catch (err) {
-        if (cancelled || isPageAbort(err) || signal.aborted) return;
-        setData(null);
-        setError(
-          err instanceof SeasonsApiError
-            ? err.message
-            : "Could not load playoff history.",
-        );
+        if (!cancelled) {
+          setData(null);
+          setError(
+            err instanceof SeasonsApiError
+              ? err.message
+              : "Could not load playoff history.",
+          );
+        }
       } finally {
-        request.finish();
-        if (!cancelled && !signal.aborted) setLoading(false);
+        finish();
+        if (!cancelled) setLoading(false);
       }
     }
-    void load();
+    if (leagueId) void load();
     return () => {
       cancelled = true;
-      request.abort();
     };
   }, [leagueId]);
 

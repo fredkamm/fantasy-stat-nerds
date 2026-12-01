@@ -1,6 +1,5 @@
 import type { LeagueOverviewResponse } from "../../../shared/api/overview";
 import type { PublicApiError } from "../../../shared/api/discovery";
-import { isPageAbort } from "../pageLoad";
 import { readResponseJson } from "./readJson";
 
 export class OverviewApiError extends Error {
@@ -45,11 +44,8 @@ function isOverviewResponse(value: unknown): value is LeagueOverviewResponse {
 
 async function fetchLeagueOverviewNetwork(
   leagueId: string,
-  signal?: AbortSignal,
 ): Promise<LeagueOverviewResponse> {
-  const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}/overview`, {
-    signal,
-  });
+  const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}/overview`);
   try {
     const json: unknown = await readResponseJson(response);
     if (!response.ok) {
@@ -67,7 +63,7 @@ async function fetchLeagueOverviewNetwork(
     }
     return json;
   } catch (error) {
-    if (error instanceof OverviewApiError || isPageAbort(error)) throw error;
+    if (error instanceof OverviewApiError) throw error;
     throw new OverviewApiError(
       "unavailable",
       error instanceof Error ? error.message : "Could not assemble league overview.",
@@ -78,7 +74,7 @@ async function fetchLeagueOverviewNetwork(
 
 export async function fetchLeagueOverview(
   leagueId: string,
-  options?: { force?: boolean; signal?: AbortSignal },
+  options?: { force?: boolean },
 ): Promise<LeagueOverviewResponse> {
   if (options?.force) {
     overviewCompleted.delete(leagueId);
@@ -90,7 +86,7 @@ export async function fetchLeagueOverview(
     if (pending) return pending;
   }
 
-  const request = fetchLeagueOverviewNetwork(leagueId, options?.signal)
+  const request = fetchLeagueOverviewNetwork(leagueId)
     .then((result) => {
       overviewCompleted.set(leagueId, result);
       return result;

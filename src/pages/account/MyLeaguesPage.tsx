@@ -9,7 +9,7 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
-import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
+import { startPageRequest } from "../../lib/pageLoad";
 import { useAuth } from "../../lib/auth/useAuth";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
@@ -34,20 +34,18 @@ export function MyLeaguesPage() {
   useEffect(() => {
     if (!sleeperUserId) return;
     let cancelled = false;
-    const request = trackPageRequest();
-    const signal = request.signal;
-    fetchDiscoveryByUserId(sleeperUserId, signal)
+    const finish = startPageRequest();
+    fetchDiscoveryByUserId(sleeperUserId)
       .then((discovery) => {
-        if (!cancelled && !signal.aborted) setResult(discovery);
+        if (!cancelled) setResult(discovery);
       })
       .catch((err: unknown) => {
-        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        if (cancelled) return;
         setError(err instanceof ApiError ? err.message : "Couldn't load your leagues.");
       })
-      .finally(() => request.finish());
+      .finally(() => finish());
     return () => {
       cancelled = true;
-      request.abort();
     };
   }, [attempt, sleeperUserId]);
 

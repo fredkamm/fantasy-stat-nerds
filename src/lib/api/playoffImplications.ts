@@ -27,11 +27,9 @@ function isImplications(value: unknown): value is PlayoffImplicationsResponse {
 export async function fetchPlayoffImplications(
   leagueId: string,
   season: string,
-  signal?: AbortSignal,
 ): Promise<PlayoffImplicationsResponse> {
   const response = await fetch(
     `/api/leagues/${encodeURIComponent(leagueId)}/seasons/${encodeURIComponent(season)}/playoff-implications`,
-    { signal },
   );
   const json: unknown = await response.json();
   if (!response.ok) {

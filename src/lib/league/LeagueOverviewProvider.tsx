@@ -4,7 +4,7 @@ import {
   OverviewApiError,
   peekLeagueOverview,
 } from "../api/overview";
-import { isPageAbort, trackPageRequest } from "../pageLoad";
+import { startPageRequest } from "../pageLoad";
 import {
   LeagueOverviewContext,
   type LeagueOverviewContextValue,
@@ -45,10 +45,9 @@ export function LeagueOverviewProvider({
     const force = reloadKey > 0;
     if (!leagueId) return;
     if (!force && peekLeagueOverview(leagueId)) return;
-    const request = trackPageRequest();
-    const signal = request.signal;
 
     async function load() {
+      const finish = startPageRequest();
       if (!force) {
         setData({
           leagueId,
@@ -58,16 +57,17 @@ export function LeagueOverviewProvider({
         });
       }
       try {
-        const result = await fetchLeagueOverview(leagueId, { force, signal });
-        if (cancelled || signal.aborted) return;
-        setData({
-          leagueId,
-          overview: result,
-          error: null,
-          loading: false,
-        });
+        const result = await fetchLeagueOverview(leagueId, { force });
+        if (!cancelled) {
+          setData({
+            leagueId,
+            overview: result,
+            error: null,
+            loading: false,
+          });
+        }
       } catch (err) {
-        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        if (cancelled) return;
         setData((current) => ({
           ...current,
           leagueId,
@@ -79,14 +79,13 @@ export function LeagueOverviewProvider({
           loading: false,
         }));
       } finally {
-        request.finish();
+        finish();
       }
     }
 
     void load();
     return () => {
       cancelled = true;
-      request.abort();
     };
   }, [leagueId, reloadKey]);
 

@@ -45,12 +45,7 @@ function isHub(value: unknown): value is DraftsHubResponse {
   );
 }
 
-export async function fetchDraftsHub(
-  leagueId: string,
-  signal?: AbortSignal,
-): Promise<DraftsHubResponse> {
-  const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}/drafts`, {
-    signal,
-  });
+export async function fetchDraftsHub(leagueId: string): Promise<DraftsHubResponse> {
+  const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}/drafts`);
   return parseJson(response, isHub);
 }

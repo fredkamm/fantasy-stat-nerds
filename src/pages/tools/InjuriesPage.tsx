@@ -9,14 +9,8 @@ import { useOpenLeagueRefresh } from "./useOpenLeagueRefresh";
 
 export function InjuriesPage() {
   useDocumentTitle(formatPageTitle("Injuries"));
-  const fetchAll = useCallback(
-    (signal: AbortSignal) => fetchInjuries(undefined, signal),
-    [],
-  );
-  const fetchOne = useCallback(
-    (leagueId: string, signal: AbortSignal) => fetchInjuries(leagueId, signal),
-    [],
-  );
+  const fetchAll = useCallback(() => fetchInjuries(), []);
+  const fetchOne = useCallback((leagueId: string) => fetchInjuries(leagueId), []);
   const { data, error, loading, retry, onSelect } = useOpenLeagueRefresh(
     fetchAll,
     fetchOne,

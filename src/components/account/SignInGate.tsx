@@ -11,7 +11,7 @@ import { ErrorState } from "../ui/ErrorState";
 import { LoadingState } from "../ui/LoadingState";
 import { Tabs } from "../ui/Tabs";
 import { fetchH2hPreview, H2hApiError } from "../../lib/api/h2h";
-import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
+import { startPageRequest } from "../../lib/pageLoad";
 import { SessionGate, SignInPrompt } from "./SignInPrompt";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { managerLabel } from "../../lib/format/managerLabel";
@@ -77,30 +77,28 @@ function H2hLockedPage() {
   useEffect(() => {
     if (!managerA || !managerB || managerA === managerB) return;
     let cancelled = false;
-    const request = trackPageRequest();
-    const signal = request.signal;
     async function load() {
+      const finish = startPageRequest();
       setPreviewLoading(true);
       setPreviewError(null);
       try {
-        const next = await fetchH2hPreview(leagueId, managerA, managerB, signal);
-        if (cancelled || signal.aborted) return;
-        setPreview(next);
+        const next = await fetchH2hPreview(leagueId, managerA, managerB);
+        if (!cancelled) setPreview(next);
       } catch (err) {
-        if (cancelled || isPageAbort(err) || signal.aborted) return;
-        setPreview(null);
-        setPreviewError(
-          err instanceof H2hApiError ? err.message : "Could not load series.",
-        );
+        if (!cancelled) {
+          setPreview(null);
+          setPreviewError(
+            err instanceof H2hApiError ? err.message : "Could not load series.",
+          );
+        }
       } finally {
-        request.finish();
-        if (!cancelled && !signal.aborted) setPreviewLoading(false);
+        finish();
+        if (!cancelled) setPreviewLoading(false);
       }
     }
     void load();
     return () => {
       cancelled = true;
-      request.abort();
     };
   }, [leagueId, managerA, managerB]);
 

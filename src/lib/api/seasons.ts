@@ -59,24 +59,17 @@ function isDetail(value: unknown): value is SeasonDetailResponse {
   );
 }
 
-export async function fetchSeasonsHub(
-  leagueId: string,
-  signal?: AbortSignal,
-): Promise<SeasonsHubResponse> {
-  const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}/seasons`, {
-    signal,
-  });
+export async function fetchSeasonsHub(leagueId: string): Promise<SeasonsHubResponse> {
+  const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}/seasons`);
   return parseJson(response, isHub);
 }
 
 export async function fetchSeasonDetail(
   leagueId: string,
   season: string,
-  signal?: AbortSignal,
 ): Promise<SeasonDetailResponse> {
   const response = await fetch(
     `/api/leagues/${encodeURIComponent(leagueId)}/seasons/${encodeURIComponent(season)}`,
-    { signal },
   );
   return parseJson(response, isDetail);
 }

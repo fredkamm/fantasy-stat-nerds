@@ -13,7 +13,7 @@ import { leagueChromeForPath } from "./shell/leagueChromePath";
 import { shellPageTitle } from "./shell/shellPageTitle";
 import { SidebarNav } from "./shell/SidebarNav";
 import { PageLoadOverlay } from "../ui/PageLoadOverlay";
-import { pageOverlayCovering, subscribePageOverlayCover } from "../../lib/pageLoad";
+import { pageOverlayHeld, subscribePageOverlay } from "../../lib/pageLoad";
 import { cn } from "../../lib/cn";
 
 export function AppShell() {
@@ -30,9 +30,9 @@ export function AppShell() {
 
 function AppShellFrame() {
   const { pathname } = useLocation();
-  const cover = useSyncExternalStore(
-    subscribePageOverlayCover,
-    pageOverlayCovering,
+  const overlayHeld = useSyncExternalStore(
+    subscribePageOverlay,
+    pageOverlayHeld,
     () => false,
   );
 
@@ -51,7 +51,7 @@ function AppShellFrame() {
     <>
       <div
         className="flex min-h-dvh overflow-x-clip pb-[env(safe-area-inset-bottom)]"
-        inert={cover ? true : undefined}
+        inert={overlayHeld ? true : undefined}
       >
         <a
           href="#main-content"

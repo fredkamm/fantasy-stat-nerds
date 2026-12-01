@@ -47,11 +47,9 @@ function isManagerPreview(value: unknown): value is ManagerProfilePreviewRespons
 export async function fetchManagerPreview(
   leagueId: string,
   managerId: string,
-  signal?: AbortSignal,
 ): Promise<ManagerProfilePreviewResponse> {
   const response = await fetch(
     `/api/leagues/${encodeURIComponent(leagueId)}/managers/${encodeURIComponent(managerId)}/preview`,
-    { signal },
   );
   const json: unknown = await response.json();
   if (!response.ok) {
@@ -73,11 +71,9 @@ export async function fetchManagerPreview(
 export async function fetchManagerProfile(
   leagueId: string,
   managerId: string,
-  signal?: AbortSignal,
 ): Promise<ManagerProfileResponse> {
   const response = await fetch(
     `/api/leagues/${encodeURIComponent(leagueId)}/managers/${encodeURIComponent(managerId)}`,
-    { signal },
   );
   const json: unknown = await response.json();
   if (!response.ok) {

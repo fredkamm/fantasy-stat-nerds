@@ -69,9 +69,8 @@ function isPlayoffMachine(value: unknown): value is PlayoffMachineResponse {
 
 export async function fetchPlayoffMachine(
   leagueId?: string,
-  signal?: AbortSignal,
 ): Promise<PlayoffMachineResponse> {
   const query = leagueId ? `?leagueId=${encodeURIComponent(leagueId)}` : "";
-  const response = await fetch(`/api/tools/playoff-machine${query}`, { signal });
+  const response = await fetch(`/api/tools/playoff-machine${query}`);
   return parseApiJson(response, isPlayoffMachine);
 }

@@ -11,7 +11,7 @@ import {
   fetchManagerPreview,
   ManagerProfileApiError,
 } from "../../lib/api/managerProfile";
-import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
+import { startPageRequest } from "../../lib/pageLoad";
 import { formatRecord, formatRecordSplit } from "../../lib/format/record";
 import { SessionGate, SignInPrompt } from "./SignInPrompt";
 
@@ -38,32 +38,30 @@ function ManagerLockedPage() {
   useEffect(() => {
     if (!leagueId || !managerId) return;
     let cancelled = false;
-    const request = trackPageRequest();
-    const signal = request.signal;
     async function load() {
+      const finish = startPageRequest();
       setLoading(true);
       setError(null);
       try {
-        const next = await fetchManagerPreview(leagueId, managerId, signal);
-        if (cancelled || signal.aborted) return;
-        setPreview(next);
+        const next = await fetchManagerPreview(leagueId, managerId);
+        if (!cancelled) setPreview(next);
       } catch (err) {
-        if (cancelled || isPageAbort(err) || signal.aborted) return;
-        setPreview(null);
-        setError(
-          err instanceof ManagerProfileApiError
-            ? err.message
-            : "Could not load manager profile.",
-        );
+        if (!cancelled) {
+          setPreview(null);
+          setError(
+            err instanceof ManagerProfileApiError
+              ? err.message
+              : "Could not load manager profile.",
+          );
+        }
       } finally {
-        request.finish();
-        if (!cancelled && !signal.aborted) setLoading(false);
+        finish();
+        if (!cancelled) setLoading(false);
       }
     }
     void load();
     return () => {
       cancelled = true;
-      request.abort();
     };
   }, [leagueId, managerId]);
 

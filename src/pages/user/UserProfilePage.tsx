@@ -6,7 +6,7 @@ import { MainContainer } from "../../components/layout/MainContainer";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { fetchDiscoveryByUserId } from "../../lib/api/discovery";
-import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
+import { startPageRequest } from "../../lib/pageLoad";
 import { ApiError } from "../../lib/api/parseApiJson";
 import { rememberFocusUserId } from "../../lib/discovery/focusUser";
 import {
@@ -95,17 +95,16 @@ function UserProfileLoaded({ userId }: { userId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    const request = trackPageRequest();
-    const signal = request.signal;
 
     async function load() {
+      const finish = startPageRequest();
       setLoading(true);
       setError(null);
       setShell(null);
 
       try {
-        const discovery = await fetchDiscoveryByUserId(userId, signal);
-        if (cancelled || signal.aborted) return;
+        const discovery = await fetchDiscoveryByUserId(userId);
+        if (cancelled) return;
         setShell({
           user: discovery.user,
           nflSeason: discovery.nflSeason,
@@ -113,19 +112,18 @@ function UserProfileLoaded({ userId }: { userId: string }) {
           notes: discovery.notes,
         });
       } catch (err) {
-        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        if (cancelled) return;
         setError(mapLoadError(err));
         setShell(null);
       } finally {
-        request.finish();
-        if (!cancelled && !signal.aborted) setLoading(false);
+        finish();
+        if (!cancelled) setLoading(false);
       }
     }
 
     void load();
     return () => {
       cancelled = true;
-      request.abort();
     };
   }, [userId, reloadKey]);
 

@@ -15,11 +15,8 @@ function isLineup(value: unknown): value is LineupResponse {
   );
 }
 
-export async function fetchLineup(
-  leagueId?: string,
-  signal?: AbortSignal,
-): Promise<LineupResponse> {
+export async function fetchLineup(leagueId?: string): Promise<LineupResponse> {
   const query = leagueId ? `?leagueId=${encodeURIComponent(leagueId)}` : "";
-  const response = await fetch(`/api/tools/lineup${query}`, { signal });
+  const response = await fetch(`/api/tools/lineup${query}`);
   return parseApiJson(response, isLineup);
 }

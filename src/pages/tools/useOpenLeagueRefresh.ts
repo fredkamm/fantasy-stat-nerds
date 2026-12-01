@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
+import { startPageRequest } from "../../lib/pageLoad";
 
 const FOCUS_MS = 60_000;
 const LIST_MS = 300_000;
@@ -10,8 +10,8 @@ type LeagueBody = {
 };
 
 export function useOpenLeagueRefresh<T extends LeagueBody>(
-  fetchAll: (signal: AbortSignal) => Promise<T>,
-  fetchOne: (leagueId: string, signal: AbortSignal) => Promise<T>,
+  fetchAll: () => Promise<T>,
+  fetchOne: (leagueId: string) => Promise<T>,
   failure: string,
 ) {
   const [data, setData] = useState<T | null>(null);
@@ -23,20 +23,16 @@ export function useOpenLeagueRefresh<T extends LeagueBody>(
 
   useEffect(() => {
     let cancelled = false;
-    const request = trackPageRequest();
-    const backgroundControllers: AbortController[] = [];
 
     async function load(background: boolean) {
-      const backgroundController = background ? new AbortController() : null;
-      if (backgroundController) backgroundControllers.push(backgroundController);
-      const signal = backgroundController ? backgroundController.signal : request.signal;
+      const finish = background ? undefined : startPageRequest();
       if (!background) {
         setLoading(true);
         setError(null);
       }
       try {
-        const result = await fetchAll(signal);
-        if (cancelled || signal.aborted) return;
+        const result = await fetchAll();
+        if (cancelled) return;
         setData((prev) => {
           if (!prev) return result;
           const leagues = result.leagues.map((league) => {
@@ -48,12 +44,13 @@ export function useOpenLeagueRefresh<T extends LeagueBody>(
         });
         if (background) setError(null);
       } catch (caught: unknown) {
-        if (cancelled || isPageAbort(caught) || signal.aborted || background) return;
-        setData(null);
-        setError(caught instanceof Error ? caught.message : failure);
+        if (!cancelled && !background) {
+          setData(null);
+          setError(caught instanceof Error ? caught.message : failure);
+        }
       } finally {
-        if (!background) request.finish();
-        if (!cancelled && !signal.aborted && !background) setLoading(false);
+        finish?.();
+        if (!cancelled && !background) setLoading(false);
       }
     }
 
@@ -64,8 +61,6 @@ export function useOpenLeagueRefresh<T extends LeagueBody>(
     return () => {
       cancelled = true;
       window.clearInterval(timer);
-      request.abort();
-      for (const controller of backgroundControllers) controller.abort();
     };
   }, [attempt, failure, fetchAll]);
 
@@ -73,15 +68,12 @@ export function useOpenLeagueRefresh<T extends LeagueBody>(
     if (!leagueId) return;
     const openLeagueId = leagueId;
     let cancelled = false;
-    const controllers: AbortController[] = [];
 
     async function refresh() {
       if (document.visibilityState !== "visible") return;
-      const controller = new AbortController();
-      controllers.push(controller);
       try {
-        const result = await fetchOne(openLeagueId, controller.signal);
-        if (cancelled || controller.signal.aborted) return;
+        const result = await fetchOne(openLeagueId);
+        if (cancelled) return;
         const next = result.leagues[0];
         if (!next) return;
         freshAt.current[next.leagueId] = result.checkedAt;
@@ -109,7 +101,6 @@ export function useOpenLeagueRefresh<T extends LeagueBody>(
       cancelled = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
-      for (const controller of controllers) controller.abort();
     };
   }, [leagueId, fetchOne]);
 

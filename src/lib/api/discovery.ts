@@ -23,32 +23,21 @@ function isLeagueSummaryResponse(value: unknown): value is LeagueSummaryResponse
 
 export async function fetchDiscoveryByUsername(
   username: string,
-  signal?: AbortSignal,
 ): Promise<DiscoveryResponse> {
   const response = await fetch(
     `/api/discovery/by-username/${encodeURIComponent(username)}`,
-    { signal },
   );
   return parseApiJson(response, isDiscoveryResponse);
 }
 
-export async function fetchDiscoveryByUserId(
-  userId: string,
-  signal?: AbortSignal,
-): Promise<DiscoveryResponse> {
-  const response = await fetch(
-    `/api/discovery/by-user-id/${encodeURIComponent(userId)}`,
-    { signal },
-  );
+export async function fetchDiscoveryByUserId(userId: string): Promise<DiscoveryResponse> {
+  const response = await fetch(`/api/discovery/by-user-id/${encodeURIComponent(userId)}`);
   return parseApiJson(response, isDiscoveryResponse);
 }
 
 export async function fetchLeagueSummary(
   leagueId: string,
-  signal?: AbortSignal,
 ): Promise<LeagueSummaryResponse> {
-  const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}`, {
-    signal,
-  });
+  const response = await fetch(`/api/leagues/${encodeURIComponent(leagueId)}`);
   return parseApiJson(response, isLeagueSummaryResponse);
 }

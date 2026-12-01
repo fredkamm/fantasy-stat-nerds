@@ -3,7 +3,7 @@ import type { PlayoffMachineResponse } from "../../../shared/api/playoffMachine"
 import { MainContainer } from "../../components/layout/MainContainer";
 import { ToolResult } from "../../components/tools/ToolResult";
 import { fetchPlayoffMachine } from "../../lib/api/playoffMachine";
-import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
+import { startPageRequest } from "../../lib/pageLoad";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
 import { formatPageTitle } from "../../lib/seo/site";
 import { PlayoffMachineBoard } from "./playoffMachine/PlayoffMachineBoard";
@@ -17,22 +17,20 @@ export function PlayoffMachinePage() {
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const loadedId = useRef<string | null>(null);
-  const selectController = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    const request = trackPageRequest();
-    const signal = request.signal;
-    void fetchPlayoffMachine(undefined, signal)
+    const finish = startPageRequest();
+    void fetchPlayoffMachine()
       .then((result) => {
-        if (cancelled || signal.aborted) return;
+        if (cancelled) return;
         loadedId.current = result.leagueId;
         setData(result);
         setSwitchError(null);
         setPendingId(null);
       })
       .catch((caught: unknown) => {
-        if (cancelled || isPageAbort(caught) || signal.aborted) return;
+        if (cancelled) return;
         setData(null);
         setError(
           caught instanceof Error
@@ -41,29 +39,21 @@ export function PlayoffMachinePage() {
         );
       })
       .finally(() => {
-        request.finish();
-        if (!cancelled && !signal.aborted) setLoading(false);
+        finish();
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
-      request.abort();
     };
   }, [attempt]);
-
-  useEffect(() => () => selectController.current?.abort(), []);
 
   const onSelect = useCallback((leagueId: string) => {
     if (loadedId.current === leagueId) return;
     const previous = loadedId.current;
     loadedId.current = leagueId;
     setPendingId(leagueId);
-    selectController.current?.abort();
-    const controller = new AbortController();
-    selectController.current = controller;
-    const signal = controller.signal;
-    void fetchPlayoffMachine(leagueId, signal)
+    void fetchPlayoffMachine(leagueId)
       .then((result) => {
-        if (signal.aborted) return;
         if (loadedId.current !== leagueId && loadedId.current !== result.leagueId) return;
         loadedId.current = result.leagueId;
         setData(result);
@@ -71,7 +61,6 @@ export function PlayoffMachinePage() {
         setPendingId(null);
       })
       .catch((caught: unknown) => {
-        if (isPageAbort(caught) || signal.aborted) return;
         if (loadedId.current !== leagueId) return;
         loadedId.current = previous;
         setPendingId(null);

@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import {
-  pageOverlayHeld,
-  setPageOverlayCovering,
-  subscribePageOverlay,
-} from "../../lib/pageLoad";
+import { pageOverlayHeld, subscribePageOverlay } from "../../lib/pageLoad";
 
 const FADE_MS = 280;
+const SHOW_DELAY_MS = 150;
 
 export function PageLoadOverlay() {
   const held = useSyncExternalStore(subscribePageOverlay, pageOverlayHeld, () => false);
@@ -13,16 +10,15 @@ export function PageLoadOverlay() {
   const heldRef = useRef(held);
   const nodeRef = useRef<HTMLDivElement>(null);
 
-  if (held && !present) setPresent(true);
-
   useEffect(() => {
     heldRef.current = held;
   }, [held]);
 
   useEffect(() => {
-    setPageOverlayCovering(present);
-    return () => setPageOverlayCovering(false);
-  }, [present]);
+    if (!held || present) return;
+    const timer = window.setTimeout(() => setPresent(true), SHOW_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [held, present]);
 
   useEffect(() => {
     if (held || !present) return;

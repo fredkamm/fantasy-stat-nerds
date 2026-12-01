@@ -10,8 +10,8 @@ import { PublishFirstSeason } from "./shell/PublishFirstSeason";
 import { useSetLeagueChrome, useSetLeagueChromePhase } from "./shell/leagueChrome";
 import { fetchLeagueSummary } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
-import { isPageAbort, trackPageRequest } from "../../lib/pageLoad";
 import { fetchLeagueOverview } from "../../lib/api/overview";
+import { startPageRequest } from "../../lib/pageLoad";
 import { LeagueSummaryProvider } from "../../lib/league/LeagueSummaryProvider";
 import { LeagueOverviewProvider } from "../../lib/league/LeagueOverviewProvider";
 import { formatPageTitle } from "../../lib/seo/site";
@@ -49,27 +49,22 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    const request = trackPageRequest();
-    const signal = request.signal;
-    let warmup: ReturnType<typeof trackPageRequest> | null = null;
 
     async function load() {
+      const finish = startPageRequest();
       setLoading(true);
       setError(null);
       setLeagueChromePhase("loading");
       try {
-        const summary = await fetchLeagueSummary(leagueId, signal);
-        if (cancelled || signal.aborted) return;
-        setLeagueChromePhase("ready");
-        setData(summary);
+        const summary = await fetchLeagueSummary(leagueId);
+        if (!cancelled) {
+          setLeagueChromePhase("ready");
+          setData(summary);
+        }
         // Warm overview after summary so a heavy assembly cannot starve the shell.
-        warmup = trackPageRequest();
-        const overview = warmup;
-        void fetchLeagueOverview(leagueId, { signal: overview.signal })
-          .catch(() => undefined)
-          .finally(() => overview.finish());
+        void fetchLeagueOverview(leagueId).catch(() => undefined);
       } catch (err) {
-        if (cancelled || isPageAbort(err) || signal.aborted) return;
+        if (cancelled) return;
         if (err instanceof ApiError) {
           setError({
             title: err.code === "not_found" ? "League not found" : "League lookup failed",
@@ -90,16 +85,14 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
         setData(null);
         setLeagueChromePhase("error");
       } finally {
-        request.finish();
-        if (!cancelled && !signal.aborted) setLoading(false);
+        finish();
+        if (!cancelled) setLoading(false);
       }
     }
 
     void load();
     return () => {
       cancelled = true;
-      request.abort();
-      warmup?.abort();
     };
   }, [leagueId, reloadKey, setLeagueChromePhase]);
 
