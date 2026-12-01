@@ -2,14 +2,10 @@ import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { Menu } from "lucide-react";
 import { InstallPromptBanner } from "../pwa/InstallPromptBanner";
-import { LeagueChromeHeader } from "./LeagueChromeHeader";
-import { useLeagueChrome, useLeagueChromePhase } from "./shell/leagueChrome";
-import { Skeleton } from "../ui/Skeleton";
 import { useFocusTrap } from "../ui/useFocusTrap";
 import { LeagueChromeProvider } from "./shell/LeagueChromeProvider";
 import { AuthProvider } from "../../lib/auth/AuthProvider";
 import { MyLeaguesProvider } from "../../lib/auth/MyLeaguesProvider";
-import { leagueChromeForPath } from "./shell/leagueChromePath";
 import { shellPageTitle } from "./shell/shellPageTitle";
 import { SidebarNav } from "./shell/SidebarNav";
 import { PageLoadOverlay } from "../ui/PageLoadOverlay";
@@ -36,10 +32,7 @@ function AppShellFrame() {
     () => false,
   );
 
-  const league = useLeagueChrome();
-  const leaguePhase = useLeagueChromePhase();
   const title = shellPageTitle(pathname);
-  const leagueChrome = leagueChromeForPath(pathname, league);
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
   const drawerRef = useRef<HTMLElement>(null);
@@ -106,21 +99,7 @@ function AppShellFrame() {
                 className="size-8 drop-shadow-[0_0_10px_#45c7b866]"
               />
             </Link>
-            {leagueChrome ? (
-              <LeagueChromeHeader key={leagueChrome.leagueId} league={leagueChrome} />
-            ) : pathname.startsWith("/leagues/") && leaguePhase === "error" ? (
-              <p className="font-display text-base font-semibold tracking-tight">
-                League
-              </p>
-            ) : pathname.startsWith("/leagues/") ? (
-              <div aria-hidden className="flex min-w-0 flex-1 items-center gap-2.5">
-                <Skeleton className="size-7.5 shrink-0 rounded-[8px]" />
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-3.5 w-32" />
-                  <Skeleton className="h-2.5 w-20" />
-                </span>
-              </div>
-            ) : title ? (
+            {title ? (
               <p className="font-display text-base font-semibold tracking-tight">
                 {title}
               </p>

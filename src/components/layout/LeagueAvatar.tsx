@@ -5,6 +5,12 @@ import { leagueInitials } from "./leagueIdentity";
 const sizes = {
   20: { box: "size-5 rounded-sm", text: "text-[9px]", dim: 20 },
   30: { box: "size-[30px] rounded-[8px]", text: "text-[11px]", dim: 30 },
+  44: {
+    box: "size-11 rounded-[10px] min-[900px]:size-12",
+    text: "text-[15px] min-[900px]:text-base",
+    dim: 48,
+  },
+  48: { box: "size-12 rounded-[10px]", text: "text-base", dim: 48 },
 } as const;
 
 export function LeagueAvatar({
@@ -14,7 +20,7 @@ export function LeagueAvatar({
 }: {
   name: string;
   url: string | null | undefined;
-  size: 20 | 30;
+  size: 20 | 30 | 44 | 48;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const spec = sizes[size];

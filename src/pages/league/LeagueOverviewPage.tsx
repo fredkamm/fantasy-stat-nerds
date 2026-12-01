@@ -1,6 +1,5 @@
 import { Navigate, useParams, useSearchParams } from "react-router";
 import { LeagueOverviewContent } from "../../components/league/LeagueOverviewContent";
-import { Badge } from "../../components/ui/Badge";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { WarningList } from "../../components/ui/WarningList";
@@ -30,8 +29,6 @@ export function LeagueOverviewPage() {
       {!loading && !error && overview ? (
         <div className="space-y-6">
           <WarningList warnings={overview.warnings} />
-
-          {overview.partialData ? <Badge tone="warning">Partial history</Badge> : null}
 
           <LeagueOverviewContent overview={overview} leagueId={leagueId} />
         </div>

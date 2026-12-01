@@ -5,7 +5,10 @@ import { ErrorState } from "../ui/ErrorState";
 import { LoadingState } from "../ui/LoadingState";
 import { sleeperAvatarUrl } from "../../../shared/sleeper/display";
 import { MainContainer } from "./MainContainer";
+import { LeagueAvatar } from "./LeagueAvatar";
+import { leagueMetaLine } from "./leagueIdentity";
 import { LeagueSectionTabs } from "./LeagueSectionTabs";
+import { useLeagueChrome } from "./shell/leagueChrome";
 import { PublishFirstSeason } from "./shell/PublishFirstSeason";
 import { useSetLeagueChrome, useSetLeagueChromePhase } from "./shell/leagueChrome";
 import { fetchLeagueSummary } from "../../lib/api/discovery";
@@ -37,6 +40,7 @@ export function LeagueShell() {
 function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
   const setLeagueChrome = useSetLeagueChrome();
   const setLeagueChromePhase = useSetLeagueChromePhase();
+  const chrome = useLeagueChrome();
   const [data, setData] = useState<LeagueSummaryResponse | null>(null);
   const [error, setError] = useState<{ title: string; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -135,14 +139,40 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
     );
   }
 
+  const firstSeason = chrome?.leagueId === leagueId ? chrome.firstSeason : null;
+  const identity = {
+    leagueId,
+    name: data.league.name?.trim() || "Unnamed league",
+    leagueType: data.league.leagueType,
+    totalRosters: data.league.totalRosters,
+    avatarUrl: data.league.avatarUrl ?? sleeperAvatarUrl(data.league.avatar),
+    firstSeason,
+  };
+  const meta = leagueMetaLine(identity);
+
   return (
     <LeagueSummaryProvider value={data}>
       <LeagueOverviewProvider leagueId={leagueId}>
         <PublishFirstSeason leagueId={leagueId} />
-        <LeagueSectionTabs leagueId={leagueId} />
-        <MainContainer>
-          <Outlet />
-        </MainContainer>
+        <div className="league-frame">
+          <div className="flex items-center gap-3 px-5 pt-[18px] pb-4 min-[900px]:px-10 min-[900px]:pt-[22px] min-[900px]:pb-[18px]">
+            <LeagueAvatar name={identity.name} url={identity.avatarUrl} size={44} />
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display truncate text-[18px] font-bold tracking-[-0.02em] text-(--text-primary) min-[900px]:text-[20px]">
+                {identity.name}
+              </h1>
+              {meta ? (
+                <p className="mt-[3px] truncate text-[13px] text-(--text-secondary)">
+                  {meta}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <LeagueSectionTabs leagueId={leagueId} />
+          <MainContainer className="league-page">
+            <Outlet />
+          </MainContainer>
+        </div>
       </LeagueOverviewProvider>
     </LeagueSummaryProvider>
   );

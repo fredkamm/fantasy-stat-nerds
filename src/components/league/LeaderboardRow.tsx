@@ -1,5 +1,4 @@
 import { cn } from "../../lib/cn";
-import { ManagerAvatar } from "./ManagerAvatar";
 import { ManagerName } from "./ManagerName";
 
 export function LeaderboardRow({
@@ -8,65 +7,59 @@ export function LeaderboardRow({
   managerId,
   displayName,
   username,
-  avatarUrl,
   value,
   display,
-  valueClass,
   valueLabel,
   detail,
-  dense = false,
+  lead = false,
 }: {
   rank: number;
   leagueId: string;
   managerId: string;
   displayName: string | null;
   username: string | null;
-  avatarUrl?: string | null;
   value: number;
   display?: string;
-  valueClass: string;
   valueLabel?: string;
   detail?: string;
-  dense?: boolean;
+  lead?: boolean;
 }) {
   return (
-    <li className={cn("flex items-center gap-3", dense ? "py-2" : "py-3")}>
-      <span className="font-stat w-5 shrink-0 text-right text-xs text-(--text-secondary)">
+    <li className="flex items-center gap-4 border-t border-[#1c2633] py-4">
+      <span
+        className={cn(
+          "font-display w-[30px] shrink-0 text-right text-[34px] leading-none font-semibold",
+          lead ? "text-(--accent)" : "text-[#4a5a6d]",
+        )}
+      >
         {rank}
       </span>
-      <ManagerAvatar
-        url={avatarUrl}
-        displayName={displayName}
-        username={username}
-        size={dense ? "xs" : "sm"}
-      />
-      <div className="min-w-0 flex-1">
-        <p className="font-medium wrap-break-word text-(--text-primary)">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-semibold text-(--text-primary)">
           <ManagerName
             leagueId={leagueId}
             managerId={managerId}
             displayName={displayName}
             username={username}
           />
-        </p>
-        {detail && !dense ? (
-          <p className="mt-0.5 text-xs text-(--text-secondary)">{detail}</p>
+        </span>
+        {detail ? (
+          <span className="mt-[3px] block text-[13px] text-[#76879b]">{detail}</span>
         ) : null}
-      </div>
-      <div className="shrink-0 text-right">
-        <p
-          className={cn(
-            "font-display leading-none font-semibold tabular-nums",
-            dense ? "text-base" : "text-xl",
-            valueClass,
-          )}
-        >
-          {display ?? value}
-        </p>
-        {valueLabel && !dense ? (
-          <p className="mt-1 text-xs text-(--text-secondary)">{valueLabel}</p>
+      </span>
+      <span
+        className={cn(
+          "font-display text-right text-[26px] leading-none font-bold",
+          lead ? "text-(--accent)" : "text-(--text-primary)",
+        )}
+      >
+        {display ?? value}
+        {valueLabel ? (
+          <span className="mt-1 block font-sans text-xs font-medium text-[#76879b]">
+            {valueLabel}
+          </span>
         ) : null}
-      </div>
+      </span>
     </li>
   );
 }
