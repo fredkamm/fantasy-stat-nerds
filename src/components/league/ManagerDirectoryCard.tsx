@@ -50,7 +50,7 @@ export function ManagerDirectoryCard({
         </span>
       </div>
       {tenure ? (
-        <span className="col-span-2 col-start-2 mt-0.75 block min-w-0 truncate text-[13px] text-(--text-secondary)">
+        <span className="col-span-2 col-start-2 mt-0.75 block min-w-0 truncate text-sm text-(--text-secondary)">
           {tenure}
         </span>
       ) : null}
@@ -89,10 +89,10 @@ export function ManagerDirectoryCard({
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <span className="whitespace-nowrap">
-      <b className="font-display pr-1 text-sm font-semibold tracking-[-0.02em] text-(--text-primary)">
+      <b className="font-display pr-1 text-[15px] font-semibold tracking-[-0.02em] text-(--text-primary)">
         {value}
       </b>
-      <span className="text-xs text-[#76879b]">{label}</span>
+      <span className="text-[13px] text-[#76879b]">{label}</span>
     </span>
   );
 }

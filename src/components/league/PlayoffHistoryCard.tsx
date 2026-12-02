@@ -60,16 +60,16 @@ export function PlayoffHistoryCard({
         {title}
       </span>
       {tenure ? (
-        <span className="col-start-3 row-start-2 mt-0.75 block min-w-0 truncate text-[13px] text-(--text-secondary)">
+        <span className="col-start-3 row-start-2 mt-0.75 block min-w-0 truncate text-sm text-(--text-secondary)">
           {tenure}
         </span>
       ) : null}
       <span className="col-start-3 row-start-3 mt-2.5 flex flex-col gap-1 text-sm leading-[1.45] min-[900px]:flex-row min-[900px]:flex-nowrap min-[900px]:items-baseline min-[900px]:gap-0 min-[900px]:whitespace-nowrap">
         <span className="whitespace-nowrap">
-          <b className="font-display pr-1 text-sm font-semibold tracking-[-0.02em] text-(--text-primary)">
+          <b className="font-display pr-1 text-[15px] font-semibold tracking-[-0.02em] text-(--text-primary)">
             {row.playoffAppearances}
           </b>
-          <span className="text-xs text-[#76879b]">
+          <span className="text-[13px] text-[#76879b]">
             {row.playoffAppearances === 1 ? "appearance" : "appearances"}
           </span>
         </span>
@@ -77,10 +77,10 @@ export function PlayoffHistoryCard({
           <span className="hidden px-1.5 text-[#4a5a6c] min-[900px]:inline" aria-hidden>
             ·
           </span>
-          <b className="font-display pr-1 text-sm font-semibold tracking-[-0.02em] text-(--text-primary)">
+          <b className="font-display pr-1 text-[15px] font-semibold tracking-[-0.02em] text-(--text-primary)">
             {formatRecord(row.playoffWins, row.playoffLosses, row.playoffTies)}
           </b>
-          <span className="text-xs text-[#76879b]">record</span>
+          <span className="text-[13px] text-[#76879b]">record</span>
         </span>
       </span>
       <span
