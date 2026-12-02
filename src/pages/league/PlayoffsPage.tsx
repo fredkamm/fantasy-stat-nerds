@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { useParams } from "react-router";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import type {
   PlayoffLeaderboardRow,
   SeasonsHubResponse,
 } from "../../../shared/api/seasons";
-import { cn } from "../../lib/cn";
 import { MembershipSection } from "../../components/league/MembershipSection";
 import { PlayoffHistoryCard } from "../../components/league/PlayoffHistoryCard";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -23,7 +21,6 @@ export function PlayoffsPage() {
   const [data, setData] = useState<SeasonsHubResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showAlumni, setShowAlumni] = useState(false);
 
   const cards = useMemo(
     () =>
@@ -68,6 +65,7 @@ export function PlayoffsPage() {
     row,
     card: row.manager.managerId ? cards.get(row.manager.managerId) : undefined,
   }));
+  const leadPct = leadingWinPct(entries.map((entry) => entry.row));
   const current = entries
     .filter((entry) => entry.card?.membershipStatus !== "former")
     .map((entry, index) => ({ ...entry, rank: index + 1 }));
@@ -78,7 +76,7 @@ export function PlayoffsPage() {
   const ungrouped = entries.map((entry, index) => ({ ...entry, rank: index + 1 }));
 
   return (
-    <div className="space-y-8">
+    <div>
       {data.playoffLeaderboard.length === 0 ? (
         <EmptyState
           title="No playoff history"
@@ -86,19 +84,23 @@ export function PlayoffsPage() {
         />
       ) : (
         <>
-          <WarningList warnings={data.warnings} />
-          {grouped ? (
-            <div className="space-y-6">
-              <PlayoffList title="Current" entries={current} leagueId={leagueId} />
-              <AlumniPlayoffList
-                entries={alumni}
-                leagueId={leagueId}
-                open={showAlumni}
-                onToggle={() => setShowAlumni((value) => !value)}
-              />
+          {data.warnings.length > 0 ? (
+            <div className="mb-6">
+              <WarningList warnings={data.warnings} />
             </div>
+          ) : null}
+          {grouped ? (
+            <>
+              <PlayoffList
+                title="Current"
+                entries={current}
+                leagueId={leagueId}
+                leadPct={leadPct}
+              />
+              <AlumniPlayoffList entries={alumni} leagueId={leagueId} leadPct={leadPct} />
+            </>
           ) : (
-            <PlayoffList entries={ungrouped} leagueId={leagueId} />
+            <PlayoffRowList entries={ungrouped} leagueId={leagueId} leadPct={leadPct} />
           )}
         </>
       )}
@@ -112,26 +114,42 @@ type RankedRow = {
   card: DirectoryManagerCard | undefined;
 };
 
+function leadingWinPct(rows: PlayoffLeaderboardRow[]): number | null {
+  let best: number | null = null;
+  for (const row of rows) {
+    const pct = row.playoffWinningPercentage;
+    if (pct == null) continue;
+    if (best == null || pct > best) best = pct;
+  }
+  return best;
+}
+
+function isWinPctLeader(row: PlayoffLeaderboardRow, leadPct: number | null): boolean {
+  return leadPct != null && row.playoffWinningPercentage === leadPct;
+}
+
 function PlayoffRowList({
   entries,
   leagueId,
-  title,
+  leadPct,
 }: {
   entries: RankedRow[];
   leagueId: string;
-  title?: string;
+  leadPct: number | null;
 }) {
   if (entries.length === 0) return null;
 
   return (
-    <ul className="shadow-soft divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
-      {entries.map((entry) => (
-        <li key={entry.row.manager.managerId ?? `${entry.rank ?? title ?? "row"}`}>
+    <ul>
+      {entries.map((entry, index) => (
+        <li key={entry.row.manager.managerId ?? `rank-${entry.rank ?? index}`}>
           <PlayoffHistoryCard
             leagueId={leagueId}
             rank={entry.rank}
             row={entry.row}
             card={entry.card}
+            first={index === 0}
+            lead={isWinPctLeader(entry.row, leadPct)}
           />
         </li>
       ))}
@@ -143,16 +161,16 @@ function PlayoffList({
   title,
   entries,
   leagueId,
+  leadPct,
 }: {
-  title?: string;
+  title: string;
   entries: RankedRow[];
   leagueId: string;
+  leadPct: number | null;
 }) {
-  const list = <PlayoffRowList entries={entries} leagueId={leagueId} title={title} />;
-  if (!title) return list;
   return (
     <MembershipSection title={title} count={entries.length}>
-      {list}
+      <PlayoffRowList entries={entries} leagueId={leagueId} leadPct={leadPct} />
     </MembershipSection>
   );
 }
@@ -160,36 +178,29 @@ function PlayoffList({
 function AlumniPlayoffList({
   entries,
   leagueId,
-  open,
-  onToggle,
+  leadPct,
 }: {
   entries: RankedRow[];
   leagueId: string;
-  open: boolean;
-  onToggle: () => void;
+  leadPct: number | null;
 }) {
-  if (entries.length === 0) return null;
+  const [expanded, setExpanded] = useState(false);
+  const visible = Math.ceil(entries.length / 2);
+  const shown = expanded ? entries : entries.slice(0, visible);
+  const canToggle = entries.length > visible;
 
   return (
-    <section className="space-y-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-semibold text-(--text-primary) transition hover:text-(--accent)"
-      >
-        <span>Alumni ({entries.length})</span>
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "size-4 shrink-0 text-(--text-secondary) transition-transform",
-            open && "rotate-180",
-          )}
-        />
-      </button>
-      {open ? (
-        <PlayoffRowList entries={entries} leagueId={leagueId} title="Alumni" />
+    <MembershipSection title="Alumni" count={entries.length}>
+      <PlayoffRowList entries={shown} leagueId={leagueId} leadPct={leadPct} />
+      {canToggle ? (
+        <button
+          type="button"
+          className="mt-4 text-[15px] font-semibold text-(--accent)"
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {expanded ? "Show less" : `Show all ${entries.length}`}
+        </button>
       ) : null}
-    </section>
+    </MembershipSection>
   );
 }
