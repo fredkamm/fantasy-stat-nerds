@@ -20,6 +20,19 @@ function missingManager(error: unknown): Response | undefined {
   return json({ error: "not_found", message: error.message }, 404);
 }
 
+function maxScore(
+  meetings: H2hSeriesResponse["meetings"],
+  side: "a" | "b",
+): number | null {
+  if (meetings.length === 0) return null;
+  let best = -Infinity;
+  for (const meeting of meetings) {
+    const score = side === "a" ? meeting.managerAScore : meeting.managerBScore;
+    if (score > best) best = score;
+  }
+  return best;
+}
+
 function toH2hPreview(series: H2hSeriesResponse): H2hPreviewResponse {
   const regular = series.meetings.filter((meeting) => meeting.stage === "regular");
   const regularPointDifferential = regular.reduce(
@@ -33,7 +46,10 @@ function toH2hPreview(series: H2hSeriesResponse): H2hPreviewResponse {
       winsForA: series.overall.winsForA,
       winsForB: series.overall.winsForB,
       ties: series.overall.ties,
-      pointDifferentialForA: series.overall.pointDifferentialForA,
+      pointsForA: series.overall.pointsForA,
+      pointsForB: series.overall.pointsForB,
+      highScoreA: maxScore(series.meetings, "a"),
+      highScoreB: maxScore(series.meetings, "b"),
     },
     rivalry: series.rivalry,
     regularSeason: series.regularSeason,

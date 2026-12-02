@@ -57,8 +57,12 @@ export type H2hPreviewResponse = {
     winsForA: number;
     winsForB: number;
     ties: number;
-    /** Same meaning as the series overall point differential. */
-    pointDifferentialForA: number;
+    /** Points scored across regular and playoff meetings. */
+    pointsForA: number;
+    pointsForB: number;
+    /** Highest single-game score across regular and playoff meetings. */
+    highScoreA: number | null;
+    highScoreB: number | null;
   };
   rivalry: RivalryScoreDto;
   regularSeason: {

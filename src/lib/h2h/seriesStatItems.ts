@@ -1,6 +1,10 @@
-import type { H2hPreviewResponse, H2hSeriesResponse } from "../../../shared/api/h2h";
+import type {
+  H2hMeetingDto,
+  H2hPreviewResponse,
+  H2hSeriesResponse,
+} from "../../../shared/api/h2h";
 import type { RecordPreview } from "../../../shared/api/overview";
-import { formatPct, formatRecord, formatSigned } from "../format/record";
+import { formatPct, formatRecord } from "../format/record";
 
 export type MirroredStatRow = {
   label: string;
@@ -21,11 +25,6 @@ function recordLead(record: RecordLike): "left" | "right" | null {
   return null;
 }
 
-function signedLead(value: number | null): "left" | "right" | null {
-  if (value == null || value === 0) return null;
-  return value > 0 ? "left" : "right";
-}
-
 function invertStreak(streak: string | null): string {
   if (!streak) return "—";
   const letter = streak[0];
@@ -42,60 +41,79 @@ function streakLead(streak: string | null): "left" | "right" | null {
   return null;
 }
 
+function higherLead(left: number | null, right: number | null): "left" | "right" | null {
+  if (left == null || right == null || left === right) return null;
+  return left > right ? "left" : "right";
+}
+
+function formatScore(value: number | null): string {
+  if (value == null) return "—";
+  return value.toFixed(1);
+}
+
+function average(points: number, meetings: number): number | null {
+  if (meetings <= 0) return null;
+  return points / meetings;
+}
+
+function maxMeetingScore(meetings: H2hMeetingDto[], side: "a" | "b"): number | null {
+  if (meetings.length === 0) return null;
+  let best = -Infinity;
+  for (const meeting of meetings) {
+    const score = side === "a" ? meeting.managerAScore : meeting.managerBScore;
+    if (score > best) best = score;
+  }
+  return best;
+}
+
 export function seriesStatItems(data: H2hSeriesResponse): MirroredStatRow[] {
   return mirroredStats({
-    h2h: {
-      wins: data.overall.winsForA,
-      losses: data.overall.winsForB,
-      ties: data.overall.ties,
-    },
     winPct: data.overall.winPercentageForA,
-    pointDiff: data.overall.pointDifferentialForA,
-    meetings: data.overall.meetings,
+    avgA: average(data.overall.pointsForA, data.overall.meetings),
+    avgB: average(data.overall.pointsForB, data.overall.meetings),
+    highA: maxMeetingScore(data.meetings, "a"),
+    highB: maxMeetingScore(data.meetings, "b"),
     playoffRecord: data.playoffs.record,
     streak: data.series.currentStreakForA,
   });
 }
 
 export function previewStatItems(preview: H2hPreviewResponse): MirroredStatRow[] {
-  const { winsForA, winsForB, ties } = preview.overall;
+  const { winsForA, winsForB, ties, pointsForA, pointsForB, highScoreA, highScoreB } =
+    preview.overall;
   const games = winsForA + winsForB + ties;
   return mirroredStats({
-    h2h: { wins: winsForA, losses: winsForB, ties },
     winPct: games > 0 ? (winsForA + 0.5 * ties) / games : null,
-    pointDiff: preview.overall.pointDifferentialForA,
-    meetings: preview.meetingCount,
+    avgA: average(pointsForA, preview.meetingCount),
+    avgB: average(pointsForB, preview.meetingCount),
+    highA: highScoreA,
+    highB: highScoreB,
     playoffRecord: preview.playoffs.record,
     streak: preview.currentStreakForA,
   });
 }
 
 function mirroredStats({
-  h2h,
   winPct,
-  pointDiff,
-  meetings,
+  avgA,
+  avgB,
+  highA,
+  highB,
   playoffRecord,
   streak,
 }: {
-  h2h: RecordLike;
   winPct: number | null;
-  pointDiff: number;
-  meetings: number;
+  avgA: number | null;
+  avgB: number | null;
+  highA: number | null;
+  highB: number | null;
   playoffRecord: RecordPreview;
   streak: string | null;
 }): MirroredStatRow[] {
-  const margin = meetings > 0 ? pointDiff / meetings : null;
   const pctLead =
     winPct == null || winPct === 0.5 ? null : winPct > 0.5 ? "left" : "right";
 
   return [
-    {
-      label: "H2H",
-      left: formatRecord(h2h),
-      right: formatRecord(invertRecord(h2h)),
-      lead: recordLead(h2h),
-    },
     {
       label: "Win%",
       left: formatPct(winPct),
@@ -103,16 +121,16 @@ function mirroredStats({
       lead: pctLead,
     },
     {
-      label: "Margin",
-      left: formatSigned(margin),
-      right: formatSigned(margin == null ? null : -margin),
-      lead: signedLead(margin),
+      label: "Avg score",
+      left: formatScore(avgA),
+      right: formatScore(avgB),
+      lead: higherLead(avgA, avgB),
     },
     {
-      label: "Points",
-      left: formatSigned(pointDiff),
-      right: formatSigned(-pointDiff),
-      lead: signedLead(pointDiff),
+      label: "High score",
+      left: formatScore(highA),
+      right: formatScore(highB),
+      lead: higherLead(highA, highB),
     },
     {
       label: "Playoffs",

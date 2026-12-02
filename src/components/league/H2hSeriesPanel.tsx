@@ -136,14 +136,14 @@ export function SeriesStatStrip({ items }: { items: MirroredStatRow[] }) {
         <div
           key={item.label}
           className={cn(
-            "grid grid-cols-[1fr_4.8rem_1fr] items-baseline gap-3 py-2 min-[900px]:gap-6 min-[900px]:py-2.25",
+            "grid grid-cols-[1fr_minmax(4.8rem,max-content)_1fr] items-baseline gap-3 py-2 min-[900px]:gap-6 min-[900px]:py-2.25",
             index === 0 ? "border-t border-(--border)" : "border-t border-[#1c2633]",
           )}
         >
           <span className={statValueClass(item.lead === "left", "left")}>
             {item.left}
           </span>
-          <span className="text-center font-['JetBrains_Mono',ui-monospace,monospace] text-[10.5px] tracking-[0.14em] text-[#76879b] uppercase">
+          <span className="text-center font-['JetBrains_Mono',ui-monospace,monospace] text-[10.5px] tracking-[0.14em] whitespace-nowrap text-[#76879b] uppercase">
             {item.label}
           </span>
           <span className={statValueClass(item.lead === "right", "right")}>

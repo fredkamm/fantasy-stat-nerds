@@ -64,7 +64,10 @@ function isPreview(value: unknown): value is H2hPreviewResponse {
   if (typeof overall !== "object" || overall === null) return false;
   const scores = overall as Record<string, unknown>;
   return (
-    typeof scores.pointDifferentialForA === "number" &&
+    typeof scores.pointsForA === "number" &&
+    typeof scores.pointsForB === "number" &&
+    (typeof scores.highScoreA === "number" || scores.highScoreA === null) &&
+    (typeof scores.highScoreB === "number" || scores.highScoreB === null) &&
     typeof record.meetingCount === "number" &&
     typeof record.regularPointDifferential === "number"
   );
