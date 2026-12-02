@@ -13,11 +13,16 @@ const awardTone: Record<ManagerAwardKind, "champion" | "runnerUp" | "scoringTitl
 export function AwardMark({
   kind,
   size = "lg",
+  bare = false,
 }: {
   kind: ManagerAwardKind;
   size?: PinSize;
+  bare?: boolean;
 }) {
   const Mark = marks[kind];
+  if (bare) {
+    return <Mark aria-hidden className="size-4 shrink-0 opacity-90" />;
+  }
   return (
     <PinWell tone={awardTone[kind]} size={size}>
       <Mark aria-hidden className={cn("shrink-0", pinIconClass[size])} />

@@ -10,13 +10,21 @@ const countClass: Record<ManagerAward["kind"], string> = {
   scoringTitle: "text-(--accent)",
 };
 
+const compactColor: Record<ManagerAward["kind"], string> = {
+  champion: "text-[#c9a046]",
+  runnerUp: "text-[#8a9aab]",
+  scoringTitle: "text-[#3aa89c]",
+};
+
 export function ManagerAwardBadges({
   awards,
   size = "lg",
+  variant = "labeled",
   className,
 }: {
   awards: ManagerAward[];
   size?: PinSize;
+  variant?: "labeled" | "compact";
   className?: string;
 }) {
   if (awards.length === 0) return null;
@@ -24,23 +32,52 @@ export function ManagerAwardBadges({
   return (
     <ul
       className={cn(
-        "flex list-none flex-wrap items-center",
-        size === "lg" ? "gap-x-3 gap-y-1.5" : "gap-x-2 gap-y-0.5",
+        "flex list-none items-center",
+        variant === "compact"
+          ? "flex-row justify-end gap-2 min-[900px]:gap-2.5"
+          : size === "lg"
+            ? "flex-wrap gap-x-3 gap-y-1.5"
+            : "flex-wrap gap-x-2 gap-y-0.5",
         className,
       )}
       aria-label="League awards"
     >
       {awards.map((award) => (
         <li key={award.kind} className="shrink-0">
-          <AwardCluster award={award} size={size} />
+          <AwardCluster award={award} size={size} variant={variant} />
         </li>
       ))}
     </ul>
   );
 }
 
-function AwardCluster({ award, size }: { award: ManagerAward; size: PinSize }) {
+function AwardCluster({
+  award,
+  size,
+  variant,
+}: {
+  award: ManagerAward;
+  size: PinSize;
+  variant: "labeled" | "compact";
+}) {
   const label = managerAwardLabel(award);
+
+  if (variant === "compact") {
+    return (
+      <span
+        className={cn("inline-flex items-center gap-0.75", compactColor[award.kind])}
+        title={label}
+        aria-label={label}
+      >
+        <AwardMark kind={award.kind} bare />
+        {award.count > 1 ? (
+          <span className="font-['JetBrains_Mono',ui-monospace,monospace] text-xs leading-none font-medium tracking-[-0.02em]">
+            ×{award.count}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
 
   return (
     <span className="inline-flex items-center gap-1.5" title={label} aria-label={label}>
