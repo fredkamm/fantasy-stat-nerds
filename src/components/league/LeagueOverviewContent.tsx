@@ -1,12 +1,7 @@
 import { useMemo, useState } from "react";
-import type {
-  ChampionPreview,
-  LeagueOverviewResponse,
-  RecordPreview,
-} from "../../../shared/api/overview";
+import type { LeagueOverviewResponse } from "../../../shared/api/overview";
 import { countLabel } from "../../lib/format/count";
 import { managerLabel } from "../../lib/format/managerLabel";
-import { formatRecord } from "../../lib/format/record";
 import { cn } from "../../lib/cn";
 import { ManagerName } from "./ManagerName";
 import {
@@ -16,6 +11,7 @@ import {
 import {
   finishRows,
   highScoreRows,
+  historyRows,
   seasonScoringRows,
   winsRows,
 } from "./overviewBoardRows";
@@ -37,16 +33,11 @@ export function LeagueOverviewContent({
   leagueId: string;
 }) {
   const [category, setCategory] = useState<LeaderboardCategory>("titles");
+  const [boardIndex, setBoardIndex] = useState(0);
   const boardsByCategory = useMemo(() => buildCategoryBoards(overview), [overview]);
   const categoryBoards = boardsByCategory[category];
-  const runnerUpLeader = overview.leaderboards.runnerUps.find((entry) => entry.value > 0);
-  const titlesCloser =
-    category === "titles" && runnerUpLeader
-      ? {
-          label: "Second place",
-          detail: `${managerLabel(runnerUpLeader)} · ${runnerUpLeader.value}`,
-        }
-      : null;
+  const activeIndex = Math.min(boardIndex, Math.max(0, categoryBoards.length - 1));
+  const board = categoryBoards[activeIndex];
 
   return (
     <div>
@@ -56,7 +47,7 @@ export function LeagueOverviewContent({
           Leaderboards
         </h2>
         <div
-          className="mt-3.5 flex gap-6 border-b border-[#243141]"
+          className="mt-3.5 flex gap-[22px] min-[900px]:gap-7"
           role="tablist"
           aria-label="Leaderboard category"
         >
@@ -69,12 +60,15 @@ export function LeagueOverviewContent({
                 role="tab"
                 aria-selected={selected}
                 className={cn(
-                  "-mb-px inline-flex h-11 items-center border-b-2 text-[15px] font-semibold",
+                  "font-display inline-flex h-11 shrink-0 items-center border-b-2 text-[17px] font-semibold tracking-[-0.02em] whitespace-nowrap min-[900px]:text-[20px]",
                   selected
                     ? "border-[#45c7b8] text-(--text-primary)"
                     : "border-transparent text-(--text-secondary)",
                 )}
-                onClick={() => setCategory(option.value)}
+                onClick={() => {
+                  setCategory(option.value);
+                  setBoardIndex(0);
+                }}
               >
                 {option.label}
               </button>
@@ -82,10 +76,38 @@ export function LeagueOverviewContent({
           })}
         </div>
         {categoryBoards.length > 0 ? (
+          <div
+            className="mt-3.5 flex min-h-[19px] scrollbar-none items-baseline gap-5 overflow-x-auto font-['JetBrains_Mono',ui-monospace,monospace] text-xs tracking-[0.01em] whitespace-nowrap"
+            role="tablist"
+            aria-label="Leaderboard"
+          >
+            {categoryBoards.map((option, index) => {
+              const selected = index === activeIndex;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={cn(
+                    "shrink-0",
+                    selected
+                      ? "border-b border-[#45c7b8] pb-0.5 font-medium text-(--text-primary)"
+                      : "text-[#76879b]",
+                  )}
+                  onClick={() => setBoardIndex(index)}
+                >
+                  {option.title}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        {board ? (
           <OverviewLeaderboardBoard
-            boards={categoryBoards}
+            key={`${category}-${board.id}`}
+            board={board}
             leagueId={leagueId}
-            closer={titlesCloser}
           />
         ) : null}
       </section>
@@ -111,7 +133,6 @@ function ChampionBanner({
   }
 
   const season = champion.season;
-  const subtitle = championSubtitle(overview, champion);
   const runnerUpCount = runnerUp?.managerId
     ? runnerUpFinishesFor(overview, runnerUp.managerId)
     : 0;
@@ -122,11 +143,9 @@ function ChampionBanner({
       <div className="champion-banner">
         <div className="champion-pennant">
           <div className="champion-trim" />
-          {season ? (
-            <div className="font-mono text-[11px] tracking-[0.22em] text-(--text-secondary)">
-              {season} CHAMPION
-            </div>
-          ) : null}
+          <div className="font-mono text-[11px] tracking-[0.22em] text-(--text-secondary)">
+            LEAGUE CHAMPION
+          </div>
           {season ? (
             <div className="font-display mt-2 text-[64px] leading-none font-bold tracking-[-0.04em] text-[#f2c14e] min-[900px]:text-[84px]">
               {season}
@@ -144,9 +163,6 @@ function ChampionBanner({
               managerLabel(champion)
             )}
           </div>
-          {subtitle ? (
-            <p className="mt-1.5 text-[13.5px] text-(--text-secondary)">{subtitle}</p>
-          ) : null}
         </div>
       </div>
       {runnerUp ? (
@@ -171,44 +187,31 @@ function ChampionBanner({
   );
 }
 
-function championSubtitle(
-  overview: LeagueOverviewResponse,
-  champion: ChampionPreview,
-): string | null {
-  const parts: string[] = [];
-  if (champion.managerId) {
-    const titles = titlesFor(overview, champion.managerId);
-    if (titles > 0) parts.push(countLabel(titles, "title"));
-    const record = careerRecordFor(overview, champion.managerId);
-    if (record) parts.push(record);
-  }
-  return parts.length > 0 ? parts.join(" · ") : null;
-}
-
-function careerRecordFor(
-  overview: LeagueOverviewResponse,
-  managerId: string,
-): string | null {
-  const manager = overview.managers.find((entry) => entry.managerId === managerId);
-  if (!manager) return null;
-  return recordText(manager.careerRecord);
-}
-
-function recordText(record: RecordPreview): string | null {
-  const text = formatRecord(record);
-  return text === "—" ? null : text;
-}
-
 function buildCategoryBoards(
   overview: LeagueOverviewResponse,
 ): Record<LeaderboardCategory, OverviewBoardSpec[]> {
   const titles: OverviewBoardSpec[] = [
     {
       id: "championships",
-      title: "Championships",
+      title: "Champions",
       empty: "No titles yet.",
       rows: finishRows(overview.leaderboards.championships),
       valueNoun: "title",
+    },
+    {
+      id: "runnerUps",
+      title: "Runner-ups",
+      empty: "No runner-up yet.",
+      rows: finishRows(overview.leaderboards.runnerUps),
+      valueNoun: "runner-up",
+      valueNounPlural: "runner-ups",
+    },
+    {
+      id: "history",
+      title: "History",
+      empty: "No seasons yet.",
+      rows: [],
+      historyRows: historyRows(overview.seasonResults),
     },
   ];
 
@@ -268,13 +271,6 @@ function buildCategoryBoards(
   ];
 
   return { titles, wins, scoring, playoffs };
-}
-
-function titlesFor(overview: LeagueOverviewResponse, managerId: string): number {
-  return (
-    overview.leaderboards.championships.find((entry) => entry.managerId === managerId)
-      ?.championships ?? 0
-  );
 }
 
 function runnerUpFinishesFor(

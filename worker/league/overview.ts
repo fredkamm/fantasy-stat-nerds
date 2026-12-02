@@ -1,7 +1,9 @@
 import type {
   DirectoryManagerCard,
   LeagueOverviewResponse,
+  OverviewSeasonResult,
 } from "../../shared/api/overview";
+import type { SeasonManagerRef } from "../../shared/api/seasons";
 import { sleeperAvatarUrl } from "../../shared/sleeper/display";
 import {
   awardsFromSheet,
@@ -11,8 +13,14 @@ import {
 import { includeInMemberDirectory } from "../../shared/domain/membership";
 import { emptyRecord } from "../../shared/domain/stats";
 import type { SleeperClient } from "../sleeper/client";
-import { assembleLeagueAnalyticsContext } from "./assembleContext";
+import {
+  assembleLeagueAnalyticsContext,
+  type LeagueAnalyticsContext,
+} from "./assembleContext";
+import { labelFactory } from "./managerLabels";
 import { buildOverviewLeaderboards, findLatestFinish } from "./overviewBoards";
+import { buildChampionRefs } from "./seasonBracket";
+import { buildSeasonStandings } from "./seasonStandings";
 import { leagueSheetInputFrom } from "./sheetInput";
 
 /**
@@ -115,6 +123,7 @@ export async function buildLeagueOverview(
       labelFor,
     }),
     leagueMedianEnabled,
+    seasonResults: seasonResultsFor(ctx),
     seasonTimeline: [...ctx.seasons].reverse(),
     managers,
     franchises: membership?.franchises ?? [],
@@ -125,4 +134,52 @@ export async function buildLeagueOverview(
     requestSummary: ctx.requestSummary,
     chainStoppedReason: ctx.chainStoppedReason,
   };
+}
+
+function seasonResultsFor(ctx: LeagueAnalyticsContext): OverviewSeasonResult[] {
+  const labelFor = labelFactory(ctx.membership);
+  return [...ctx.seasons].reverse().map((summary) => {
+    const seasonMatchups = ctx.allMatchups.filter(
+      (matchup) => matchup.leagueSeasonId === summary.leagueSeasonId,
+    );
+    const winners = ctx.winnersBracketBySeason.get(summary.leagueSeasonId) ?? [];
+    const { champion, runnerUp } = buildChampionRefs(
+      seasonMatchups,
+      winners,
+      ctx.membership,
+      labelFor,
+      summary.leagueSeasonId,
+    );
+    const standings = buildSeasonStandings(
+      ctx,
+      seasonMatchups,
+      winners,
+      summary.leagueSeasonId,
+      labelFor,
+    );
+    const record =
+      champion?.managerId != null
+        ? (standings.find((row) => row.manager.managerId === champion.managerId)
+            ?.regularSeason ?? null)
+        : null;
+    return {
+      season: summary.season,
+      championName: personName(champion),
+      championRecord: record,
+      runnerUpName: personName(runnerUp),
+    };
+  });
+}
+
+/** Same fallback order as the client's managerLabel. */
+function personName(ref: SeasonManagerRef | null): string | null {
+  if (!ref) return null;
+  return (
+    ref.displayName ||
+    ref.username ||
+    ref.teamName ||
+    (ref.rosterSlotId != null ? `Roster ${ref.rosterSlotId}` : null) ||
+    ref.managerId ||
+    null
+  );
 }

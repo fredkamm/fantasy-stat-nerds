@@ -65,6 +65,14 @@ export type ChampionPreview = {
   username: string | null;
 };
 
+/** One season's champion, that season's regular-season record, and the runner-up. */
+export type OverviewSeasonResult = {
+  season: string | null;
+  championName: string | null;
+  championRecord: RecordPreview | null;
+  runnerUpName: string | null;
+};
+
 export type DirectoryManagerCard = {
   managerId: string;
   displayName: string | null;
@@ -114,6 +122,8 @@ export type LeagueOverviewResponse = {
   };
   /** True when any connected season has Sleeper league_average_match enabled. */
   leagueMedianEnabled: boolean;
+  /** Newest season first. */
+  seasonResults: OverviewSeasonResult[];
   seasonTimeline: AssembledSeasonSummary[];
   managers: DirectoryManagerCard[];
   franchises: ResolvedFranchiseDto[];

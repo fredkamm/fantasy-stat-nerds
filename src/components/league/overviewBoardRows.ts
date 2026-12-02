@@ -1,6 +1,7 @@
 import type {
   FinishLeaderboardEntry,
   HighScoreLeaderboardEntry,
+  OverviewSeasonResult,
   ScoringAverageEntry,
   WinsLeaderboardEntry,
 } from "../../../shared/api/overview";
@@ -42,4 +43,25 @@ export function seasonScoringRows(entries: ScoringAverageEntry[]) {
     display: entry.value.toFixed(1),
     detail: countLabel(entry.seasons, "season"),
   }));
+}
+
+export type HistoryBoardRow = {
+  season: string | null;
+  latest: boolean;
+  championName: string | null;
+  runnerUpName: string | null;
+  record: string | null;
+};
+
+export function historyRows(results: OverviewSeasonResult[]): HistoryBoardRow[] {
+  return results.map((entry, index) => {
+    const record = entry.championRecord ? formatRecord(entry.championRecord) : null;
+    return {
+      season: entry.season,
+      latest: index === 0 && Boolean(entry.season),
+      championName: entry.championName,
+      runnerUpName: entry.runnerUpName,
+      record: record && record !== "—" ? record : null,
+    };
+  });
 }
