@@ -160,7 +160,7 @@ function seasonResultsFor(ctx: LeagueAnalyticsContext): OverviewSeasonResult[] {
     const record =
       champion?.managerId != null
         ? (standings.find((row) => row.manager.managerId === champion.managerId)
-            ?.regularSeason ?? null)
+            ?.overallRecord ?? null)
         : null;
     return {
       season: summary.season,

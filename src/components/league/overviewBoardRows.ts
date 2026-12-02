@@ -54,14 +54,16 @@ export type HistoryBoardRow = {
 };
 
 export function historyRows(results: OverviewSeasonResult[]): HistoryBoardRow[] {
-  return results.map((entry, index) => {
-    const record = entry.championRecord ? formatRecord(entry.championRecord) : null;
-    return {
-      season: entry.season,
-      latest: index === 0 && Boolean(entry.season),
-      championName: entry.championName,
-      runnerUpName: entry.runnerUpName,
-      record: record && record !== "—" ? record : null,
-    };
-  });
+  return results
+    .filter((entry) => entry.championName != null)
+    .map((entry, index) => {
+      const record = entry.championRecord ? formatRecord(entry.championRecord) : null;
+      return {
+        season: entry.season,
+        latest: index === 0 && Boolean(entry.season),
+        championName: entry.championName,
+        runnerUpName: entry.runnerUpName,
+        record: record && record !== "—" ? record : null,
+      };
+    });
 }

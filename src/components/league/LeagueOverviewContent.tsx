@@ -133,9 +133,6 @@ function ChampionBanner({
   }
 
   const season = champion.season;
-  const runnerUpCount = runnerUp?.managerId
-    ? runnerUpFinishesFor(overview, runnerUp.managerId)
-    : 0;
 
   return (
     <section className="champion-hall">
@@ -166,9 +163,11 @@ function ChampionBanner({
         </div>
       </div>
       {runnerUp ? (
-        <p className="mt-4 text-center text-[14.5px] text-(--text-secondary)">
-          Runner-up{" "}
-          <span className="font-semibold text-(--text-primary)">
+        <p className="mt-10 flex items-baseline justify-center gap-2 text-center font-['JetBrains_Mono',ui-monospace,monospace] text-[13px]">
+          <span className="tracking-[0.22em] text-(--text-secondary) uppercase">
+            RUNNER-UP
+          </span>
+          <span className="text-(--text-primary)">
             {runnerUp.managerId ? (
               <ManagerName
                 leagueId={leagueId}
@@ -180,7 +179,6 @@ function ChampionBanner({
               managerLabel(runnerUp)
             )}
           </span>
-          {runnerUpCount > 0 ? ` · ${runnerUpCount}x runner-up` : ""}
         </p>
       ) : null}
     </section>
@@ -271,14 +269,4 @@ function buildCategoryBoards(
   ];
 
   return { titles, wins, scoring, playoffs };
-}
-
-function runnerUpFinishesFor(
-  overview: LeagueOverviewResponse,
-  managerId: string,
-): number {
-  return (
-    overview.leaderboards.runnerUps.find((entry) => entry.managerId === managerId)
-      ?.runnerUpFinishes ?? 0
-  );
 }
