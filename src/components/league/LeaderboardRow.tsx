@@ -28,7 +28,7 @@ export function LeaderboardRow({
     <li className="flex items-center gap-4 border-t border-[#1c2633] py-4">
       <span
         className={cn(
-          "font-display w-[30px] shrink-0 text-right text-[34px] leading-none font-semibold",
+          "font-display w-7.5 shrink-0 text-right text-[34px] leading-none font-semibold",
           lead ? "text-(--accent)" : "text-[#4a5a6d]",
         )}
       >
@@ -44,7 +44,7 @@ export function LeaderboardRow({
           />
         </span>
         {detail ? (
-          <span className="mt-[3px] block text-[13px] text-[#76879b]">{detail}</span>
+          <span className="mt-0.75 block text-[13px] text-[#76879b]">{detail}</span>
         ) : null}
       </span>
       <span

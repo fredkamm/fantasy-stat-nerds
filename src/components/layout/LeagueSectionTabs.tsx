@@ -38,7 +38,7 @@ export function LeagueSectionTabs({ leagueId }: { leagueId: string }) {
     <nav aria-label="League sections">
       <div
         ref={scrollerRef}
-        className="league-tabs flex h-12 touch-manipulation scrollbar-none gap-[22px] overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#243141] px-5 min-[900px]:gap-7 min-[900px]:px-10"
+        className="league-tabs flex h-12 touch-manipulation scrollbar-none gap-5.5 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#243141] px-5 min-[900px]:gap-7 min-[900px]:px-10"
       >
         {getLeagueNavLinks().map((link) => {
           const href = leagueNavHref(base, link);

@@ -47,7 +47,7 @@ export function LeagueOverviewContent({
           Leaderboards
         </h2>
         <div
-          className="mt-3.5 flex gap-[22px] min-[900px]:gap-7"
+          className="mt-3.5 flex gap-5.5 min-[900px]:gap-7"
           role="tablist"
           aria-label="Leaderboard category"
         >
@@ -77,7 +77,7 @@ export function LeagueOverviewContent({
         </div>
         {categoryBoards.length > 0 ? (
           <div
-            className="mt-3.5 flex min-h-[19px] scrollbar-none items-baseline gap-5 overflow-x-auto font-['JetBrains_Mono',ui-monospace,monospace] text-xs tracking-[0.01em] whitespace-nowrap"
+            className="mt-3.5 flex min-h-4.75 scrollbar-none items-baseline gap-5 overflow-x-auto font-['JetBrains_Mono',ui-monospace,monospace] text-xs tracking-[0.01em] whitespace-nowrap"
             role="tablist"
             aria-label="Leaderboard"
           >

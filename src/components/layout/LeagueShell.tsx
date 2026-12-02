@@ -155,14 +155,14 @@ function LeagueShellLoaded({ leagueId }: { leagueId: string }) {
       <LeagueOverviewProvider leagueId={leagueId}>
         <PublishFirstSeason leagueId={leagueId} />
         <div className="league-frame">
-          <div className="flex items-center gap-3 px-5 pt-[18px] pb-4 min-[900px]:px-10 min-[900px]:pt-[22px] min-[900px]:pb-[18px]">
+          <div className="flex items-center gap-3 px-5 pt-4.5 pb-4 min-[900px]:px-10 min-[900px]:pt-5.5 min-[900px]:pb-4.5">
             <LeagueAvatar name={identity.name} url={identity.avatarUrl} size={44} />
             <div className="min-w-0 flex-1">
               <h1 className="font-display truncate text-[18px] font-bold tracking-[-0.02em] text-(--text-primary) min-[900px]:text-[20px]">
                 {identity.name}
               </h1>
               {meta ? (
-                <p className="mt-[3px] truncate text-[13px] text-(--text-secondary)">
+                <p className="mt-0.75 truncate text-[13px] text-(--text-secondary)">
                   {meta}
                 </p>
               ) : null}

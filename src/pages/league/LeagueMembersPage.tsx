@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams } from "react-router";
 import { MembershipSection } from "../../components/league/MembershipSection";
 import { ManagerDirectoryCard } from "../../components/league/ManagerDirectoryCard";
@@ -66,8 +67,12 @@ export function LeagueMembersPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <WarningList warnings={warnings} />
+    <div>
+      {warnings.length > 0 ? (
+        <div className="mb-6">
+          <WarningList warnings={warnings} />
+        </div>
+      ) : null}
 
       <MemberSection
         title="Current"
@@ -80,6 +85,7 @@ export function LeagueMembersPage() {
         managers={former}
         leagueId={leagueId}
         empty="No alumni."
+        collapse
       />
     </div>
   );
@@ -90,21 +96,41 @@ function MemberSection({
   managers,
   leagueId,
   empty,
+  collapse = false,
 }: {
   title: string;
   managers: DirectoryManagerCard[];
   leagueId: string;
   empty: string;
+  collapse?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = collapse ? Math.ceil(managers.length / 2) : managers.length;
+  const shown = expanded || !collapse ? managers : managers.slice(0, visible);
+  const canToggle = collapse && managers.length > visible;
+
   return (
     <MembershipSection title={title} count={managers.length} empty={empty}>
-      <ul className="shadow-soft divide-y divide-(--border) overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
-        {managers.map((manager) => (
+      <ul>
+        {shown.map((manager, index) => (
           <li key={manager.managerId}>
-            <ManagerDirectoryCard manager={manager} leagueId={leagueId} />
+            <ManagerDirectoryCard
+              manager={manager}
+              leagueId={leagueId}
+              first={index === 0}
+            />
           </li>
         ))}
       </ul>
+      {canToggle ? (
+        <button
+          type="button"
+          className="mt-4 text-[15px] font-semibold text-(--accent)"
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {expanded ? "Show less" : `Show all ${managers.length}`}
+        </button>
+      ) : null}
     </MembershipSection>
   );
 }

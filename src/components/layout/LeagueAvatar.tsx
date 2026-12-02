@@ -4,13 +4,13 @@ import { leagueInitials } from "./leagueIdentity";
 
 const sizes = {
   20: { box: "size-5 rounded-sm", text: "text-[9px]", dim: 20 },
-  30: { box: "size-[30px] rounded-[8px]", text: "text-[11px]", dim: 30 },
+  30: { box: "size-7.5 rounded-[8px]", text: "text-[11px]", dim: 30 },
   44: {
-    box: "size-11 rounded-[10px] min-[900px]:size-12",
+    box: "size-11 rounded-md min-[900px]:size-12",
     text: "text-[15px] min-[900px]:text-base",
     dim: 48,
   },
-  48: { box: "size-12 rounded-[10px]", text: "text-base", dim: 48 },
+  48: { box: "size-12 rounded-md", text: "text-base", dim: 48 },
 } as const;
 
 export function LeagueAvatar({

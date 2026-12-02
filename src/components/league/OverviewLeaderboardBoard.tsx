@@ -105,7 +105,7 @@ function HistoryRow({ row, first }: { row: HistoryBoardRow; first: boolean }) {
           {row.championName ?? "—"}
         </span>
         {row.runnerUpName ? (
-          <span className="mt-[3px] block text-[13px] text-[#76879b]">
+          <span className="mt-0.75 block text-[13px] text-[#76879b]">
             Runner-up {row.runnerUpName}
           </span>
         ) : null}
