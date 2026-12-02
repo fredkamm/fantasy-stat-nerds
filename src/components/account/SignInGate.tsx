@@ -1,20 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import type { H2hPreviewResponse } from "../../../shared/api/h2h";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import { H2hMeetingsCard } from "../league/H2hMeetingsCard";
+import { H2hUnderlineNav } from "../league/H2hUnderlineNav";
 import { H2hVersusHero } from "../league/H2hVersusHero";
 import { SeriesStatStrip } from "../league/H2hSeriesPanel";
-import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { EmptyState } from "../ui/EmptyState";
 import { ErrorState } from "../ui/ErrorState";
 import { LoadingState } from "../ui/LoadingState";
-import { Tabs } from "../ui/Tabs";
 import { fetchH2hPreview, H2hApiError } from "../../lib/api/h2h";
+import { rememberReturnTo } from "../../lib/auth/returnTo";
 import { startPageRequest } from "../../lib/pageLoad";
-import { SessionGate, SignInPrompt } from "./SignInPrompt";
+import { SessionGate } from "./SignInPrompt";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
-import { managerLabel } from "../../lib/format/managerLabel";
 import { managerSelectOptions } from "../../lib/h2h/managerSelectOptions";
 import { previewStatItems } from "../../lib/h2h/seriesStatItems";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
@@ -22,13 +21,13 @@ import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
 const EMPTY_MANAGERS: DirectoryManagerCard[] = [];
 
-const PREVIEW_SECTIONS: Array<{
-  value: "meetings" | "notables" | "score";
-  label: string;
-}> = [
-  { value: "meetings", label: "Meetings" },
-  { value: "notables", label: "Notables" },
-  { value: "score", label: "Rivalry score" },
+/** Shell pads the outlet 32px. Pull up so the view row sits 20px / 24px under the section tabs. */
+const pageClass = "-mt-3 min-[900px]:-mt-2";
+
+const PREVIEW_SECTIONS = [
+  { id: "meetings" as const, label: "Meetings" },
+  { id: "notables" as const, label: "Notables" },
+  { id: "score" as const, label: "Rivalry score" },
 ];
 
 export function SignInGate() {
@@ -119,60 +118,52 @@ function H2hLockedPage() {
   } else if (previewError) {
     body = <ErrorState title="Series failed" message={previewError} />;
   } else if (preview) {
-    const nameA = managerLabel(versusSideFromCard(managerA, cards) ?? preview.managerA);
-    const nameB = managerLabel(versusSideFromCard(managerB, cards) ?? preview.managerB);
     body = (
-      <div inert aria-hidden="true" className="pointer-events-none select-none">
-        <Tabs
+      <div
+        inert
+        aria-hidden="true"
+        className="pointer-events-none relative pb-2 select-none"
+      >
+        <H2hUnderlineNav
           label="Head-to-head views"
           value="matchup"
           onChange={() => undefined}
+          gap="views"
           items={[
-            {
-              id: "matchup",
-              label: "Matchup",
-              panel: (
-                <div className="relative">
-                  <section className="space-y-4">
-                    <H2hVersusHero
-                      managerA={versusSideFromCard(managerA, cards)}
-                      managerB={versusSideFromCard(managerB, cards)}
-                      managerAId={managerA}
-                      managerBId={managerB}
-                      options={selectOptions}
-                      onChangeA={() => undefined}
-                      onChangeB={() => undefined}
-                      onSwap={() => undefined}
-                      winsForA={preview.overall.winsForA}
-                      winsForB={preview.overall.winsForB}
-                      ties={preview.overall.ties}
-                      rivalry={preview.rivalry}
-                    />
-                    <SeriesStatStrip items={previewStatItems(preview)} />
-                    <ChipToggleGroup<"meetings" | "notables" | "score">
-                      label="Matchup sections"
-                      variant="chips"
-                      edgeFade
-                      value="meetings"
-                      onChange={() => undefined}
-                      options={PREVIEW_SECTIONS}
-                    />
-                    {preview.latestMeeting ? (
-                      <H2hMeetingsCard
-                        meetings={[preview.latestMeeting]}
-                        nameA={nameA}
-                        nameB={nameB}
-                        gameCount={preview.meetingCount}
-                      />
-                    ) : null}
-                  </section>
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-b from-transparent to-(--background)" />
-                </div>
-              ),
-            },
-            { id: "board", label: "Rivalry board", panel: null },
+            { id: "matchup", label: "Matchup" },
+            { id: "board", label: "Rivalry board" },
           ]}
         />
+        <H2hVersusHero
+          managerA={versusSideFromCard(managerA, cards)}
+          managerB={versusSideFromCard(managerB, cards)}
+          managerAId={managerA}
+          managerBId={managerB}
+          options={selectOptions}
+          onChangeA={() => undefined}
+          onChangeB={() => undefined}
+          onSwap={() => undefined}
+          winsForA={preview.overall.winsForA}
+          winsForB={preview.overall.winsForB}
+          ties={preview.overall.ties}
+          rivalry={preview.rivalry}
+        />
+        <SeriesStatStrip items={previewStatItems(preview)} />
+        <H2hUnderlineNav
+          label="Matchup sections"
+          value="meetings"
+          onChange={() => undefined}
+          gap="sections"
+          items={PREVIEW_SECTIONS}
+        />
+        {preview.latestMeeting ? (
+          <H2hMeetingsCard
+            meetings={[preview.latestMeeting]}
+            gameCount={preview.meetingCount}
+            paging={false}
+          />
+        ) : null}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-b from-transparent to-(--background)" />
       </div>
     );
   }
@@ -181,9 +172,46 @@ function H2hLockedPage() {
     Boolean(preview) && !overviewLoading && !previewLoading && !previewError;
 
   return (
-    <div className="relative">
+    <div className={pageClass}>
       {body}
-      <SignInPrompt overlap={peeking} />
+      <H2hSignInCall overlap={peeking} />
+    </div>
+  );
+}
+
+function H2hSignInCall({ overlap }: { overlap: boolean }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  return (
+    <div
+      className={
+        overlap
+          ? "relative z-10 -mt-6 px-0 pt-9 pb-7 text-center"
+          : "relative z-10 mt-8 px-0 py-7 text-center"
+      }
+      style={
+        overlap
+          ? {
+              background:
+                "linear-gradient(to bottom, transparent 0, var(--background) 28px)",
+            }
+          : undefined
+      }
+    >
+      <h2 className="font-display text-2xl font-bold tracking-[-0.03em] text-(--text-primary)">
+        Sign in to view more
+      </h2>
+      <button
+        type="button"
+        className="font-display mx-auto mt-4.5 block h-11 w-full max-w-70 rounded-md bg-(--accent) text-[15px] font-bold text-(--accent-contrast)"
+        onClick={() => {
+          rememberReturnTo(`${location.pathname}${location.search}`);
+          navigate("/sign-in");
+        }}
+      >
+        Sign in
+      </button>
     </div>
   );
 }

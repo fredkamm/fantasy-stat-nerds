@@ -57,6 +57,8 @@ export type H2hPreviewResponse = {
     winsForA: number;
     winsForB: number;
     ties: number;
+    /** Same meaning as the series overall point differential. */
+    pointDifferentialForA: number;
   };
   rivalry: RivalryScoreDto;
   regularSeason: {

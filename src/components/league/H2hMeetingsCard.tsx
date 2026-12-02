@@ -4,7 +4,6 @@ import { cn } from "../../lib/cn";
 import { countLabel } from "../../lib/format/count";
 import { meetingKey } from "../../lib/h2h/meetingFormat";
 import { EmptyState } from "../ui/EmptyState";
-import { Pagination } from "../ui/Pagination";
 
 const MEETINGS_PAGE_SIZE = 15;
 
@@ -24,12 +23,12 @@ export function MeetingBadges({ meeting }: { meeting: H2hMeetingDto }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
+        "text-[11px] font-semibold",
         championship
-          ? "border-(--accent) text-(--accent)"
+          ? "text-(--accent)"
           : playoff
-            ? "border-(--warning) text-(--warning)"
-            : "border-(--border) text-(--text-secondary)",
+            ? "text-[#f2c14e]"
+            : "text-(--text-secondary)",
       )}
     >
       {label}
@@ -37,17 +36,43 @@ export function MeetingBadges({ meeting }: { meeting: H2hMeetingDto }) {
   );
 }
 
+export function MeetingScore({ meeting }: { meeting: H2hMeetingDto }) {
+  const aWon = meeting.outcomeForA === "win";
+  const bWon = meeting.outcomeForA === "loss";
+
+  return (
+    <p className="font-display text-[20px] leading-none tracking-[-0.02em] whitespace-nowrap min-[900px]:text-2xl">
+      <span
+        className={
+          aWon ? "font-bold text-(--accent)" : "font-semibold text-(--text-secondary)"
+        }
+      >
+        {meeting.managerAScore.toFixed(1)}
+      </span>
+      <span className="px-1.25 text-[15px] font-semibold text-[#76879b]" aria-hidden>
+        -
+      </span>
+      <span
+        className={
+          bWon ? "font-bold text-(--accent)" : "font-semibold text-(--text-secondary)"
+        }
+      >
+        {meeting.managerBScore.toFixed(1)}
+      </span>
+    </p>
+  );
+}
+
 export function H2hMeetingsCard({
   meetings,
-  nameA,
-  nameB,
   gameCount,
+  paging = true,
 }: {
   meetings: H2hMeetingDto[];
-  nameA: string;
-  nameB: string;
   /** Header total when `meetings` is only the visible sneak peek. */
   gameCount?: number;
+  /** Signed-out peek shows the latest meeting without the pager. */
+  paging?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const ordered = [...meetings].toReversed();
@@ -55,7 +80,7 @@ export function H2hMeetingsCard({
   const pageCount = Math.max(1, Math.ceil(ordered.length / MEETINGS_PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
   const start = (safePage - 1) * MEETINGS_PAGE_SIZE;
-  const slice = ordered.slice(start, start + MEETINGS_PAGE_SIZE);
+  const slice = paging ? ordered.slice(start, start + MEETINGS_PAGE_SIZE) : ordered;
 
   if (ordered.length === 0) {
     return (
@@ -67,94 +92,117 @@ export function H2hMeetingsCard({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="shadow-soft overflow-hidden rounded-lg border border-(--border) bg-(--surface)">
-        <div className="flex items-baseline justify-between gap-3 border-b border-(--border) px-3 py-2.5 sm:px-4">
-          <h3 className="text-sm font-medium text-(--text-secondary)">All meetings</h3>
-          <p className="text-sm text-(--text-secondary)">{countLabel(total, "game")}</p>
-        </div>
-        <ul className="divide-y divide-(--border)">
+    <div>
+      <div className="mt-4 mb-1 flex items-baseline justify-between">
+        <h3 className="font-display text-[18px] font-bold tracking-[-0.02em] text-(--text-primary)">
+          All meetings
+        </h3>
+        <p className="text-[13px] text-[#76879b]">{countLabel(total, "game")}</p>
+      </div>
+      <div className="relative py-2">
+        <div
+          className="absolute top-0 bottom-2 left-1/2 w-px -translate-x-1/2 bg-(--border)"
+          aria-hidden
+        />
+        <ul>
           {slice.map((meeting) => (
             <li key={meetingKey(meeting)}>
-              <MeetingRow meeting={meeting} nameA={nameA} nameB={nameB} />
+              <MeetingRow meeting={meeting} />
             </li>
           ))}
         </ul>
       </div>
-      <Pagination
-        page={safePage}
-        pageCount={pageCount}
-        onPageChange={setPage}
-        label="Meeting pages"
-        summary={
-          ordered.length > MEETINGS_PAGE_SIZE
-            ? `${start + 1}–${Math.min(start + MEETINGS_PAGE_SIZE, ordered.length)} of ${ordered.length} games`
-            : undefined
-        }
-      />
+      {paging ? (
+        <MeetingsPager page={safePage} pageCount={pageCount} onPageChange={setPage} />
+      ) : null}
     </div>
   );
 }
 
-function MeetingRow({
-  meeting,
-  nameA,
-  nameB,
+function MeetingsPager({
+  page,
+  pageCount,
+  onPageChange,
 }: {
-  meeting: H2hMeetingDto;
-  nameA: string;
-  nameB: string;
+  page: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
 }) {
-  const aWon = meeting.outcomeForA === "win";
-  const bWon = meeting.outcomeForA === "loss";
-  const tied = meeting.outcomeForA === "tie";
-  const marker = aWon ? "W" : bWon ? "L" : tied ? "T" : null;
+  const atStart = page <= 1;
+  const atEnd = page >= pageCount;
 
   return (
-    <div className="space-y-2 px-3 py-2.5 sm:px-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-stat text-xs text-(--text-secondary)">
-          {meeting.season ?? "?"} · W{meeting.week}
-        </p>
+    <nav
+      aria-label="Meeting pages"
+      className="mt-1 flex items-center justify-center gap-5.5 border-t border-(--border) pt-5.5 pb-2.5 font-['JetBrains_Mono',ui-monospace,monospace] text-xs tracking-[0.08em]"
+    >
+      <button
+        type="button"
+        disabled={atStart}
+        onClick={() => onPageChange(page - 1)}
+        className={pagerEndClass(atStart)}
+      >
+        Previous
+      </button>
+      <span className="font-semibold text-(--text-secondary)">
+        {page} / {pageCount}
+      </span>
+      <button
+        type="button"
+        disabled={atEnd}
+        onClick={() => onPageChange(page + 1)}
+        className={pagerEndClass(atEnd)}
+      >
+        Next
+      </button>
+    </nav>
+  );
+}
+
+function pagerEndClass(disabled: boolean): string {
+  return cn(
+    disabled
+      ? "cursor-default font-medium text-[#76879b]"
+      : "font-semibold text-(--text-secondary)",
+  );
+}
+
+function MeetingRow({ meeting }: { meeting: H2hMeetingDto }) {
+  const aWon = meeting.outcomeForA === "win";
+  const bWon = meeting.outcomeForA === "loss";
+  const onRight = bWon;
+
+  return (
+    <div className="grid grid-cols-[1fr_14px_1fr] items-center py-3.5 min-[900px]:py-5">
+      {onRight ? <span /> : <Bout meeting={meeting} align="right" />}
+      <span
+        className={cn(
+          "relative z-1 size-2.25 justify-self-center rounded-full border-2 bg-(--background)",
+          aWon ? "border-(--accent)" : "border-(--text-secondary)",
+        )}
+      />
+      {onRight ? <Bout meeting={meeting} align="left" /> : <span />}
+    </div>
+  );
+}
+
+function Bout({ meeting, align }: { meeting: H2hMeetingDto; align: "left" | "right" }) {
+  return (
+    <div
+      className={cn(
+        "min-w-0",
+        align === "right"
+          ? "justify-self-end pr-3.5 text-right"
+          : "justify-self-start pl-3.5 text-left",
+      )}
+    >
+      <div className="font-['JetBrains_Mono',ui-monospace,monospace] text-[10.5px] tracking-[0.06em] whitespace-nowrap text-[#76879b]">
+        {meeting.season ?? "?"} · W{meeting.week}
+      </div>
+      <div className="mt-0.5 mb-1.25">
         <MeetingBadges meeting={meeting} />
       </div>
-
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <p className="min-w-0 text-sm font-semibold wrap-break-word text-(--text-primary)">
-          {nameA}
-        </p>
-
-        <div className="flex flex-col items-center gap-0.5">
-          <p className="font-display flex items-baseline gap-1.5 text-lg leading-none font-semibold tabular-nums">
-            <span className={aWon ? "text-(--success)" : "text-(--text-primary)"}>
-              {meeting.managerAScore.toFixed(1)}
-            </span>
-            <span className="text-(--text-secondary)" aria-hidden>
-              –
-            </span>
-            <span className={bWon ? "text-(--success)" : "text-(--text-primary)"}>
-              {meeting.managerBScore.toFixed(1)}
-            </span>
-          </p>
-          {marker ? (
-            <span
-              className={cn(
-                "font-stat text-[11px] leading-none font-bold",
-                aWon && "text-(--success)",
-                bWon && "text-(--danger)",
-                tied && "text-(--text-secondary)",
-              )}
-              aria-label={aWon ? `${nameA} win` : bWon ? `${nameA} loss` : "Tie"}
-            >
-              {marker}
-            </span>
-          ) : null}
-        </div>
-
-        <p className="min-w-0 text-right text-sm font-semibold wrap-break-word text-(--text-primary)">
-          {nameB}
-        </p>
-      </div>
+      <MeetingScore meeting={meeting} />
     </div>
   );
 }

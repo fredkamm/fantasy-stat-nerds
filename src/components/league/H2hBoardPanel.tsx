@@ -5,24 +5,20 @@ import type {
   H2hBoardResponse,
   H2hBoardRow,
   H2hBoardSort,
+  RivalryLabelDto,
 } from "../../../shared/api/h2h";
 import { cn } from "../../lib/cn";
 import { fetchH2hBoard, H2hApiError } from "../../lib/api/h2h";
 import { startPageRequest } from "../../lib/pageLoad";
 import { countLabel } from "../../lib/format/count";
-import { managerSubtitle, managerTitle } from "../../lib/format/managerIdentity";
-import { formatRecord } from "../../lib/format/record";
+import { managerTitle } from "../../lib/format/managerIdentity";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
-import { Badge } from "../ui/Badge";
-import { Card } from "../ui/Card";
-import { interactiveCardClassName } from "../ui/interactiveCard";
 import { EmptyState } from "../ui/EmptyState";
 import { ErrorState } from "../ui/ErrorState";
 import { LoadingState } from "../ui/LoadingState";
 import { Select, type SelectOption } from "../ui/Select";
-import { ManagerCardHeader } from "./ManagerCardHeader";
-import { ManagerPicker } from "./ManagerPicker";
-import { ManagerStatRail } from "./ManagerStatRail";
+import { ManagerAvatar } from "./ManagerAvatar";
+import { ManagerPicker, PickerCaret } from "./ManagerPicker";
 
 const SORT_OPTIONS: Array<{ value: H2hBoardSort; label: string }> = [
   { value: "strongest_rivalry", label: "Strongest rivalry" },
@@ -85,23 +81,23 @@ export function H2hBoardPanel({
   }, [leagueId, focusId, sort]);
 
   const focus = versusSideFromCard(focusId, cards);
-  const identityLine = focus ? managerSubtitle(focus) : null;
   const countLine = data ? countLabel(data.rows.length, "opponent") : null;
-  const pickerSubtitle = [identityLine, countLine].filter(Boolean).join(" · ") || null;
   const sortLabel = SORT_OPTIONS.find((option) => option.value === sort)?.label ?? "Sort";
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-start gap-2 sm:gap-3">
+    <section>
+      <div className="mb-1 flex items-start justify-between gap-4 border-b border-(--border) pb-4.5">
         <ManagerPicker
           id="board-focus"
           label="Focus manager"
-          className="min-w-0 flex-1 basis-48"
+          className="min-w-0 flex-1"
+          layout="row"
+          avatarSize="identity"
           manager={focus}
           value={focusId}
           options={managerOptions}
           onChange={onFocusChange}
-          subtitle={pickerSubtitle}
+          subtitle={countLine}
         />
         <Select
           id="board-sort"
@@ -112,18 +108,15 @@ export function H2hBoardPanel({
           value={sort}
           onChange={(value) => onSortChange(value as H2hBoardSort)}
           options={SORT_OPTIONS}
-          triggerClassName="justify-end px-2 py-1"
+          triggerClassName="min-h-0! w-auto justify-end bg-transparent! p-0! pt-0.5 hover:bg-transparent!"
         >
-          <span className="flex flex-col items-end gap-0.5">
-            <span className="text-[0.65rem] font-semibold tracking-wide text-(--text-secondary) uppercase">
+          <span className="flex flex-col items-end">
+            <span className="font-['JetBrains_Mono',ui-monospace,monospace] text-[10.5px] tracking-[0.14em] text-[#76879b] uppercase">
               Sort
             </span>
-            <span className="flex max-w-38 items-center gap-1 text-sm font-medium text-(--text-primary) sm:max-w-none">
-              <span className="truncate">{sortLabel}</span>
-              <ChevronDown
-                aria-hidden
-                className="size-4 shrink-0 text-(--text-secondary)"
-              />
+            <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-(--text-primary)">
+              <span className="max-w-38 truncate sm:max-w-none">{sortLabel}</span>
+              <PickerCaret />
             </span>
           </span>
         </Select>
@@ -139,7 +132,7 @@ export function H2hBoardPanel({
             description="No H2H series for this manager."
           />
         ) : (
-          <div className="space-y-4">
+          <div>
             <BoardList
               rows={data.rows.filter((row) => membershipOf(row, cards) !== "former")}
               cards={cards}
@@ -180,11 +173,12 @@ function BoardList({
   if (rows.length === 0) return null;
 
   return (
-    <ul className="flex flex-col gap-2">
-      {rows.map((row) => (
+    <ul>
+      {rows.map((row, index) => (
         <li key={row.opponent.managerId}>
           <BoardRow
             row={row}
+            rank={index + 1}
             card={cards.get(row.opponent.managerId)}
             onSelect={() => onSelectOpponent(row.opponent.managerId)}
           />
@@ -210,12 +204,12 @@ function AlumniBoardGroup({
   if (rows.length === 0) return null;
 
   return (
-    <section className="space-y-2">
+    <section>
       <button
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-semibold text-(--text-primary) transition hover:text-(--accent)"
+        className="font-display mt-5.5 flex w-full items-center justify-between gap-2 py-2 text-left text-base font-bold tracking-[-0.02em] text-(--text-primary)"
       >
         <span>Alumni ({rows.length})</span>
         <ChevronDown
@@ -235,44 +229,75 @@ function AlumniBoardGroup({
 
 function BoardRow({
   row,
+  rank,
   card,
   onSelect,
 }: {
   row: H2hBoardRow;
+  rank: number;
   card: DirectoryManagerCard | undefined;
   onSelect: () => void;
 }) {
   const title = managerTitle(row.opponent);
+  const wins = row.wins + row.playoffRecord.wins;
+  const losses = row.losses + row.playoffRecord.losses;
+  const ties = row.ties + row.playoffRecord.ties;
+  const meetings = row.meetings + row.playoffMeetings;
+  const streak = row.currentStreak;
+  const winning = streak?.startsWith("W") ?? false;
 
   return (
-    <Card as="article" padded={false} className={interactiveCardClassName}>
-      <button
-        type="button"
-        onClick={onSelect}
-        className="flex w-full flex-col gap-3 text-left"
-      >
-        <ManagerCardHeader
-          avatarUrl={card?.avatarUrl}
-          displayName={row.opponent.displayName}
-          username={row.opponent.username}
-          title={title}
-          subtitle={managerSubtitle({ ...row.opponent, teamName: card?.teamName })}
-          heading={false}
-          trailing={
-            <Badge tone={row.rivalry.qualifies ? "accent" : "neutral"}>
-              {row.rivalry.label}
-            </Badge>
-          }
-        />
-        <ManagerStatRail
-          items={[
-            { label: "H2H", value: formatRecord(row.wins, row.losses, row.ties) },
-            { label: "Meetings", value: row.meetings },
-            { label: "Playoffs", value: formatRecord(row.playoffRecord) },
-            { label: "Streak", value: row.currentStreak ?? "—" },
-          ]}
-        />
-      </button>
-    </Card>
+    <button
+      type="button"
+      onClick={onSelect}
+      className="grid w-full grid-cols-[1.6rem_36px_minmax(0,1fr)] items-start gap-x-2.5 border-b border-[#1c2633] py-4 text-left min-[900px]:gap-x-4 min-[900px]:py-5"
+    >
+      <span className="pt-2.5 font-['JetBrains_Mono',ui-monospace,monospace] text-xs text-[#76879b]">
+        {rank}
+      </span>
+      <ManagerAvatar
+        url={card?.avatarUrl}
+        displayName={row.opponent.displayName}
+        username={row.opponent.username}
+        size="board"
+        className="mt-0.5"
+      />
+      <span className="min-w-0">
+        <span className="flex items-baseline justify-between gap-2.5">
+          <span className="font-display min-w-0 truncate text-base font-bold tracking-[-0.02em] text-(--text-primary)">
+            {title}
+          </span>
+          <span
+            className={cn(
+              "shrink-0 text-xs font-semibold",
+              rivalryClass(row.rivalry.label),
+            )}
+          >
+            {row.rivalry.label}
+          </span>
+        </span>
+        <span className="mt-1.25 block text-[13px] leading-[1.35] text-(--text-secondary) min-[900px]:whitespace-nowrap">
+          {wl(wins, losses, ties)} h2h · {countLabel(meetings, "meeting")} ·{" "}
+          {wl(row.playoffRecord.wins, row.playoffRecord.losses, row.playoffRecord.ties)}{" "}
+          playoffs ·{" "}
+          {winning ? (
+            <span className="font-semibold text-(--accent)">{streak}</span>
+          ) : (
+            (streak ?? "—")
+          )}
+        </span>
+      </span>
+    </button>
   );
+}
+
+function wl(wins: number, losses: number, ties: number): string {
+  if (ties > 0) return `${wins}-${losses}-${ties}`;
+  return `${wins}-${losses}`;
+}
+
+function rivalryClass(label: RivalryLabelDto): string {
+  if (label === "Strong Rivalry") return "text-(--accent)";
+  if (label === "Rivalry") return "text-(--text-primary)";
+  return "text-(--text-secondary)";
 }

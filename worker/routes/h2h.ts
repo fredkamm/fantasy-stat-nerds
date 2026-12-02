@@ -33,6 +33,7 @@ function toH2hPreview(series: H2hSeriesResponse): H2hPreviewResponse {
       winsForA: series.overall.winsForA,
       winsForB: series.overall.winsForB,
       ties: series.overall.ties,
+      pointDifferentialForA: series.overall.pointDifferentialForA,
     },
     rivalry: series.rivalry,
     regularSeason: series.regularSeason,

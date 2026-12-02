@@ -4,16 +4,16 @@ import type { H2hSeriesResponse } from "../../../shared/api/h2h";
 import { fetchH2hSeries, H2hApiError } from "../../lib/api/h2h";
 import { startPageRequest } from "../../lib/pageLoad";
 import { managerLabel } from "../../lib/format/managerLabel";
-import { seriesStatItems } from "../../lib/h2h/seriesStatItems";
+import { cn } from "../../lib/cn";
+import { seriesStatItems, type MirroredStatRow } from "../../lib/h2h/seriesStatItems";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
-import { ChipToggleGroup } from "../ui/ChipToggleGroup";
 import { ErrorState } from "../ui/ErrorState";
 import { LoadingState } from "../ui/LoadingState";
 import type { SelectOption } from "../ui/Select";
-import type { ManagerStatRailItem } from "./ManagerStatRail";
 import { H2hMeetingsCard } from "./H2hMeetingsCard";
 import { H2hNotablesCard } from "./H2hNotablesCard";
 import { H2hRivalryScoreCard } from "./H2hRivalryScoreCard";
+import { H2hUnderlineNav } from "./H2hUnderlineNav";
 import { H2hVersusHero } from "./H2hVersusHero";
 
 type SectionId = "meetings" | "notables" | "score";
@@ -79,7 +79,7 @@ export function H2hSeriesPanel({
   const nameB = data ? managerLabel(data.managerB) : "";
 
   return (
-    <section className="space-y-4">
+    <section>
       <H2hVersusHero
         managerA={versusSideFromCard(managerA, cards)}
         managerB={versusSideFromCard(managerB, cards)}
@@ -102,21 +102,21 @@ export function H2hSeriesPanel({
         <>
           <SeriesStatStrip items={seriesStatItems(data)} />
 
-          <ChipToggleGroup
+          <H2hUnderlineNav
             label="Matchup sections"
-            variant="chips"
-            edgeFade
             value={section}
             onChange={setSection}
-            options={SECTION_OPTIONS}
+            gap="sections"
+            items={SECTION_OPTIONS.map((option) => ({
+              id: option.value,
+              label: option.label,
+            }))}
           />
 
           {section === "meetings" ? (
             <H2hMeetingsCard
               key={`${data.managerA.managerId}-${data.managerB.managerId}`}
               meetings={data.meetings}
-              nameA={nameA}
-              nameB={nameB}
             />
           ) : null}
           {section === "notables" ? (
@@ -129,28 +129,36 @@ export function H2hSeriesPanel({
   );
 }
 
-export function SeriesStatStrip({ items }: { items: ManagerStatRailItem[] }) {
+export function SeriesStatStrip({ items }: { items: MirroredStatRow[] }) {
   return (
-    <div
-      role="region"
-      aria-label="Series"
-      className="min-w-0 scrollbar-none overflow-x-auto mask-[linear-gradient(90deg,#000_0%,#000_calc(100%-1.25rem),transparent)]"
-    >
-      <dl className="flex w-max gap-2 pr-3">
-        {items.map((item) => (
-          <div
-            key={item.label}
-            className="flex min-w-18 flex-col gap-0.5 rounded-lg border border-(--border) bg-(--surface) px-3 py-2"
-          >
-            <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-              {item.label}
-            </dt>
-            <dd className="font-stat text-sm font-semibold whitespace-nowrap text-(--text-primary)">
-              {item.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <div role="region" aria-label="Series" className="mt-5 mb-1">
+      {items.map((item, index) => (
+        <div
+          key={item.label}
+          className={cn(
+            "grid grid-cols-[1fr_4.8rem_1fr] items-baseline gap-3 py-2 min-[900px]:gap-6 min-[900px]:py-2.25",
+            index === 0 ? "border-t border-(--border)" : "border-t border-[#1c2633]",
+          )}
+        >
+          <span className={statValueClass(item.lead === "left", "left")}>
+            {item.left}
+          </span>
+          <span className="text-center font-['JetBrains_Mono',ui-monospace,monospace] text-[10.5px] tracking-[0.14em] text-[#76879b] uppercase">
+            {item.label}
+          </span>
+          <span className={statValueClass(item.lead === "right", "right")}>
+            {item.right}
+          </span>
+        </div>
+      ))}
     </div>
+  );
+}
+
+function statValueClass(lead: boolean, side: "left" | "right"): string {
+  return cn(
+    "font-display text-[20px] leading-none tracking-[-0.02em] min-[900px]:text-[22px]",
+    side === "left" ? "text-left" : "text-right",
+    lead ? "font-bold text-(--accent)" : "font-semibold text-(--text-secondary)",
   );
 }

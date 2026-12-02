@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import { cn } from "../../lib/cn";
 import {
   managerSubtitle,
@@ -22,7 +21,8 @@ export function ManagerPicker({
   align = "left",
   className,
   subtitle,
-  stackWhenTight = false,
+  layout = "row",
+  avatarSize,
 }: {
   id: string;
   label: string;
@@ -33,12 +33,15 @@ export function ManagerPicker({
   align?: "left" | "right";
   className?: string;
   subtitle?: string | null;
-  /** Avatar on top, name under it, below the `narrow` breakpoint. */
-  stackWhenTight?: boolean;
+  /** Stacked avatar and name, or a horizontal row. */
+  layout?: "stack" | "row";
+  avatarSize?: "faceoff" | "identity" | "board";
 }) {
+  const stacked = layout === "stack";
   const title = manager ? managerTitle(manager) : "Choose manager";
   const line =
     subtitle === undefined ? (manager ? managerSubtitle(manager) : null) : subtitle;
+  const size = avatarSize ?? (stacked ? "faceoff" : "identity");
 
   return (
     <Select
@@ -51,41 +54,50 @@ export function ManagerPicker({
       options={options}
       menuAlign={align === "right" ? "end" : "start"}
       triggerClassName={cn(
-        "gap-2 p-1 sm:gap-3",
-        align === "right" && "flex-row-reverse",
-        stackWhenTight &&
-          "max-narrow:flex-col! max-narrow:items-center max-narrow:justify-center max-narrow:gap-1",
+        "min-h-0! bg-transparent! p-0! hover:bg-transparent!",
+        stacked
+          ? "flex-col! items-center! justify-center gap-2"
+          : "items-center justify-start gap-3",
       )}
     >
       <ManagerAvatar
         url={manager?.avatarUrl}
         displayName={manager?.displayName ?? null}
         username={manager?.username ?? null}
-        size="md"
+        size={size}
       />
       <span
         className={cn(
-          "flex min-w-0 flex-1 flex-col",
-          align === "right" ? "items-end" : "items-start",
-          stackWhenTight && "max-narrow:w-full max-narrow:items-center",
+          "flex min-w-0 flex-col",
+          stacked ? "w-full items-center" : "min-w-0 items-start",
         )}
       >
         <span
           className={cn(
-            "font-display flex max-w-full min-w-0 items-center gap-1 text-base font-semibold text-(--text-primary) sm:text-lg",
-            align === "right" && "justify-end",
-            stackWhenTight && "max-narrow:justify-center",
+            "font-display flex max-w-full min-w-0 items-center gap-1.5 font-bold tracking-[-0.02em] text-(--text-primary)",
+            stacked
+              ? "justify-center text-[16px] min-[900px]:text-[20px]"
+              : "text-[18px]",
           )}
         >
           <span className="min-w-0 truncate">{title}</span>
-          <ChevronDown aria-hidden className="size-4 shrink-0 text-(--text-secondary)" />
+          <PickerCaret />
         </span>
-        {line ? (
-          <span className="mt-0.5 max-w-full truncate text-xs text-(--text-secondary) sm:text-sm">
+        {!stacked && line ? (
+          <span className="mt-0.75 block max-w-full truncate text-[13px] text-[#76879b]">
             {line}
           </span>
         ) : null}
       </span>
     </Select>
+  );
+}
+
+export function PickerCaret() {
+  return (
+    <span
+      aria-hidden
+      className="-mt-0.75 inline-block size-1.75 shrink-0 rotate-45 border-r-[1.5px] border-b-[1.5px] border-(--text-secondary)"
+    />
   );
 }

@@ -2,13 +2,15 @@ import type { H2hMeetingDto, H2hSeriesResponse } from "../../../shared/api/h2h";
 import { cn } from "../../lib/cn";
 import { meetingKey } from "../../lib/h2h/meetingFormat";
 import { EmptyState } from "../ui/EmptyState";
-import { MeetingBadges } from "./H2hMeetingsCard";
+import { MeetingBadges, MeetingScore } from "./H2hMeetingsCard";
+
+type NotableTone = "accent" | "gold" | "muted";
 
 type NotableTile = {
   label: string;
   meeting: H2hMeetingDto;
   stat: string;
-  tone: "accent" | "success" | "danger" | "warning";
+  tone: NotableTone;
 };
 
 export function H2hNotablesCard({
@@ -27,7 +29,7 @@ export function H2hNotablesCard({
       label: "Closest",
       meeting: data.series.closestGame,
       stat: `Margin ${data.series.closestGame.margin.toFixed(1)}`,
-      tone: "warning",
+      tone: "gold",
     });
   }
   if (data.series.highestCombined) {
@@ -43,7 +45,7 @@ export function H2hNotablesCard({
       label: `${nameA} blowout`,
       meeting: data.series.biggestWinForA,
       stat: `Won by ${data.series.biggestWinForA.margin.toFixed(1)}`,
-      tone: "success",
+      tone: "accent",
     });
   }
   if (data.series.biggestWinForB) {
@@ -51,7 +53,7 @@ export function H2hNotablesCard({
       label: `${nameB} blowout`,
       meeting: data.series.biggestWinForB,
       stat: `Won by ${data.series.biggestWinForB.margin.toFixed(1)}`,
-      tone: "danger",
+      tone: "muted",
     });
   }
 
@@ -65,17 +67,23 @@ export function H2hNotablesCard({
   }
 
   return (
-    <ul className="flex flex-col gap-2.5">
-      {tiles.map((tile) => (
-        <li key={`${tile.label}-${meetingKey(tile.meeting)}`}>
-          <NotableScoreboardTile tile={tile} nameA={nameA} nameB={nameB} />
+    <ul className="mt-2 pb-2">
+      {tiles.map((tile, index) => (
+        <li
+          key={`${tile.label}-${meetingKey(tile.meeting)}`}
+          className={cn(
+            "py-5",
+            index === 0 ? "border-t border-(--border)" : "border-t border-[#1c2633]",
+          )}
+        >
+          <NotableRow tile={tile} nameA={nameA} nameB={nameB} />
         </li>
       ))}
     </ul>
   );
 }
 
-function NotableScoreboardTile({
+function NotableRow({
   tile,
   nameA,
   nameB,
@@ -85,49 +93,34 @@ function NotableScoreboardTile({
   nameB: string;
 }) {
   const { meeting, label, stat, tone } = tile;
-  const aWon = meeting.outcomeForA === "win";
-  const bWon = meeting.outcomeForA === "loss";
 
   return (
-    <article className="shadow-soft space-y-2 rounded-lg border border-(--border) bg-(--surface) px-3 py-2.5 sm:px-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+    <article>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <p className="font-['JetBrains_Mono',ui-monospace,monospace] text-[10.5px] font-semibold tracking-[0.14em] text-[#76879b] uppercase">
           {label}
         </p>
         <MeetingBadges meeting={meeting} />
       </div>
-
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <p className="min-w-0 text-sm font-semibold wrap-break-word text-(--text-primary)">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2.5">
+        <p className="font-display min-w-0 truncate text-sm font-semibold tracking-[-0.02em] text-(--text-primary) min-[900px]:text-base">
           {nameA}
         </p>
-        <p className="font-display flex items-baseline gap-1.5 text-lg leading-none font-semibold tabular-nums">
-          <span className={aWon ? "text-(--success)" : "text-(--text-primary)"}>
-            {meeting.managerAScore.toFixed(1)}
-          </span>
-          <span className="text-(--text-secondary)" aria-hidden>
-            –
-          </span>
-          <span className={bWon ? "text-(--success)" : "text-(--text-primary)"}>
-            {meeting.managerBScore.toFixed(1)}
-          </span>
-        </p>
-        <p className="min-w-0 text-right text-sm font-semibold wrap-break-word text-(--text-primary)">
+        <MeetingScore meeting={meeting} />
+        <p className="font-display min-w-0 truncate text-right text-sm font-semibold tracking-[-0.02em] text-(--text-primary) min-[900px]:text-base">
           {nameB}
         </p>
       </div>
-
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="font-stat text-xs text-(--text-secondary)">
+      <div className="mt-3 flex items-baseline justify-between gap-3">
+        <p className="font-['JetBrains_Mono',ui-monospace,monospace] text-[10.5px] tracking-[0.06em] whitespace-nowrap text-[#76879b]">
           {meeting.season ?? "?"} · W{meeting.week}
         </p>
         <p
           className={cn(
-            "font-stat shrink-0 text-sm font-semibold",
-            tone === "success" && "text-(--success)",
-            tone === "danger" && "text-(--danger)",
-            tone === "warning" && "text-(--warning)",
-            tone === "accent" && "text-(--accent)",
+            "shrink-0 font-['JetBrains_Mono',ui-monospace,monospace] text-[13px] tracking-[0.02em]",
+            tone === "accent" && "font-bold text-(--accent)",
+            tone === "gold" && "font-bold text-[#f2c14e]",
+            tone === "muted" && "font-semibold text-(--text-secondary)",
           )}
         >
           {stat}

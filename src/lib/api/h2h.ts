@@ -60,9 +60,11 @@ function isBoard(value: unknown): value is H2hBoardResponse {
 function isPreview(value: unknown): value is H2hPreviewResponse {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
+  const overall = record.overall;
+  if (typeof overall !== "object" || overall === null) return false;
+  const scores = overall as Record<string, unknown>;
   return (
-    typeof record.overall === "object" &&
-    record.overall !== null &&
+    typeof scores.pointDifferentialForA === "number" &&
     typeof record.meetingCount === "number" &&
     typeof record.regularPointDifferential === "number"
   );

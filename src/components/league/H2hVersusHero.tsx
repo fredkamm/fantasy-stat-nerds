@@ -1,4 +1,3 @@
-import { ArrowLeftRight } from "lucide-react";
 import type { RivalryScoreDto } from "../../../shared/api/h2h";
 import { cn } from "../../lib/cn";
 import { formatRecord } from "../../lib/format/record";
@@ -35,35 +34,24 @@ export function H2hVersusHero({
 }) {
   const hasRecord = winsForA != null && winsForB != null && ties != null;
   const decided = hasRecord ? winsForA + winsForB : 0;
-  const share = decided > 0 ? Math.round((winsForA! / decided) * 100) : 50;
-  const recordClass =
-    !hasRecord || winsForA === winsForB
-      ? "text-(--text-primary)"
-      : winsForA! > winsForB!
-        ? "text-(--success)"
-        : "text-(--danger)";
+  const share = hasRecord && decided > 0 ? (winsForA / decided) * 100 : 0;
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+    <div className="pt-1 pb-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 min-[900px]:gap-4">
         <ManagerPicker
           id="manager-a"
           label="Manager A"
           align="left"
           className="min-w-0"
-          stackWhenTight
+          layout="stack"
           manager={managerA}
           value={managerAId}
           options={options.filter((option) => option.value !== managerBId)}
           onChange={onChangeA}
         />
-        <div className="flex shrink-0 flex-col items-center gap-1.5">
-          <p
-            className={cn(
-              "font-display narrow:text-3xl text-2xl leading-none font-semibold tabular-nums sm:text-4xl",
-              recordClass,
-            )}
-          >
+        <div className="min-w-[7.2rem] px-1.5 text-center">
+          <p className="font-display text-[44px] leading-none font-bold tracking-[-0.04em] text-(--text-primary) tabular-nums min-[900px]:text-[56px]">
             {hasRecord ? formatRecord({ wins: winsForA, losses: winsForB, ties }) : "—"}
           </p>
           <button
@@ -72,18 +60,17 @@ export function H2hVersusHero({
             disabled={!managerAId || !managerBId}
             aria-label="Swap managers"
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg text-(--text-secondary)",
-              "transition hover:bg-(--surface-elevated) hover:text-(--accent)",
+              "mt-2 text-xs font-semibold text-[#76879b]",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)",
               "disabled:cursor-not-allowed disabled:opacity-40",
             )}
           >
-            <ArrowLeftRight aria-hidden className="size-4" />
+            Swap
           </button>
           {rivalry ? (
-            <div className="max-narrow:hidden">
-              <RivalryChip rivalry={rivalry} />
-            </div>
+            <p className="mt-1.25 text-xs font-semibold text-(--accent)">
+              {rivalry.label}
+            </p>
           ) : null}
         </div>
         <ManagerPicker
@@ -91,44 +78,26 @@ export function H2hVersusHero({
           label="Manager B"
           align="right"
           className="min-w-0"
-          stackWhenTight
+          layout="stack"
           manager={managerB}
           value={managerBId}
           options={options.filter((option) => option.value !== managerAId)}
           onChange={onChangeB}
         />
       </div>
-      {rivalry ? (
-        <div className="narrow:hidden flex justify-center">
-          <RivalryChip rivalry={rivalry} />
-        </div>
-      ) : null}
       {hasRecord ? (
         <div
-          className="h-1.5 overflow-hidden rounded-full bg-(--surface-elevated)"
+          className="mt-4 flex h-1.25 overflow-hidden rounded-[3px] bg-[#1a2430] min-[900px]:mt-4.5 min-[900px]:h-1.5"
           aria-hidden
         >
-          <div
-            className="h-full rounded-full bg-(--accent)"
-            style={{ width: `${share}%` }}
-          />
+          {decided > 0 ? (
+            <div
+              className="h-full rounded-[3px_0_0_3px] bg-(--accent)"
+              style={{ width: `${share}%` }}
+            />
+          ) : null}
         </div>
       ) : null}
     </div>
-  );
-}
-
-function RivalryChip({ rivalry }: { rivalry: RivalryScoreDto }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-        rivalry.qualifies
-          ? "border-(--accent) text-(--accent)"
-          : "border-(--border) text-(--text-secondary)",
-      )}
-    >
-      {rivalry.label}
-    </span>
   );
 }

@@ -4,11 +4,11 @@ import type { H2hBoardSort } from "../../../shared/api/h2h";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import { H2hBoardPanel } from "../../components/league/H2hBoardPanel";
 import { H2hSeriesPanel } from "../../components/league/H2hSeriesPanel";
+import { H2hUnderlineNav } from "../../components/league/H2hUnderlineNav";
 import { H2hVersusHero } from "../../components/league/H2hVersusHero";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { Tabs } from "../../components/ui/Tabs";
 import { AuthContext } from "../../lib/auth/authContextObject";
 import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
 import { managerSelectOptions } from "../../lib/h2h/managerSelectOptions";
@@ -35,6 +35,9 @@ function parseSort(raw: string | null): H2hBoardSort {
 }
 
 const EMPTY_MANAGERS: DirectoryManagerCard[] = [];
+
+/** Shell pads the outlet 32px. Pull up so the view row sits 20px / 24px under the section tabs. */
+const pageClass = "-mt-3 min-[900px]:-mt-2";
 
 export function HeadToHeadPage() {
   const { leagueId = "" } = useParams();
@@ -122,67 +125,73 @@ export function HeadToHeadPage() {
     patchParams({ managerA: managerB, managerB: managerA });
   }
 
-  if (overviewLoading) return <LoadingState label="Loading H2H managers" />;
+  if (overviewLoading) {
+    return (
+      <div className={pageClass}>
+        <LoadingState label="Loading H2H managers" />
+      </div>
+    );
+  }
   if (overviewError) {
     return (
-      <ErrorState title="H2H unavailable" message={overviewError} onRetry={reload} />
+      <div className={pageClass}>
+        <ErrorState title="H2H unavailable" message={overviewError} onRetry={reload} />
+      </div>
     );
   }
   if (managers.length < 2) {
     return (
-      <EmptyState
-        title="Not enough managers"
-        description="Need at least two managers in this league history for head-to-head."
-      />
+      <div className={pageClass}>
+        <EmptyState
+          title="Not enough managers"
+          description="Need at least two managers in this league history for head-to-head."
+        />
+      </div>
     );
   }
 
   return (
-    <Tabs
-      label="Head-to-head views"
-      value={view}
-      onChange={(id) => patchParams({ view: id })}
-      items={[
-        {
-          id: "matchup",
-          label: "Matchup",
-          panel: (
-            <MatchupTab
-              leagueId={leagueId}
-              managerA={managerA}
-              managerB={managerB}
-              selectOptions={selectOptions}
-              cards={cards}
-              onChangeA={(value) => patchParams({ managerA: value })}
-              onChangeB={(value) => patchParams({ managerB: value })}
-              onSwap={swapManagers}
-            />
-          ),
-        },
-        {
-          id: "board",
-          label: "Rivalry board",
-          panel: (
-            <H2hBoardPanel
-              leagueId={leagueId}
-              managerOptions={selectOptions}
-              cards={cards}
-              focusId={boardFocus || managerA}
-              sort={boardSort}
-              onFocusChange={(value) => patchParams({ board: value })}
-              onSortChange={(value) => patchParams({ sort: value })}
-              onSelectOpponent={(opponentId) => {
-                patchParams({
-                  managerA: boardFocus || managerA,
-                  managerB: opponentId,
-                  view: "matchup",
-                });
-              }}
-            />
-          ),
-        },
-      ]}
-    />
+    <div className={pageClass}>
+      <H2hUnderlineNav
+        label="Head-to-head views"
+        value={view}
+        onChange={(id) => patchParams({ view: id })}
+        gap="views"
+        items={[
+          { id: "matchup", label: "Matchup" },
+          { id: "board", label: "Rivalry board" },
+        ]}
+      />
+      {view === "board" ? (
+        <H2hBoardPanel
+          leagueId={leagueId}
+          managerOptions={selectOptions}
+          cards={cards}
+          focusId={boardFocus || managerA}
+          sort={boardSort}
+          onFocusChange={(value) => patchParams({ board: value })}
+          onSortChange={(value) => patchParams({ sort: value })}
+          onSelectOpponent={(opponentId) => {
+            patchParams({
+              managerA: boardFocus || managerA,
+              managerB: opponentId,
+              view: "matchup",
+            });
+          }}
+        />
+      ) : (
+        <MatchupTab
+          leagueId={leagueId}
+          managerA={managerA}
+          managerB={managerB}
+          selectOptions={selectOptions}
+          cards={cards}
+          onChangeA={(value) => patchParams({ managerA: value })}
+          onChangeB={(value) => patchParams({ managerB: value })}
+          onSwap={swapManagers}
+        />
+      )}
+    </div>
   );
 }
 
@@ -219,28 +228,28 @@ function MatchupTab({
     />
   );
 
-  return (
-    <div className="space-y-6">
-      {validPair ? (
-        <H2hSeriesPanel
-          leagueId={leagueId}
-          managerA={managerA}
-          managerB={managerB}
-          cards={cards}
-          selectOptions={selectOptions}
-          onChangeA={onChangeA}
-          onChangeB={onChangeB}
-          onSwap={onSwap}
+  if (!validPair) {
+    return (
+      <div className="space-y-6">
+        {hero}
+        <EmptyState
+          title="Pick two managers"
+          description="Choose both sides of the matchup to load the series."
         />
-      ) : (
-        <>
-          {hero}
-          <EmptyState
-            title="Pick two managers"
-            description="Choose both sides of the matchup to load the series."
-          />
-        </>
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  return (
+    <H2hSeriesPanel
+      leagueId={leagueId}
+      managerA={managerA}
+      managerB={managerB}
+      cards={cards}
+      selectOptions={selectOptions}
+      onChangeA={onChangeA}
+      onChangeB={onChangeB}
+      onSwap={onSwap}
+    />
   );
 }
