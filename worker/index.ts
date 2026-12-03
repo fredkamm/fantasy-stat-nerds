@@ -235,5 +235,24 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     return Response.json({ error: "Not Found", path: url.pathname }, { status: 404 });
   }
 
+  if (request.method === "GET" || request.method === "HEAD") {
+    // html_handling redirects /index.html to / with an empty body. Follow that
+    // once so crawlers receive the shell at the original URL with status 200.
+    let shell = await env.ASSETS.fetch(
+      new Request(new URL("/index.html", request.url), request),
+    );
+    if (shell.status >= 300 && shell.status < 400) {
+      const location = shell.headers.get("Location");
+      if (location) {
+        shell = await env.ASSETS.fetch(
+          new Request(new URL(location, request.url), request),
+        );
+      }
+    }
+    const headers = new Headers(shell.headers);
+    headers.delete("Location");
+    return new Response(shell.body, { status: 200, headers });
+  }
+
   return new Response(null, { status: 404 });
 }
