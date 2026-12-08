@@ -65,14 +65,16 @@ export function DraftPage() {
   const isDynasty = data.league.leagueType === "Dynasty";
 
   return (
-    <div className="space-y-8">
-      <WarningList warnings={data.warnings} />
-      <ManagerLoyaltyLists
-        data={data}
-        leagueId={leagueId}
-        cards={cards}
-        dynasty={isDynasty}
-      />
+    <div>
+      <div className="space-y-8">
+        <WarningList warnings={data.warnings} />
+        <ManagerLoyaltyLists
+          data={data}
+          leagueId={leagueId}
+          cards={cards}
+          dynasty={isDynasty}
+        />
+      </div>
       {isDynasty ? (
         <FuturePickLineageSection leagueId={leagueId} rows={data.futurePickLineage} />
       ) : null}
@@ -126,7 +128,7 @@ function ManagerLoyaltyLists({
   }
 
   return (
-    <div className="space-y-6">
+    <div>
       {current.length === 0 ? (
         <EmptyState
           title="No current members"
@@ -166,14 +168,16 @@ function LoyaltyRowList({
   if (rows.length === 0) return null;
 
   return (
-    <ul className="flex flex-col gap-2.5">
-      {rows.map((row) => (
+    <ul>
+      {rows.map((row, index) => (
         <li key={row.managerId || managerTitle(row.manager)}>
           <ManagerDraftHistoryCard
             leagueId={leagueId}
             row={row}
             card={row.managerId ? cards.get(row.managerId) : undefined}
             dynasty={dynasty}
+            first={index === 0}
+            last={index === rows.length - 1}
           />
         </li>
       ))}
@@ -199,12 +203,12 @@ function AlumniLoyaltyList({
   if (rows.length === 0) return null;
 
   return (
-    <section className="space-y-3">
+    <section className="mt-7 space-y-3">
       <button
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-md text-left text-sm font-semibold text-(--text-primary) transition hover:text-(--accent)"
+        className="font-display flex min-h-10 w-full items-center justify-between gap-2 text-left text-[17px] font-semibold tracking-[-0.02em] text-(--text-primary)"
       >
         <span>Alumni ({rows.length})</span>
         <ChevronDown

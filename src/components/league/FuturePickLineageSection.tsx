@@ -15,11 +15,11 @@ export function FuturePickLineageSection({
 }) {
   if (!FUTURE_PICK_LINEAGE_ENABLED) {
     return (
-      <section>
-        <SectionHeader title="Future pick lineage" />
-        <div className="rounded-lg border border-dashed border-(--border) bg-(--surface) px-4 py-6">
-          <p className="text-sm text-(--text-secondary)">Coming soon.</p>
-        </div>
+      <section className="mt-8 border-t border-[#243141] pt-6">
+        <h2 className="font-display text-[22px] font-bold tracking-[-0.02em] text-(--text-primary)">
+          Future pick lineage
+        </h2>
+        <p className="mt-2 text-sm text-(--text-secondary)">Coming soon.</p>
       </section>
     );
   }

@@ -6,6 +6,7 @@ import type {
 } from "../../../shared/api/draft";
 import type { ManagerFirstRoundDraft } from "../../../shared/api/managerProfile";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
+import { cn } from "../../lib/cn";
 import { countLabel } from "../../lib/format/count";
 import {
   formatFirstRoundPick,
@@ -19,16 +20,22 @@ import { ManagerAvatar } from "./ManagerAvatar";
 
 const PREVIEW_COUNT = 3;
 
+const linkClass = "text-sm font-medium text-(--accent) transition hover:opacity-80";
+
 export function ManagerDraftHistoryCard({
   leagueId,
   row,
   card,
   dynasty = false,
+  first = false,
+  last = false,
 }: {
   leagueId: string;
   row: ManagerDraftHistoryDto;
   card: DirectoryManagerCard | undefined;
   dynasty?: boolean;
+  first?: boolean;
+  last?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const title = managerTitle(row.manager);
@@ -40,95 +47,98 @@ export function ManagerDraftHistoryCard({
   const firstRoundDrafts = row.firstRoundDrafts ?? [];
   const previewDrafts = draftsInRecentYears(firstRoundDrafts, PREVIEW_COUNT);
 
+  const identity = (
+    <>
+      <ManagerAvatar
+        url={card?.avatarUrl}
+        displayName={row.manager.displayName}
+        username={row.manager.username}
+        size="sm"
+        className="mt-0.5 size-10! bg-transparent! ring-[#243141] sm:size-10!"
+      />
+      <div className="min-w-0">
+        <span className="font-display block truncate text-[17px] font-semibold tracking-[-0.02em] text-(--text-primary)">
+          {title}
+        </span>
+        <span className="mt-0.75 block min-w-0 truncate text-sm text-(--text-secondary)">
+          {countLabel(row.seasonsInLeague, "season")} in league
+        </span>
+      </div>
+    </>
+  );
+
   return (
-    <article className="shadow-soft space-y-3 rounded-lg border border-(--border) bg-(--surface) p-3 sm:p-4">
-      <div className="flex items-start gap-3">
+    <div
+      className={cn(
+        "pt-4.5 pb-5 min-[900px]:pt-5 min-[900px]:pb-5.5",
+        first ? "border-t border-[#243141]" : "border-t border-[#1c2633]",
+        last && "border-b border-[#1c2633]",
+      )}
+    >
+      <div className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-start gap-x-3.5 min-[900px]:gap-x-4">
         {managerId ? (
           <Link
             to={`/leagues/${leagueId}/managers/${managerId}`}
-            className="relative z-10 flex min-w-0 flex-1 items-center gap-3 rounded-md transition hover:opacity-90"
+            className="col-span-2 grid grid-cols-[40px_minmax(0,1fr)] items-start gap-x-3.5 rounded-md transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) min-[900px]:gap-x-4"
             aria-label={`Open ${title} profile`}
           >
-            <ManagerAvatar
-              url={card?.avatarUrl}
-              displayName={row.manager.displayName}
-              username={row.manager.username}
-              size="sm"
-            />
-            <div className="min-w-0">
-              <p className="font-display truncate font-semibold text-(--text-primary)">
-                {title}
-              </p>
-              <p className="truncate text-xs text-(--text-secondary)">
-                {countLabel(row.seasonsInLeague, "season")} in league
-              </p>
-            </div>
+            {identity}
           </Link>
         ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <ManagerAvatar
-              url={card?.avatarUrl}
-              displayName={row.manager.displayName}
-              username={row.manager.username}
-              size="sm"
-            />
-            <div className="min-w-0">
-              <p className="font-display truncate font-semibold text-(--text-primary)">
-                {title}
-              </p>
-              <p className="truncate text-xs text-(--text-secondary)">
-                {countLabel(row.seasonsInLeague, "season")} in league
-              </p>
-            </div>
-          </div>
+          identity
         )}
 
         {dynasty ? null : (
-          <div className="shrink-0 text-right">
-            <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
+          <div className="min-w-18 text-right">
+            <span className="block font-['JetBrains_Mono',ui-monospace,monospace] text-[11px] font-medium tracking-[0.12em] text-(--text-secondary) uppercase">
               Top repeat
-            </p>
-            <p className="font-stat text-xl leading-none font-semibold text-(--accent)">
+            </span>
+            <b className="font-display mt-1 block text-2xl leading-none font-bold tracking-[-0.04em] text-(--accent) tabular-nums min-[900px]:text-[26px]">
               {top ? `×${top.timesDrafted}` : "—"}
-            </p>
+            </b>
           </div>
         )}
       </div>
 
-      {dynasty ? (
-        <DynastyFirstRoundPreview
-          leagueId={leagueId}
-          managerId={managerId}
-          drafts={previewDrafts}
-          empty={firstRoundDrafts.length === 0}
-        />
-      ) : players.length > 0 ? (
-        <div className="overflow-hidden rounded-lg border border-(--border) bg-(--surface-elevated)">
-          <ol className="divide-y divide-(--border)">
-            {visible.map((player, index) => (
-              <LoyaltyPlayerRow key={player.playerId} player={player} rank={index + 1} />
-            ))}
-          </ol>
-          {hiddenCount > 0 ? (
-            <div className="border-t border-(--border) px-3 py-2">
-              <button
-                type="button"
-                onClick={() => setExpanded((value) => !value)}
-                className="text-sm font-medium text-(--accent) transition hover:opacity-80"
-              >
-                {expanded
-                  ? "Show less"
-                  : `Show ${hiddenCount} more drafted ${hiddenCount === 1 ? "player" : "players"}`}
-              </button>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <p className="rounded-lg border border-dashed border-(--border) px-3 py-2.5 text-sm text-(--text-secondary)">
-          No repeat draft history yet.
-        </p>
-      )}
-    </article>
+      <div className="mt-3.5 ml-13.5 min-[900px]:mt-4 min-[900px]:ml-14">
+        {dynasty ? (
+          <DynastyFirstRoundPreview
+            leagueId={leagueId}
+            managerId={managerId}
+            drafts={previewDrafts}
+            empty={firstRoundDrafts.length === 0}
+          />
+        ) : players.length > 0 ? (
+          <>
+            <ol>
+              {visible.map((player, index) => (
+                <LoyaltyPlayerRow
+                  key={player.playerId}
+                  player={player}
+                  rank={index + 1}
+                  first={index === 0}
+                />
+              ))}
+            </ol>
+            {hiddenCount > 0 ? (
+              <div className="border-t border-[#1c2633] pt-3">
+                <button
+                  type="button"
+                  onClick={() => setExpanded((value) => !value)}
+                  className={linkClass}
+                >
+                  {expanded
+                    ? "Show less"
+                    : `Show ${hiddenCount} more drafted ${hiddenCount === 1 ? "player" : "players"}`}
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-sm text-(--text-secondary)">No repeat draft history yet.</p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -160,25 +170,29 @@ function DynastyFirstRoundPreview({
   empty: boolean;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-(--border) bg-(--surface-elevated)">
+    <div>
       {empty ? (
-        <p className="px-3 py-2.5 text-sm text-(--text-secondary)">
-          No first-round history yet.
-        </p>
+        <p className="text-sm text-(--text-secondary)">No first-round history yet.</p>
       ) : (
-        <ul className="divide-y divide-(--border)">
-          {drafts.map((draft) => (
-            <li key={draft.draftId} className="px-3 py-2.5">
+        <ul>
+          {drafts.map((draft, index) => (
+            <li
+              key={draft.draftId}
+              className={cn(
+                "grid grid-cols-[56px_minmax(0,1fr)] items-start gap-x-3 border-t py-2.5",
+                index === 0 ? "border-[#243141]" : "border-[#1c2633]",
+              )}
+            >
               <FirstRoundYear draft={draft} allDrafts={drafts} />
             </li>
           ))}
         </ul>
       )}
       {managerId ? (
-        <div className="border-t border-(--border) px-3 py-2">
+        <div className="border-t border-[#1c2633] pt-3">
           <Link
             to={`/leagues/${leagueId}/managers/${managerId}?tab=draft`}
-            className="text-sm font-medium text-(--accent) transition hover:opacity-80"
+            className={linkClass}
           >
             View more
           </Link>
@@ -201,66 +215,79 @@ function FirstRoundYear({
     allDrafts.filter((row) => row.season === draft.season).length > 1;
 
   return (
-    <div className="flex min-w-0 items-start gap-3">
-      <div className="w-14 shrink-0 pt-0.5">
-        <p className="font-display text-base leading-none font-semibold text-(--text-primary) tabular-nums">
+    <>
+      <div className="pt-px">
+        <span className="font-display block text-base leading-[1.2] font-semibold tracking-[-0.02em] text-(--text-primary) tabular-nums">
           {year}
-        </p>
+        </span>
         {duplicates && draft.draftType ? (
-          <p className="mt-1 text-[0.65rem] font-semibold tracking-wide text-(--text-secondary) uppercase">
+          <span className="mt-0.75 block font-['JetBrains_Mono',ui-monospace,monospace] text-[10px] font-medium tracking-widest text-[#76879b] uppercase">
             {draft.draftType}
-          </p>
+          </span>
         ) : null}
       </div>
       {draft.picks.length === 0 ? (
         <Badge tone="neutral">{NO_FIRST_ROUND_PICK_LABEL}</Badge>
       ) : (
-        <ul className="flex min-w-0 flex-1 scrollbar-none gap-4 overflow-x-auto">
+        <ul className="flex min-w-0 flex-col gap-3">
           {draft.picks.map((pick, index) => (
             <li
               key={`${pick.playerId ?? "none"}-${pick.pickNo ?? index}`}
-              className="w-36 shrink-0"
+              className="min-w-0"
             >
-              <p className="truncate text-sm font-semibold text-(--text-primary)">
-                <span className="font-stat mr-2 text-(--accent)">
+              <p className="flex min-w-0 items-baseline gap-2 text-[15px] leading-[1.3] font-semibold text-(--text-primary)">
+                <span className="font-display shrink-0 tracking-[-0.02em] text-(--accent) tabular-nums">
                   {formatFirstRoundPick(pick)}
                 </span>
-                {playerDisplayName(pick.fullName, pick.playerId)}
+                <span className="min-w-0 wrap-break-word">
+                  {playerDisplayName(pick.fullName, pick.playerId)}
+                </span>
               </p>
-              <p className="truncate text-xs text-(--text-secondary)">
+              <p className="mt-px text-[13px] leading-[1.35] text-[#76879b]">
                 {playerMetaLabel(pick)}
               </p>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </>
   );
 }
 
 function LoyaltyPlayerRow({
   player,
   rank,
+  first,
 }: {
   player: DraftedPlayerStatDto;
   rank: number;
+  first: boolean;
 }) {
   const meta = [player.position, formatSeasonSpan(player.seasons)]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5">
-      <span className="font-stat w-4 shrink-0 text-sm text-(--text-secondary)">
+    <li
+      className={cn(
+        "grid grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-x-3 border-t py-2.5",
+        first ? "border-[#243141]" : "border-[#1c2633]",
+      )}
+    >
+      <span className="font-display text-[13px] font-semibold text-[#76879b] tabular-nums">
         {rank}
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-(--text-primary)">
+      <div className="min-w-0">
+        <p className="truncate text-[15px] leading-[1.3] font-semibold text-(--text-primary)">
           {playerDisplayName(player.fullName, player.playerId)}
         </p>
-        {meta ? <p className="truncate text-xs text-(--text-secondary)">{meta}</p> : null}
+        {meta ? (
+          <p className="mt-px truncate text-[13px] leading-[1.35] text-[#76879b]">
+            {meta}
+          </p>
+        ) : null}
       </div>
-      <span className="font-stat shrink-0 text-sm font-semibold text-(--text-primary)">
+      <span className="font-display shrink-0 text-[15px] font-semibold tracking-[-0.02em] text-(--text-primary) tabular-nums">
         {player.timesDrafted}
       </span>
     </li>

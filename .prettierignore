@@ -8,3 +8,4 @@ worker-configuration.d.ts
 package-lock.json
 docs
 *.md
+*.mdc

@@ -1,0 +1,19 @@
+---
+description: Use Tailwind spacing-scale utilities instead of arbitrary pixel values
+globs: "**/*.{tsx,jsx}"
+alwaysApply: false
+---
+
+# Tailwind spacing
+
+Spacing is `0.25rem` (4px) per step. When a length is a multiple of that step, use the scale utility. Arbitrary `px` values on spacing utilities trigger the Tailwind canonical-class warning.
+
+```tsx
+className="pt-4.5 pb-5 min-[900px]:pt-5 min-[900px]:pb-5.5"
+className="mt-0.75 ml-13.5 min-w-18"
+```
+
+- `18px` → `4.5`, `20px` → `5`, `22px` → `5.5`, `3px` → `0.75`, `54px` → `13.5`, `72px` → `18`
+- `tracking-[0.1em]` → `tracking-widest`. `break-words` → `wrap-break-word`.
+- Keep an arbitrary value when it is not on the scale (`text-[17px]`, `tracking-[-0.02em]`, a one-off grid template).
+- Match existing league rows: `py-4.5` / `min-[900px]:py-5`, `gap-x-3.5` / `min-[900px]:gap-x-4`, `mt-0.75`.
