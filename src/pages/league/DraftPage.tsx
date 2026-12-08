@@ -16,7 +16,8 @@ import { WarningList } from "../../components/ui/WarningList";
 import { cn } from "../../lib/cn";
 import { DraftApiError, fetchDraftsHub } from "../../lib/api/draft";
 import { startPageRequest } from "../../lib/pageLoad";
-import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
+import { pinFocusManager } from "../../lib/discovery/focusUser";
+import { usePinnedUserIds } from "../../lib/discovery/usePinnedUserIds";
 import { managerTitle } from "../../lib/format/managerIdentity";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 
@@ -96,7 +97,7 @@ function ManagerLoyaltyLists({
   dynasty: boolean;
 }) {
   const [showAlumni, setShowAlumni] = useState(false);
-  const focusUserId = readFocusUserId();
+  const pinnedUserIds = usePinnedUserIds();
 
   const listed = useMemo((): LoyaltyRow[] => {
     return data.managerDraftHistory
@@ -108,14 +109,18 @@ function ManagerLoyaltyLists({
     () =>
       pinFocusManager(
         listed.filter((row) => row.membershipStatus === "current"),
-        focusUserId,
+        pinnedUserIds,
       ),
-    [listed, focusUserId],
+    [listed, pinnedUserIds],
   );
 
   const alumni = useMemo(
-    () => listed.filter((row) => row.membershipStatus !== "current"),
-    [listed],
+    () =>
+      pinFocusManager(
+        listed.filter((row) => row.membershipStatus !== "current"),
+        pinnedUserIds,
+      ),
+    [listed, pinnedUserIds],
   );
 
   if (listed.length === 0) {

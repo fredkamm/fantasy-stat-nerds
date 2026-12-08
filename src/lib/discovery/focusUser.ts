@@ -18,14 +18,30 @@ export function readFocusUserId(): string | null {
   }
 }
 
+export function clearFocusUserId(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Private mode / blocked storage — list order stays unchanged.
+  }
+}
+
+/** Pin each present id to the top, in the given order. Missing and duplicate ids are skipped. */
 export function pinFocusManager<T extends { managerId: string }>(
   managers: T[],
-  focusUserId: string | null,
+  focusUserIds: readonly string[],
 ): T[] {
-  if (!focusUserId) return managers;
-  const index = managers.findIndex((manager) => manager.managerId === focusUserId);
-  if (index <= 0) return managers;
-  const next = [...managers];
-  const [match] = next.splice(index, 1);
-  return match ? [match, ...next] : managers;
+  if (focusUserIds.length === 0) return managers;
+  const pinned: T[] = [];
+  const usedIds = new Set<string>();
+  for (const id of focusUserIds) {
+    if (!id || usedIds.has(id)) continue;
+    const match = managers.find((manager) => manager.managerId === id);
+    if (!match) continue;
+    usedIds.add(id);
+    pinned.push(match);
+  }
+  if (pinned.length === 0) return managers;
+  const rest = managers.filter((manager) => !usedIds.has(manager.managerId));
+  return [...pinned, ...rest];
 }

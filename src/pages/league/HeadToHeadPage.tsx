@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useParams, useSearchParams } from "react-router";
 import type { H2hBoardSort } from "../../../shared/api/h2h";
 import type { DirectoryManagerCard } from "../../../shared/api/overview";
@@ -9,8 +9,9 @@ import { H2hVersusHero } from "../../components/league/H2hVersusHero";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { AuthContext } from "../../lib/auth/authContextObject";
-import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
+import { useAuth } from "../../lib/auth/useAuth";
+import { pinFocusManager } from "../../lib/discovery/focusUser";
+import { usePinnedUserIds } from "../../lib/discovery/usePinnedUserIds";
 import { managerSelectOptions } from "../../lib/h2h/managerSelectOptions";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
@@ -49,15 +50,9 @@ export function HeadToHeadPage() {
     reload,
   } = useLeagueOverview();
 
-  const auth = useContext(AuthContext);
+  const { status: authStatus } = useAuth();
   const managers = overview?.managers ?? EMPTY_MANAGERS;
-  const viewerId =
-    auth?.status === "signedIn" ? (auth.me?.sleeper?.userId ?? null) : null;
-  const focusUserId = readFocusUserId();
-  const pinnedUserId =
-    viewerId && managers.some((manager) => manager.managerId === viewerId)
-      ? viewerId
-      : focusUserId;
+  const pinnedUserIds = usePinnedUserIds();
   const cards = useMemo(
     () => new Map(managers.map((manager) => [manager.managerId, manager])),
     [managers],
@@ -74,42 +69,25 @@ export function HeadToHeadPage() {
   useEffect(() => {
     if (seededLeagueId.current === leagueId) return;
     if (!overview || managers.length === 0) return;
-    if (auth?.status === "loading") return;
+    if (authStatus === "loading") return;
     seededLeagueId.current = leagueId;
 
     if (searchParams.get("managerA")) return;
 
-    const viewer =
-      auth?.status === "signedIn" ? (auth.me?.sleeper?.userId ?? null) : null;
-    const viewerInLeague = Boolean(
-      viewer && managers.some((manager) => manager.managerId === viewer),
-    );
-    const next = new URLSearchParams(searchParams);
-
-    if (viewerInLeague && viewer) {
-      const opponent = managers.find(
-        (manager) => manager.managerId !== viewer,
-      )?.managerId;
-      next.set("managerA", viewer);
-      if (opponent) next.set("managerB", opponent);
-      next.set("board", viewer);
-      setSearchParams(next, { replace: true });
-      return;
-    }
-
-    const pinned = pinFocusManager(managers, readFocusUserId());
+    const pinned = pinFocusManager(managers, pinnedUserIds);
     const focusId = pinned[0]!.managerId;
     const opponentId = pinned.find((manager) => manager.managerId !== focusId)?.managerId;
+    const next = new URLSearchParams(searchParams);
     next.set("managerA", focusId);
     if (opponentId) next.set("managerB", opponentId);
     next.set("board", focusId);
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once per league
-  }, [overview, leagueId, auth?.status, auth?.me?.sleeper?.userId]);
+  }, [overview, leagueId, authStatus, pinnedUserIds]);
 
   const selectOptions = useMemo(
-    () => managerSelectOptions(managers, pinnedUserId),
-    [managers, pinnedUserId],
+    () => managerSelectOptions(managers, pinnedUserIds),
+    [managers, pinnedUserIds],
   );
 
   function patchParams(patch: Record<string, string | null>) {

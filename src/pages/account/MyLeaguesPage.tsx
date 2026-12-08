@@ -9,6 +9,7 @@ import { LoadingState } from "../../components/ui/LoadingState";
 import { MainContainer } from "../../components/layout/MainContainer";
 import { fetchDiscoveryByUserId } from "../../lib/api/discovery";
 import { ApiError } from "../../lib/api/parseApiJson";
+import { clearFocusUserId } from "../../lib/discovery/focusUser";
 import { startPageRequest } from "../../lib/pageLoad";
 import { useAuth } from "../../lib/auth/useAuth";
 import { useDocumentTitle } from "../../lib/seo/useDocumentTitle";
@@ -30,6 +31,10 @@ export function MyLeaguesPage() {
     setError(null);
   }
   const loading = Boolean(sleeperUserId) && result == null && error == null;
+
+  useEffect(() => {
+    clearFocusUserId();
+  }, []);
 
   useEffect(() => {
     if (!sleeperUserId) return;

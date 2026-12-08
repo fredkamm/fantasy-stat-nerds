@@ -13,7 +13,8 @@ import { fetchH2hPreview, H2hApiError } from "../../lib/api/h2h";
 import { rememberReturnTo } from "../../lib/auth/returnTo";
 import { startPageRequest } from "../../lib/pageLoad";
 import { SessionGate } from "./SignInPrompt";
-import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
+import { pinFocusManager } from "../../lib/discovery/focusUser";
+import { usePinnedUserIds } from "../../lib/discovery/usePinnedUserIds";
 import { managerSelectOptions } from "../../lib/h2h/managerSelectOptions";
 import { previewStatItems } from "../../lib/h2h/seriesStatItems";
 import { versusSideFromCard } from "../../lib/h2h/versusSideFromCard";
@@ -44,7 +45,7 @@ function H2hLockedPage() {
     reload,
   } = useLeagueOverview();
   const managers = overview?.managers ?? EMPTY_MANAGERS;
-  const focusUserId = readFocusUserId();
+  const pinnedUserIds = usePinnedUserIds();
   const cards = useMemo(
     () => new Map(managers.map((manager) => [manager.managerId, manager])),
     [managers],
@@ -52,13 +53,13 @@ function H2hLockedPage() {
   const managerA = searchParams.get("managerA") ?? "";
   const managerB = searchParams.get("managerB") ?? "";
   const selectOptions = useMemo(
-    () => managerSelectOptions(managers, focusUserId),
-    [managers, focusUserId],
+    () => managerSelectOptions(managers, pinnedUserIds),
+    [managers, pinnedUserIds],
   );
 
   useEffect(() => {
     if (!overview || searchParams.get("managerA") || managers.length === 0) return;
-    const pinned = pinFocusManager(managers, readFocusUserId());
+    const pinned = pinFocusManager(managers, pinnedUserIds);
     const focusId = pinned[0]!.managerId;
     const opponentId = pinned.find((manager) => manager.managerId !== focusId)?.managerId;
     const next = new URLSearchParams(searchParams);
@@ -67,7 +68,7 @@ function H2hLockedPage() {
     next.set("board", focusId);
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed params once when overview arrives
-  }, [overview, leagueId]);
+  }, [overview, leagueId, pinnedUserIds]);
 
   const [preview, setPreview] = useState<H2hPreviewResponse | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);

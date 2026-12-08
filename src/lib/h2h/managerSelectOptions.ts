@@ -2,18 +2,18 @@ import type { DirectoryManagerCard } from "../../../shared/api/overview";
 import { pinFocusManager } from "../discovery/focusUser";
 import { managerLabel } from "../format/managerLabel";
 
-/** Current owners first (focus user pinned), then alumni — matches leaguemates. */
+/** Current owners first (pinned users at the top), then alumni — matches leaguemates. */
 export function managerSelectOptions(
   managers: DirectoryManagerCard[],
-  focusUserId: string | null,
+  pinnedUserIds: readonly string[],
 ): Array<{ value: string; label: string; group: string }> {
   const current = pinFocusManager(
     managers.filter((manager) => manager.membershipStatus !== "former"),
-    focusUserId,
+    pinnedUserIds,
   );
   const former = pinFocusManager(
     managers.filter((manager) => manager.membershipStatus === "former"),
-    focusUserId,
+    pinnedUserIds,
   );
   return [...current, ...former].map((manager) => ({
     value: manager.managerId,

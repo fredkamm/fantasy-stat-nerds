@@ -6,7 +6,8 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { WarningList } from "../../components/ui/WarningList";
-import { pinFocusManager, readFocusUserId } from "../../lib/discovery/focusUser";
+import { pinFocusManager } from "../../lib/discovery/focusUser";
+import { usePinnedUserIds } from "../../lib/discovery/usePinnedUserIds";
 import { useLeagueOverview } from "../../lib/league/useLeagueOverview";
 import { includeInMemberDirectory } from "../../../shared/domain/membership";
 import { combineRecords, winningPercentage } from "../../../shared/domain/stats";
@@ -26,14 +27,17 @@ function byOverallRecord(a: DirectoryManagerCard, b: DirectoryManagerCard) {
   return pctB - pctA || recB.wins - recA.wins || recA.losses - recB.losses;
 }
 
-function listManagers(managers: DirectoryManagerCard[], focusUserId: string | null) {
-  return pinFocusManager([...managers].sort(byOverallRecord), focusUserId);
+function listManagers(
+  managers: DirectoryManagerCard[],
+  pinnedUserIds: readonly string[],
+) {
+  return pinFocusManager([...managers].sort(byOverallRecord), pinnedUserIds);
 }
 
 export function LeagueMembersPage() {
   const { leagueId = "" } = useParams();
   const { overview, error, loading, reload } = useLeagueOverview();
-  const focusUserId = readFocusUserId();
+  const pinnedUserIds = usePinnedUserIds();
 
   if (loading && !overview) {
     return <LoadingState label="Loading members" />;
@@ -59,11 +63,11 @@ export function LeagueMembersPage() {
   );
   const current = listManagers(
     listed.filter((m) => m.membershipStatus === "current"),
-    focusUserId,
+    pinnedUserIds,
   );
   const former = listManagers(
     listed.filter((m) => m.membershipStatus === "former"),
-    focusUserId,
+    pinnedUserIds,
   );
 
   return (
