@@ -1,276 +1,162 @@
-import { Table2 } from "lucide-react";
+import type { DirectoryManagerCard } from "../../../../shared/api/overview";
 import type { SeasonStandingRow } from "../../../../shared/api/seasons";
+import { cn } from "../../../lib/cn";
 import { formatRecord } from "../../../lib/format/record";
-import { seasonFinishLabel, seasonFinishTone } from "../../../lib/format/seasonFinish";
-import { managerTitle, managerSubtitle } from "../../../lib/format/managerIdentity";
-import { Badge } from "../../ui/Badge";
-import { CollapsibleCard } from "../../ui/CollapsibleCard";
+import { seasonFinishLabel } from "../../../lib/format/seasonFinish";
+import { managerTitle } from "../../../lib/format/managerIdentity";
 import { EmptyState } from "../../ui/EmptyState";
-import { LabeledStat } from "../../ui/LabeledStat";
+import { ManagerAvatar } from "../ManagerAvatar";
 import { ManagerName } from "../ManagerName";
+import { StatPair } from "./SeasonMarks";
+import { managerAvatarUrl, monoState, panelEdge, ringSm } from "./seasonChrome";
 
 export function SeasonStandingsCard({
   leagueId,
   rows,
   playoffField,
   isCurrentSeason,
-  open,
-  onToggle,
+  managers,
 }: {
   leagueId: string;
   rows: SeasonStandingRow[];
   playoffField: boolean;
   isCurrentSeason: boolean;
-  open: boolean;
-  onToggle: () => void;
+  managers: readonly DirectoryManagerCard[];
 }) {
   const medianOn = rows.some((row) => row.medianRecord != null);
-  const leader = rows[0];
-  const preview = leader
-    ? `${managerTitle(leader.manager)} · ${formatRecord(leader.overallRecord)}`
-    : "No standings yet.";
+
+  if (rows.length === 0) {
+    return (
+      <div className="pt-5">
+        <EmptyState
+          title="No standings"
+          description="No scored regular-season games yet."
+        />
+      </div>
+    );
+  }
 
   return (
-    <CollapsibleCard
-      id="standings"
-      title="Standings"
-      icon={Table2}
-      iconTone="accent"
-      open={open}
-      onToggle={onToggle}
-      preview={preview}
-    >
-      {rows.length === 0 ? (
-        <div className="pt-4">
-          <EmptyState
-            title="No standings"
-            description="No scored regular-season games yet."
-          />
-        </div>
-      ) : (
-        <>
-          <ul className="divide-y divide-(--border) pt-2 sm:hidden">
-            {rows.map((row) => (
-              <li key={row.manager.managerId ?? row.manager.displayName ?? "standing"}>
-                <StandingCard
-                  leagueId={leagueId}
-                  row={row}
-                  playoffField={playoffField}
-                  isCurrentSeason={isCurrentSeason}
-                  medianOn={medianOn}
-                />
-              </li>
-            ))}
-          </ul>
-          <table className="mt-2 hidden w-full table-fixed border-collapse text-left sm:table">
-            <caption className="sr-only">Standings</caption>
-            <thead>
-              <tr className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-                <th className="pb-1 font-semibold" scope="col">
-                  Manager
-                </th>
-                <th className="pb-1 font-semibold" scope="col">
-                  {medianOn ? "Overall" : "H2H"}
-                </th>
-                {medianOn ? (
-                  <>
-                    <th className="pb-1 font-semibold" scope="col">
-                      H2H
-                    </th>
-                    <th className="pb-1 font-semibold" scope="col">
-                      Median
-                    </th>
-                  </>
-                ) : null}
-                <th className="pb-1 font-semibold" scope="col">
-                  PF
-                </th>
-                <th className="pb-1 font-semibold" scope="col">
-                  PA
-                </th>
-                <th className="pb-1 text-right font-semibold" scope="col">
-                  Finish
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <StandingTableRow
-                  key={row.manager.managerId ?? row.manager.displayName ?? "standing"}
-                  leagueId={leagueId}
-                  row={row}
-                  playoffField={playoffField}
-                  isCurrentSeason={isCurrentSeason}
-                  medianOn={medianOn}
-                />
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </CollapsibleCard>
+    <ul className="mt-5">
+      {rows.map((row, index) => (
+        <StandingRow
+          key={row.manager.managerId ?? row.manager.rosterSlotId ?? index}
+          leagueId={leagueId}
+          row={row}
+          playoffField={playoffField}
+          isCurrentSeason={isCurrentSeason}
+          medianOn={medianOn}
+          managers={managers}
+          index={index}
+          count={rows.length}
+        />
+      ))}
+    </ul>
   );
 }
 
-function finishInput(
-  row: SeasonStandingRow,
-  playoffField: boolean,
-  isCurrentSeason: boolean,
-) {
-  return {
+function finishColor(label: string): string {
+  switch (label) {
+    case "Champion":
+      return "text-(--accent)";
+    case "Second place":
+      return "text-[#8a9aab]";
+    case "Playoffs":
+      return "text-[#6fb9b0]";
+    case "In season":
+    case "Upcoming":
+      return "text-[#93a1b3]";
+    default:
+      return "text-[#76879b]";
+  }
+}
+
+function StandingRow({
+  leagueId,
+  row,
+  playoffField,
+  isCurrentSeason,
+  medianOn,
+  managers,
+  index,
+  count,
+}: {
+  leagueId: string;
+  row: SeasonStandingRow;
+  playoffField: boolean;
+  isCurrentSeason: boolean;
+  medianOn: boolean;
+  managers: readonly DirectoryManagerCard[];
+  index: number;
+  count: number;
+}) {
+  const finish = seasonFinishLabel({
     championship: row.championship,
     runnerUp: row.runnerUp,
     playoffAppearance: row.playoffAppearance,
     playoffField,
     isCurrentSeason,
     record: row.regularSeason,
-  };
-}
-
-function StandingCard({
-  leagueId,
-  row,
-  playoffField,
-  isCurrentSeason,
-  medianOn,
-}: {
-  leagueId: string;
-  row: SeasonStandingRow;
-  playoffField: boolean;
-  isCurrentSeason: boolean;
-  medianOn: boolean;
-}) {
-  const finish = finishInput(row, playoffField, isCurrentSeason);
-  const subtitle = managerSubtitle(row.manager);
+  });
+  const stats = medianOn
+    ? [
+        { value: formatRecord(row.overallRecord), unit: "overall" },
+        { value: formatRecord(row.regularSeason), unit: "H2H" },
+        {
+          value: formatRecord(row.medianRecord ?? { wins: 0, losses: 0, ties: 0 }),
+          unit: "median",
+        },
+        { value: row.pointsFor.toFixed(1), unit: "PF" },
+        { value: row.pointsAgainst.toFixed(1), unit: "PA" },
+      ]
+    : [
+        { value: formatRecord(row.regularSeason), unit: "H2H" },
+        { value: row.pointsFor.toFixed(1), unit: "PF" },
+        { value: row.pointsAgainst.toFixed(1), unit: "PA" },
+      ];
 
   return (
-    <div
-      className={
+    <li
+      className={cn(
+        "grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3",
         medianOn
-          ? "-mx-4 grid grid-cols-3 gap-x-3 gap-y-2 px-4 py-3 [grid-template-areas:'name_name_finish'_'overall_h2h_median']"
-          : "-mx-4 grid grid-cols-3 gap-x-3 gap-y-2 px-4 py-3 [grid-template-areas:'name_name_finish'_'h2h_pf_pa']"
-      }
-    >
-      <div className="min-w-0 [grid-area:name]">
-        <ManagerCell leagueId={leagueId} row={row} subtitle={subtitle} />
-      </div>
-      {medianOn ? (
-        <>
-          <LabeledStat
-            label="Overall"
-            value={formatRecord(row.overallRecord)}
-            className="[grid-area:overall]"
-          />
-          <LabeledStat
-            label="H2H"
-            value={formatRecord(row.regularSeason)}
-            className="[grid-area:h2h]"
-          />
-          <LabeledStat
-            label="Median"
-            value={formatRecord(row.medianRecord ?? { wins: 0, losses: 0, ties: 0 })}
-            className="[grid-area:median]"
-          />
-        </>
-      ) : (
-        <>
-          <LabeledStat
-            label="H2H"
-            value={formatRecord(row.regularSeason)}
-            className="[grid-area:h2h]"
-          />
-          <LabeledStat
-            label="PF"
-            value={row.pointsFor.toFixed(1)}
-            className="[grid-area:pf]"
-          />
-          <LabeledStat
-            label="PA"
-            value={row.pointsAgainst.toFixed(1)}
-            className="[grid-area:pa]"
-          />
-        </>
+          ? "sm:grid-cols-[32px_minmax(0,1fr)_repeat(5,auto)_auto]"
+          : "sm:grid-cols-[32px_minmax(0,1fr)_76px_92px_92px_124px]",
+        "sm:items-center",
+        panelEdge(index, count),
       )}
-      <div className="justify-self-end [grid-area:finish]">
-        <Badge tone={seasonFinishTone(finish)}>{seasonFinishLabel(finish)}</Badge>
+    >
+      <ManagerAvatar
+        size="xs"
+        url={managerAvatarUrl(managers, row.manager)}
+        displayName={row.manager.displayName}
+        username={row.manager.username}
+        className={cn(ringSm, "mt-0.5 sm:mt-0")}
+      />
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 sm:contents">
+        <span className="font-display min-w-0 truncate text-[17px] font-semibold tracking-[-0.02em] text-(--text-primary)">
+          {row.manager.managerId ? (
+            <ManagerName
+              leagueId={leagueId}
+              managerId={row.manager.managerId}
+              displayName={row.manager.displayName}
+              username={row.manager.username}
+            />
+          ) : (
+            managerTitle(row.manager)
+          )}
+        </span>
+        <span
+          className={cn(monoState, "sm:order-1 sm:justify-self-end", finishColor(finish))}
+        >
+          {finish}
+        </span>
+        <div className="col-span-full mt-[5px] flex flex-wrap items-baseline gap-x-3.5 gap-y-0.5 sm:contents">
+          {stats.map((stat) => (
+            <StatPair key={stat.unit} value={stat.value} unit={stat.unit} />
+          ))}
+        </div>
       </div>
-    </div>
-  );
-}
-
-function StandingTableRow({
-  leagueId,
-  row,
-  playoffField,
-  isCurrentSeason,
-  medianOn,
-}: {
-  leagueId: string;
-  row: SeasonStandingRow;
-  playoffField: boolean;
-  isCurrentSeason: boolean;
-  medianOn: boolean;
-}) {
-  const finish = finishInput(row, playoffField, isCurrentSeason);
-  const subtitle = managerSubtitle(row.manager);
-
-  return (
-    <tr className="border-t border-(--border)">
-      <th className="py-3 pr-3 align-middle font-normal" scope="row">
-        <ManagerCell leagueId={leagueId} row={row} subtitle={subtitle} />
-      </th>
-      <td className="font-stat py-3 pr-3 align-middle text-base font-semibold text-(--text-primary)">
-        {formatRecord(medianOn ? row.overallRecord : row.regularSeason)}
-      </td>
-      {medianOn ? (
-        <>
-          <td className="font-stat py-3 pr-3 align-middle text-sm text-(--text-secondary)">
-            {formatRecord(row.regularSeason)}
-          </td>
-          <td className="font-stat py-3 pr-3 align-middle text-sm text-(--text-secondary)">
-            {formatRecord(row.medianRecord ?? { wins: 0, losses: 0, ties: 0 })}
-          </td>
-        </>
-      ) : null}
-      <td className="font-stat py-3 pr-3 align-middle text-sm text-(--text-secondary)">
-        {row.pointsFor.toFixed(1)}
-      </td>
-      <td className="font-stat py-3 pr-3 align-middle text-sm text-(--text-secondary)">
-        {row.pointsAgainst.toFixed(1)}
-      </td>
-      <td className="py-3 text-right align-middle">
-        <Badge tone={seasonFinishTone(finish)}>{seasonFinishLabel(finish)}</Badge>
-      </td>
-    </tr>
-  );
-}
-
-function ManagerCell({
-  leagueId,
-  row,
-  subtitle,
-}: {
-  leagueId: string;
-  row: SeasonStandingRow;
-  subtitle: string | null;
-}) {
-  return (
-    <>
-      <p className="truncate font-medium">
-        {row.manager.managerId ? (
-          <ManagerName
-            leagueId={leagueId}
-            managerId={row.manager.managerId}
-            displayName={row.manager.displayName}
-            username={row.manager.username}
-          />
-        ) : (
-          managerTitle(row.manager)
-        )}
-      </p>
-      {subtitle ? (
-        <p className="truncate text-xs text-(--text-secondary)">{subtitle}</p>
-      ) : null}
-    </>
+    </li>
   );
 }

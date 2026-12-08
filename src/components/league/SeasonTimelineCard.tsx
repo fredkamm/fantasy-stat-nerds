@@ -6,7 +6,7 @@ import type {
 } from "../../../shared/api/overview";
 import { formatLeagueStatus } from "../../../shared/sleeper/display";
 import { cn } from "../../lib/cn";
-import { AwardMark } from "./awards/AwardMarks";
+import { AwardGlyph } from "./awards/AwardGlyph";
 import { ManagerAvatar } from "./ManagerAvatar";
 
 export function SeasonTimelineCard({
@@ -111,13 +111,7 @@ function Champion({ champion }: { champion: ChampionView }) {
           <span className="min-w-0 truncate text-[15px] leading-[1.3] font-semibold text-(--text-primary)">
             {champion.name}
           </span>
-          <span
-            className="inline-flex shrink-0 text-[#c9a046]"
-            title="Champion"
-            aria-label="Champion"
-          >
-            <AwardMark kind="champion" bare />
-          </span>
+          <AwardGlyph kind="champion" />
         </span>
         {champion.runnerUpName ? (
           <span className="truncate text-[13px] leading-[1.3] text-[#76879b]">

@@ -24,12 +24,3 @@ export function seasonFinishLabel(row: SeasonFinishInput): string {
   }
   return "Missed playoffs";
 }
-
-export function seasonFinishTone(
-  row: SeasonFinishInput,
-): "warning" | "info" | "success" | "neutral" {
-  if (row.championship) return "warning";
-  if (row.runnerUp) return "info";
-  if (row.playoffAppearance) return "success";
-  return "neutral";
-}

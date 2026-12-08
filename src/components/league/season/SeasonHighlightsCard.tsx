@@ -1,116 +1,58 @@
 import { Link } from "react-router";
-import { Sparkles } from "lucide-react";
 import type { SeasonNotableDto } from "../../../../shared/api/seasons";
-import { CollapsibleCard } from "../../ui/CollapsibleCard";
+import { cn } from "../../../lib/cn";
+import { RowChevron } from "./SeasonMarks";
+import { monoWide, panelEdge } from "./seasonChrome";
 
-export function SeasonHighlightsCard({
-  notables,
-  open,
-  onToggle,
-}: {
-  notables: SeasonNotableDto[];
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const first = notables[0];
-  const preview = first
-    ? `${first.label} · ${first.managerLabel} · ${first.highlight.toFixed(1)}`
-    : "No highlights yet.";
-
+export function SeasonHighlightsCard({ notables }: { notables: SeasonNotableDto[] }) {
   return (
-    <CollapsibleCard
-      id="highlights"
-      title="Season highlights"
-      icon={Sparkles}
-      iconTone="info"
-      open={open}
-      onToggle={onToggle}
-      preview={preview}
-    >
-      <ul className="divide-y divide-(--border) pt-2 sm:hidden">
-        {notables.map((item) => (
-          <li key={item.id}>
-            <HighlightCard item={item} />
-          </li>
-        ))}
-      </ul>
-      <table className="mt-2 hidden w-full table-fixed border-collapse text-left sm:table">
-        <caption className="sr-only">Season highlights</caption>
-        <colgroup>
-          <col className="w-[28%]" />
-          <col className="w-[22%]" />
-          <col className="w-[16%]" />
-          <col className="w-[34%]" />
-        </colgroup>
-        <thead>
-          <tr className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-            <th className="pb-1 font-semibold" scope="col">
-              Stat
-            </th>
-            <th className="pb-1 font-semibold" scope="col">
-              Manager
-            </th>
-            <th className="pb-1 font-semibold" scope="col">
-              Value
-            </th>
-            <th className="pb-1 font-semibold" scope="col">
-              Detail
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {notables.map((item) => (
-            <HighlightTableRow key={item.id} item={item} />
-          ))}
-        </tbody>
-      </table>
-    </CollapsibleCard>
+    <ul>
+      {notables.map((item, index) => (
+        <li key={item.id}>
+          <HighlightRow item={item} index={index} count={notables.length} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function HighlightCard({ item }: { item: SeasonNotableDto }) {
+function HighlightRow({
+  item,
+  index,
+  count,
+}: {
+  item: SeasonNotableDto;
+  index: number;
+  count: number;
+}) {
+  const linked = Boolean(item.detailPath);
+  const className = cn(
+    "grid items-center gap-x-3 text-(--text-primary)",
+    linked ? "grid-cols-[minmax(0,1fr)_auto_10px]" : "grid-cols-[minmax(0,1fr)_auto]",
+    panelEdge(index, count),
+    linked &&
+      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)",
+  );
   const body = (
-    <div className="-mx-4 flex items-baseline justify-between gap-3 px-4 py-3">
-      <div className="min-w-0">
-        <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-(--text-secondary) uppercase">
-          {item.label}
-        </p>
-        <p className="mt-1 truncate font-medium text-(--text-primary)">
-          {item.managerLabel}
-        </p>
-        <p className="mt-0.5 truncate text-xs text-(--text-secondary)">{item.detail}</p>
-      </div>
-      <p className="font-stat shrink-0 text-sm font-semibold text-(--text-primary)">
+    <>
+      <span className={cn(monoWide, "col-span-full text-(--text-secondary)")}>
+        {item.label}
+      </span>
+      <span className="font-display mt-1 min-w-0 truncate text-[17px] font-semibold tracking-[-0.02em]">
+        {item.managerLabel}
+      </span>
+      <span className="font-display mt-1.5 text-right text-[15px] font-semibold tracking-[-0.02em]">
         {item.highlight.toFixed(1)}
-      </p>
-    </div>
+      </span>
+      {linked ? <RowChevron className="mt-1 justify-self-center" /> : null}
+      <span className="col-span-2 mt-0.75 text-[13px] text-[#76879b]">{item.detail}</span>
+    </>
   );
 
-  if (!item.detailPath) return body;
+  if (!item.detailPath) return <div className={className}>{body}</div>;
   return (
-    <Link to={item.detailPath} className="block hover:bg-(--surface-elevated)">
+    <Link to={item.detailPath} className={className}>
       {body}
     </Link>
-  );
-}
-
-function HighlightTableRow({ item }: { item: SeasonNotableDto }) {
-  return (
-    <tr className="relative border-t border-(--border) hover:bg-(--surface-elevated)">
-      <th className="py-3 pr-3 align-middle font-normal" scope="row">
-        {item.detailPath ? (
-          <Link to={item.detailPath} className="after:absolute after:inset-0">
-            {item.label}
-          </Link>
-        ) : (
-          item.label
-        )}
-      </th>
-      <td className="py-3 pr-3 align-middle font-medium">{item.managerLabel}</td>
-      <td className="font-stat py-3 pr-3 align-middle text-sm font-semibold">
-        {item.highlight.toFixed(1)}
-      </td>
-      <td className="py-3 align-middle text-sm text-(--text-secondary)">{item.detail}</td>
-    </tr>
   );
 }
